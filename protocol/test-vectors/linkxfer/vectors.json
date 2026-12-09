@@ -1,0 +1,701 @@
+{
+  "bulk": {
+    "ack": "1201000000090000000000000000000000",
+    "data": "000d1a2734414e5c697683909daab8c5d2dfecf90b192633404d5a6775828f9ca9b6c3d1deebf80a1724323f4c596673808e9ba8b5c2cfdceaf7091623303d4b5865727f8c99a7b4c1cedbe8f50815222f3c495664717e8b98a5b2c0cddae7f40613212e3b4855626f7d8a97a4b1becbd9e6f305121f2c3a4754616e7b8896a3b0bdcad7e4f204111e2b384553606d7a8794a1afbcc9d6e3f002101d2a3744515e6c798693a0adbac8d5e2ef010e1b293643505d6a7785929facb9c6d3e1ee000d1a2734424f5c697683909eabb8c5d2dfecfa0c192633404d5b6875828f9ca9b7c4d1deebf80a1825323f4c596674818e9ba8b5c2d0ddeaf7091623313e4b5865727f8d9aa7b4c1cedbe9f60815222f3c4a5764717e8b98a6b3c0cddae7f40714212e3b485563707d8a97a4b1bfccd9e6f30512202d3a4754616e7c8996a3b0bdcad8e5f204111e2b394653606d7a8795a2afbcc9d6e3f103101d2a3744525f6c798693a0aebbc8d5e2ef010f1c293643505d6b7885929facb9c7d4e1ee000d1a2835424f5c697684919eabb8c5d2e0edfa0c192633414e5b6875828f9daab7c4d1deebf90b1825323f4c5a6774818e9ba8b6c3d0ddeaf7091724313e4b586573808d9aa7b4c1cfdce9f6081522303d4a5764717e8c99a6b3c0cddae8f50714212e3b495663707d8a97a5b2bfccd9e6f3061320",
+    "fec_ratio": 0.5,
+    "k": 4,
+    "offer": "13000000000900000000000001f4000000f00040fe6299508cfe0496e0fdefb7cf38015edd4f0f70a993d1281bdbf6b4707412a8",
+    "packets": [
+      "11000000000900000000000000000400000d1a2734414e5c697683909daab8c5d2dfecf90b192633404d5a6775828f9ca9b6c3d1deebf80a1724323f4c596673808e9ba8b5c2cfdceaf7091623303d4b",
+      "110000000009000000010000000004015865727f8c99a7b4c1cedbe8f50815222f3c495664717e8b98a5b2c0cddae7f40613212e3b4855626f7d8a97a4b1becbd9e6f305121f2c3a4754616e7b8896a3",
+      "11000000000900000002000000000402b0bdcad7e4f204111e2b384553606d7a8794a1afbcc9d6e3f002101d2a3744515e6c798693a0adbac8d5e2ef010e1b293643505d6a7785929facb9c6d3e1ee00",
+      "110000000009000000030000000004030d1a2734424f5c697683909eabb8c5d2dfecfa0c192633404d5b6875828f9ca9b7c4d1deebf80a1825323f4c596674811355041318f204467fd62e6c37a32202",
+      "110000000009000000040000000004806c31d557fbc32397d12020b8c7d32059f77d3acf052e4b6c5d9d3abd38d31059f6367213408c4ca6a24de1cbfcbaf788a533635e30c0524d61e5c5a43b0a80e6",
+      "110000000009000000050000000104008e9ba8b5c2d0ddeaf7091623313e4b5865727f8d9aa7b4c1cedbe9f60815222f3c4a5764717e8b98a6b3c0cddae7f40714212e3b485563707d8a97a4b1bfccd9",
+      "11000000000900000006000000010401e6f30512202d3a4754616e7c8996a3b0bdcad8e5f204111e2b394653606d7a8795a2afbcc9d6e3f103101d2a3744525f6c798693a0aebbc8d5e2ef010f1c2936",
+      "1100000000090000000700000001040243505d6b7885929facb9c7d4e1ee000d1a2835424f5c697684919eabb8c5d2e0edfa0c192633414e5b6875828f9daab7c4d1deebf90b1825323f4c5a6774818e",
+      "110000000009000000080000000104039ba8b6c3d0ddeaf7091724313e4b586573808d9aa7b4c1cfdce9f6081522303d4a5764717e8c99a6b3c0cddae8f507147a79c2416019f82f827d0c9eee6cf5c1",
+      "110000000009000000090000000104803477eaf571f1a4cf3e9d32841ad7d2a4f08bd42c6ce797e28c8f2b1c1f56274ed12855917fa09c89daa07fcf1bc5c506e0b50367b704118a071d6e24b3d5487b",
+      "1100000000090000000a000000020100212e3b495663707d8a97a5b2bfccd9e6f30613205cb44134ab025c2afe7994dbef03dcb800000000000000000000000000000000000000000000000000000000",
+      "1100000000090000000b0000000201802b591cf7ee7d0c9923dd8725b0a6e32c693471d6b2114c6e08e7b28afc4ac7046a1acd7900000000000000000000000000000000000000000000000000000000"
+    ],
+    "sym_len": 64,
+    "xfer": 9
+  },
+  "gf": {
+    "coeff": [
+      [
+        0,
+        0,
+        253
+      ],
+      [
+        0,
+        7,
+        66
+      ],
+      [
+        3,
+        2,
+        126
+      ],
+      [
+        127,
+        127,
+        253
+      ],
+      [
+        64,
+        100,
+        120
+      ]
+    ],
+    "mul": [
+      [
+        2,
+        128,
+        29
+      ],
+      [
+        87,
+        131,
+        49
+      ],
+      [
+        255,
+        255,
+        226
+      ],
+      [
+        1,
+        9,
+        9
+      ],
+      [
+        0,
+        77,
+        0
+      ],
+      [
+        29,
+        200,
+        221
+      ]
+    ],
+    "repair": {
+      "k": 5,
+      "repair": [
+        "009239fa72c1e907",
+        "0055aa9f49ba2368",
+        "00dca53557806a51",
+        "00264cef98bfc3e9"
+      ],
+      "src": [
+        "000306090c0f1216",
+        "0004080c1014181d",
+        "00050a0f14191e24",
+        "00060c12181e242b",
+        "00070e151c232a32"
+      ],
+      "t": 8
+    }
+  },
+  "hash": {
+    "cases": [
+      {
+        "hash16": "af1349b9f5f9a1a6a0404dea36dcc949",
+        "len": 0,
+        "mul": 1
+      },
+      {
+        "hash16": "56e3edb9aa9c23714900d75260118521",
+        "len": 10,
+        "mul": 5
+      },
+      {
+        "hash16": "b8692387bda628f982c4cd7b6d387599",
+        "len": 3000,
+        "mul": 11
+      },
+      {
+        "hash16": "3bc78260a14533460b08d18cdc541891",
+        "len": 1024,
+        "mul": 3
+      },
+      {
+        "hash16": "ab2a6cb13e95ea13775b06fb8dcaae09",
+        "len": 1025,
+        "mul": 3
+      },
+      {
+        "hash16": "054b5a4d0e0bc09c7a682a21d30178e5",
+        "len": 70000,
+        "mul": 13
+      },
+      {
+        "hash16": "fa1fec0a078c2e14acc5ff69240a9e7c",
+        "len": 74224,
+        "mul": 7
+      },
+      {
+        "hash16": "3efdc33492b3cb34220fa4f4b842b91c",
+        "len": 300000,
+        "mul": 17
+      }
+    ],
+    "root_of_a_b": "4107cf68c884822a157359891ef96a93dea9d68dab187755acdfd2dfa2230012"
+  },
+  "live": {
+    "deadline_ms": 50,
+    "fec_ratio": 0.25,
+    "frame": "0011223344556678899aabbccddef0061728394a5b6d7e8fa0b1c2d3e5f60c1d2e3f5062738495a6b7c8daeb01122334455768798a9bacbdcfe0f10718293a4c5d6e7f90a1b2c4d5e6f70d1e2f415263748596a7b9cadbec021324364758697a8b9caebf",
+    "now": 1.0,
+    "packets": [
+      "1103000000030000000000000000040000000064000003e800320011223344556678899aabbccddef0061728394a5b6d7e8fa0b1c2d3e5f60c1d",
+      "1103000000030000000100000000040100000064000003e800322e3f5062738495a6b7c8daeb01122334455768798a9bacbdcfe0f10718293a4c",
+      "1103000000030000000200000000040200000064000003e800325d6e7f90a1b2c4d5e6f70d1e2f415263748596a7b9cadbec021324364758697a",
+      "1103000000030000000300000000040300000064000003e800328b9caebf00000000000000000000000000000000000000000000000000000000",
+      "1103000000030000000400000000048000000064000003e800326f361ec9d5bc02189ad1185bdfab13a2f809b0494afe94cdfd14d53da444789e"
+    ],
+    "stream": 3,
+    "sym_len": 32
+  },
+  "note": "generated by crates/linkxfer/tests/vectors.rs; do not edit by hand",
+  "plans": [
+    {
+      "multipath": null,
+      "name": "eduroam_ble4",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 50.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9984,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9984,
+          "score": 0.8371
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 3,
+          "fec": 0.0,
+          "mbps": 0.384,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 0.9971,
+          "primary": "diff:webrtcu",
+          "raw": 0.9289,
+          "score": 0.7706
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 2,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:webrtcu",
+          "raw": 0.871,
+          "score": 0.7272
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 93.006,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.7916,
+          "score": 0.6781
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 90.1918,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.6532,
+          "score": 0.5717
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "eduroam_cable1",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 50.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9817,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9817,
+          "score": 0.8243
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.128,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9814,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.8692,
+          "score": 0.7378
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.8567,
+          "score": 0.7281
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 79.0189,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.8224,
+          "score": 0.7018
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 76.5307,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.6297,
+          "score": 0.5536
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "tcp_tail_equals_webrtc_tail",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 50.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9996,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9996,
+          "score": 0.9116
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.128,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9994,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9761,
+          "score": 0.8911
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9596,
+          "score": 0.8766
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 93.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.8933,
+          "score": 0.8187
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 90.1988,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.6532,
+          "score": 0.6088
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "webrtc_tail_clearly_lower",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 50.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9938,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.9938,
+          "score": 0.9066
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.128,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9989,
+          "primary": "diff:webrtc",
+          "raw": 0.9767,
+          "score": 0.8181
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:webrtc",
+          "raw": 0.9609,
+          "score": 0.806
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 93.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.7671,
+          "score": 0.7084
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 90.1604,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "diff:tcp-ipv6",
+          "raw": 0.6532,
+          "score": 0.6088
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "lossless_udp_much_lower_tail",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.03,
+          "mbps": 50.0,
+          "mode": "datagram",
+          "nack": true,
+          "p_ok": 0.9997,
+          "primary": "same:udp",
+          "raw": 0.9995,
+          "score": 0.9116
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 3,
+          "fec": 0.0,
+          "mbps": 0.384,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 0.9997,
+          "primary": "same:udp",
+          "raw": 0.9804,
+          "score": 0.8949
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 2,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.967,
+          "score": 0.8831
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 76.5,
+          "mode": "datagram",
+          "nack": true,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.8774,
+          "score": 0.8048
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 90.1869,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:tcp",
+          "raw": 0.6532,
+          "score": 0.6088
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "fast_udp_with_random_loss_below_the_knee",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 50.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 0.9986,
+          "primary": "same:tcp",
+          "raw": 0.9986,
+          "score": 0.9108
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 3,
+          "fec": 0.0,
+          "mbps": 0.384,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 0.9952,
+          "primary": "same:udp",
+          "raw": 0.9627,
+          "score": 0.8732
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 2,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.8502,
+          "score": 0.7759
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 90.0,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:tcp",
+          "raw": 0.8089,
+          "score": 0.7449
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0641,
+          "mbps": 344.9097,
+          "mode": "datagram",
+          "nack": true,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.8462,
+          "score": 0.7724
+        }
+      ]
+    },
+    {
+      "multipath": null,
+      "name": "tcp_bufferbloat",
+      "picks": [
+        {
+          "bitrate": 50.0,
+          "class": "live_video",
+          "copies": 1,
+          "fec": 0.03,
+          "mbps": 50.0,
+          "mode": "datagram",
+          "nack": true,
+          "p_ok": 0.9994,
+          "primary": "same:udp",
+          "raw": 0.9992,
+          "score": 0.9048
+        },
+        {
+          "bitrate": 0.128,
+          "class": "live_audio",
+          "copies": 3,
+          "fec": 0.0,
+          "mbps": 0.384,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 0.9992,
+          "primary": "same:udp",
+          "raw": 0.9707,
+          "score": 0.8801
+        },
+        {
+          "bitrate": 0.02,
+          "class": "interactive",
+          "copies": 2,
+          "fec": 0.0,
+          "mbps": 0.02,
+          "mode": "datagram",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.9263,
+          "score": 0.8417
+        },
+        {
+          "bitrate": 0.0,
+          "class": "message",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 60.0,
+          "mode": "datagram",
+          "nack": true,
+          "p_ok": 1.0,
+          "primary": "same:udp",
+          "raw": 0.8151,
+          "score": 0.7455
+        },
+        {
+          "bitrate": 0.0,
+          "class": "bulk",
+          "copies": 1,
+          "fec": 0.0,
+          "mbps": 87.1004,
+          "mode": "stream",
+          "nack": false,
+          "p_ok": 1.0,
+          "primary": "same:tcp",
+          "raw": 0.6482,
+          "score": 0.6044
+        }
+      ]
+    }
+  ],
+  "wire": [
+    {
+      "hex": "11000000000700000063000000034082010203",
+      "name": "sym"
+    },
+    {
+      "hex": "110300000007000000640000000408020000232800003039003c0909090909",
+      "name": "sym_live_key"
+    },
+    {
+      "hex": "12010000000700000063000005dc020000005a000a0000005000040100000000000000030100000005",
+      "name": "ack"
+    },
+    {
+      "hex": "1302000000070000000200000000000121f004880707070707070707070707070707070707070707070707070707070707070707",
+      "name": "offer"
+    },
+    {
+      "hex": "1501000000010000000203",
+      "name": "nack"
+    },
+    {
+      "hex": "15020000000100000002",
+      "name": "keyreq"
+    },
+    {
+      "hex": "15030000000100009c40009600002ee0",
+      "name": "rate"
+    },
+    {
+      "hex": "15040000000100000005",
+      "name": "ping"
+    },
+    {
+      "hex": "150500000001000000050000004d",
+      "name": "pong"
+    }
+  ]
+}

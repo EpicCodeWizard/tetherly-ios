@@ -1,0 +1,24 @@
+/.build
+/Packages
+/xtool
+xcuserdata/
+DerivedData/
+*.p8
+*.log
+
+# hidden files
+.*
+!.gitignore
+!.gitattributes
+
+# notes
+*.md
+!README.md
+!LICENSE.md
+!CHANGELOG.md
+
+# Windows Subsystem for Linux build and install helpers (local only)
+/tools/bind-wsl.ps1
+/tools/unbind-win.ps1
+/tools/build.sh
+/tools/xtool-install.sh

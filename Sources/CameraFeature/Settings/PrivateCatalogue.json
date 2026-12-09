@@ -1,0 +1,1733 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "name": "kVTCompressionPropertyKey_AVCaptureDeviceReactionEffectsInProgress",
+      "kind": "VideoToolbox key",
+      "value": "AVCaptureDeviceReactionEffectsInProgress",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AllowCleanRandomAccessFrames",
+      "kind": "VideoToolbox key",
+      "value": "AllowCleanRandomAccessFrames",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AllowCompressedPixelFormats",
+      "kind": "VideoToolbox key",
+      "value": "AllowCompressedPixelFormats",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AllowPixelTransfer",
+      "kind": "VideoToolbox key",
+      "value": "AllowPixelTransfer",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AlphaLayerProperties",
+      "kind": "VideoToolbox key",
+      "value": "AlphaLayerProperties",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AmbientViewingEnvironment",
+      "kind": "VideoToolbox key",
+      "value": "AmbientViewingEnvironment",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AuxiliaryTypeInfo",
+      "kind": "VideoToolbox key",
+      "value": "AuxiliaryTypeInfo",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AverageDataRate",
+      "kind": "VideoToolbox key",
+      "value": "AverageDataRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_AverageNonDroppableFrameRate",
+      "kind": "VideoToolbox key",
+      "value": "AverageNonDroppableFrameRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_BaseLayerProperties",
+      "kind": "VideoToolbox key",
+      "value": "BaseLayerProperties",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_BaselineValue",
+      "kind": "VideoToolbox key",
+      "value": "BaselineValue",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_CanvasPixelBufferAttributes",
+      "kind": "VideoToolbox key",
+      "value": "CanvasPixelBufferAttributes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ChromaLocationBottomField",
+      "kind": "VideoToolbox key",
+      "value": "ChromaLocationBottomField",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ChromaLocationTopField",
+      "kind": "VideoToolbox key",
+      "value": "ChromaLocationTopField",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ClientPID",
+      "kind": "VideoToolbox key",
+      "value": "ClientPID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_CloudEncoderDeviceID",
+      "kind": "VideoToolbox key",
+      "value": "CloudEncoderDeviceID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_CompressionSessionOptions",
+      "kind": "VideoToolbox key",
+      "value": "CompressionSessionOptions",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ConnectionID",
+      "kind": "VideoToolbox key",
+      "value": "ConnectionID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ConvergenceDurationForAverageDataRate",
+      "kind": "VideoToolbox key",
+      "value": "ConvergenceDurationForAverageDataRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_DPBRequirements",
+      "kind": "VideoToolbox key",
+      "value": "DPBRequirements",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_DebugMetadataSEI",
+      "kind": "VideoToolbox key",
+      "value": "DebugMetadataSEI",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_DroppablePFramesOnly",
+      "kind": "VideoToolbox key",
+      "value": "DroppablePFramesOnly",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableQPModulation",
+      "kind": "VideoToolbox key",
+      "value": "EnableQPModulation",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableResumableEncoding",
+      "kind": "VideoToolbox key",
+      "value": "EnableResumableEncoding",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableUserQPMap",
+      "kind": "VideoToolbox key",
+      "value": "EnableUserQPMap",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableVUIBitstreamRestriction",
+      "kind": "VideoToolbox key",
+      "value": "EnableVUIBitstreamRestriction",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableVUITiming",
+      "kind": "VideoToolbox key",
+      "value": "EnableVUITiming",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnableWeightedPrediction",
+      "kind": "VideoToolbox key",
+      "value": "EnableWeightedPrediction",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncodeRawIfPresent",
+      "kind": "VideoToolbox key",
+      "value": "EncodeRawIfPresent",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncoderEncryptionData",
+      "kind": "VideoToolbox key",
+      "value": "EncoderEncryptionData",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncoderEncryptionKeyID",
+      "kind": "VideoToolbox key",
+      "value": "EncoderEncryptionKeyID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncoderState",
+      "kind": "VideoToolbox key",
+      "value": "EncoderState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncoderSupportsColorConversion",
+      "kind": "VideoToolbox key",
+      "value": "EncoderSupportsColorConversion",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncodesAlpha",
+      "kind": "VideoToolbox key",
+      "value": "EncodesAlpha",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncodesDepth",
+      "kind": "VideoToolbox key",
+      "value": "EncodesDepth",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EncodesDisparity",
+      "kind": "VideoToolbox key",
+      "value": "EncodesDisparity",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_EnsureTIJacinto4Compatibility",
+      "kind": "VideoToolbox key",
+      "value": "EnsureTIJacinto4Compatibility",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_FigThreadPriority",
+      "kind": "VideoToolbox key",
+      "value": "FigThreadPriority",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_FinalEncoderState",
+      "kind": "VideoToolbox key",
+      "value": "FinalEncoderState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_FinalSessionState",
+      "kind": "VideoToolbox key",
+      "value": "FinalSessionState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ForgetCachedIOSurfaces",
+      "kind": "VideoToolbox key",
+      "value": "ForgetCachedIOSurfaces",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_FrameLevelRateControl",
+      "kind": "VideoToolbox key",
+      "value": "FrameLevelRateControl",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_FrameRateTargetForAverageBitrate",
+      "kind": "VideoToolbox key",
+      "value": "FrameRateTargetForAverageBitrate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_HEVCSyncSampleNALUnitTypes",
+      "kind": "VideoToolbox key",
+      "value": "HEVCSyncSampleNALUnitTypes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_HEVCTemporalLevelInfoCombinations",
+      "kind": "VideoToolbox key",
+      "value": "HEVCTemporalLevelInfoCombinations",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_HasAdditionalViews",
+      "kind": "VideoToolbox key",
+      "value": "HasAdditionalViews",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_HasEyeViewsReversed",
+      "kind": "VideoToolbox key",
+      "value": "HasEyeViewsReversed",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ImportProcessingVersion",
+      "kind": "VideoToolbox key",
+      "value": "ImportProcessingVersion",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ImportProcessingVersionKind",
+      "kind": "VideoToolbox key",
+      "value": "ImportProcessingVersionKind",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ImportProcessingVersionSourceIdentifier",
+      "kind": "VideoToolbox key",
+      "value": "ImportProcessingVersionSourceIdentifier",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_InitialEncoderState",
+      "kind": "VideoToolbox key",
+      "value": "InitialEncoderState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_InitialSessionState",
+      "kind": "VideoToolbox key",
+      "value": "InitialSessionState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_InputPixelFormat",
+      "kind": "VideoToolbox key",
+      "value": "InputPixelFormat",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_InputQueueMaxCount",
+      "kind": "VideoToolbox key",
+      "value": "InputQueueMaxCount",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_InsertTrailingBytes",
+      "kind": "VideoToolbox key",
+      "value": "InsertTrailingBytes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_LookAheadFrames",
+      "kind": "VideoToolbox key",
+      "value": "LookAheadFrames",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_LowLatencyMode",
+      "kind": "VideoToolbox key",
+      "value": "LowLatencyMode",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_LowMemory",
+      "kind": "VideoToolbox key",
+      "value": "LowMemory",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MaxEncoderPixelRate",
+      "kind": "VideoToolbox key",
+      "value": "MaxEncoderPixelRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MinAndMaxDepth",
+      "kind": "VideoToolbox key",
+      "value": "MinAndMaxDepth",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MinAndMaxDisparity",
+      "kind": "VideoToolbox key",
+      "value": "MinAndMaxDisparity",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MinNumRepeatedFramesToEncode",
+      "kind": "VideoToolbox key",
+      "value": "MinNumRepeatedFramesToEncode",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MinimizeMemoryUsage",
+      "kind": "VideoToolbox key",
+      "value": "MinimizeMemoryUsage",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MotionEstimationSearchMode",
+      "kind": "VideoToolbox key",
+      "value": "MotionEstimationSearchMode",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_MultiSegmentEncoding",
+      "kind": "VideoToolbox key",
+      "value": "MultiSegmentEncoding",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NegotiationDetails",
+      "kind": "VideoToolbox key",
+      "value": "NegotiationDetails",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NumberOfCores",
+      "kind": "VideoToolbox key",
+      "value": "NumberOfCores",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NumberOfParallelCores",
+      "kind": "VideoToolbox key",
+      "value": "NumberOfParallelCores",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NumberOfSlices",
+      "kind": "VideoToolbox key",
+      "value": "NumberOfSlices",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NumberOfSubFrameSections",
+      "kind": "VideoToolbox key",
+      "value": "NumberOfSubFrameSections",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_NumberOfTemporalLayers",
+      "kind": "VideoToolbox key",
+      "value": "NumberOfTemporalLayers",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_Paravirtualized",
+      "kind": "VideoToolbox key",
+      "value": "Paravirtualized",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PerceptualQualityOptimization",
+      "kind": "VideoToolbox key",
+      "value": "PerceptualQualityOptimization",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PictureInPictureRegion",
+      "kind": "VideoToolbox key",
+      "value": "PictureInPictureRegion",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PixelFormatComponentRange",
+      "kind": "VideoToolbox key",
+      "value": "PixelFormatComponentRange",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PoolPixelBufferAttributes",
+      "kind": "VideoToolbox key",
+      "value": "PoolPixelBufferAttributes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PoolPixelBufferAttributesSeed",
+      "kind": "VideoToolbox key",
+      "value": "PoolPixelBufferAttributesSeed",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PowerLogSessionID",
+      "kind": "VideoToolbox key",
+      "value": "PowerLogSessionID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PrepareEncodedSampleBuffersForPaddedWrites",
+      "kind": "VideoToolbox key",
+      "value": "PrepareEncodedSampleBuffersForPaddedWrites",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_PreserveOpaqueAlphaChannel",
+      "kind": "VideoToolbox key",
+      "value": "PreserveOpaqueAlphaChannel",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_Priority",
+      "kind": "VideoToolbox key",
+      "value": "Priority",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_QuantizationScalingMatrixPreset",
+      "kind": "VideoToolbox key",
+      "value": "QuantizationScalingMatrixPreset",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RecommendedResumableSegmentMinimumDuration",
+      "kind": "VideoToolbox key",
+      "value": "RecommendedResumableSegmentMinimumDuration",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RecommendedResumableSegmentMinimumFrameCount",
+      "kind": "VideoToolbox key",
+      "value": "RecommendedResumableSegmentMinimumFrameCount",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ReconstructedPixelBufferAttributes",
+      "kind": "VideoToolbox key",
+      "value": "ReconstructedPixelBufferAttributes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RelaxAverageBitRateTarget",
+      "kind": "VideoToolbox key",
+      "value": "RelaxAverageBitRateTarget",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequestedMaxEncoderLatency",
+      "kind": "VideoToolbox key",
+      "value": "RequestedMaxEncoderLatency",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequireDeterministicDependencyAndReordering",
+      "kind": "VideoToolbox key",
+      "value": "RequireDeterministicDependencyAndReordering",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCPictureParameterSetID",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCPictureParameterSetID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCSequenceParameterSetID",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCSequenceParameterSetID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCSequenceParameterSetRepFormatIndex",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCSequenceParameterSetRepFormatIndex",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCVideoParameterSetAlphaLayerID",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCVideoParameterSetAlphaLayerID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCVideoParameterSetRepFormatBitDepths",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCVideoParameterSetRepFormatBitDepths",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredHEVCVideoParameterSetRepFormatChromaFormatIdcs",
+      "kind": "VideoToolbox key",
+      "value": "RequiredHEVCVideoParameterSetRepFormatChromaFormatIdcs",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredMVHEVCPictureParameterSetIDs",
+      "kind": "VideoToolbox key",
+      "value": "RequiredMVHEVCPictureParameterSetIDs",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredMVHEVCSequenceParameterSetIDs",
+      "kind": "VideoToolbox key",
+      "value": "RequiredMVHEVCSequenceParameterSetIDs",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_RequiredMVHEVCVideoParameterSetAlphaVideoLayerIDs",
+      "kind": "VideoToolbox key",
+      "value": "RequiredMVHEVCVideoParameterSetAlphaVideoLayerIDs",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_SourceImageBufferAttributes",
+      "kind": "VideoToolbox key",
+      "value": "SourceImageBufferAttributes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_StrictKeyFrameInterval",
+      "kind": "VideoToolbox key",
+      "value": "StrictKeyFrameInterval",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_StrictKeyFrameIntervalDuration",
+      "kind": "VideoToolbox key",
+      "value": "StrictKeyFrameIntervalDuration",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_SublayerEncoderSpecification",
+      "kind": "VideoToolbox key",
+      "value": "SublayerEncoderSpecification",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_SupportedMotionSearchModes",
+      "kind": "VideoToolbox key",
+      "value": "SupportedMotionSearchModes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_SupportedThroughputModes",
+      "kind": "VideoToolbox key",
+      "value": "SupportedThroughputModes",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TargetQualityForDepth",
+      "kind": "VideoToolbox key",
+      "value": "TargetQualityForDepth",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TemporalNoiseReduction",
+      "kind": "VideoToolbox key",
+      "value": "TemporalNoiseReduction",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TemporalNoiseReductionLatencyMode",
+      "kind": "VideoToolbox key",
+      "value": "TemporalNoiseReductionLatencyMode",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ThrottleForBackground",
+      "kind": "VideoToolbox key",
+      "value": "ThrottleForBackground",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_ThroughputMode",
+      "kind": "VideoToolbox key",
+      "value": "ThroughputMode",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TileEncoderRequirements",
+      "kind": "VideoToolbox key",
+      "value": "TileEncoderRequirements",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TotalByteBudget",
+      "kind": "VideoToolbox key",
+      "value": "TotalByteBudget",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_TransportIdentifier",
+      "kind": "VideoToolbox key",
+      "value": "TransportIdentifier",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_UnequalErrorProtection",
+      "kind": "VideoToolbox key",
+      "value": "UnequalErrorProtection",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_Usage",
+      "kind": "VideoToolbox key",
+      "value": "Usage",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_UserDPBFramesForFaceTime",
+      "kind": "VideoToolbox key",
+      "value": "UserDPBFramesForFaceTime",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_UserParameterSetsIds",
+      "kind": "VideoToolbox key",
+      "value": "UserParameterSetsIds",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_VideoResolutionAdaptation",
+      "kind": "VideoToolbox key",
+      "value": "VideoResolutionAdaptation",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTCompressionPropertyKey_VideoResolutionAdaptationType",
+      "kind": "VideoToolbox key",
+      "value": "VideoResolutionAdaptationType",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AcknowledgedTokens",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AcknowledgedTokens",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AdaptiveResolution",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AdaptiveResolution",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AlphaLayerOptions",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AlphaLayerOptions",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AmbientViewingEnvironment",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AmbientViewingEnvironment",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AutoExposureState",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AutoExposureState",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AverageBurstyErrorLength",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AverageBurstyErrorLength",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AverageTransmissionBitRate",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AverageTransmissionBitRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_AverageTransmissionBitRateWindowSize",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AverageTransmissionBitRateWindowSize",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_BaseLayerOptions",
+      "kind": "VideoToolbox spec/option key",
+      "value": "BaseLayerOptions",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_CalculateYUVChecksum",
+      "kind": "VideoToolbox spec/option key",
+      "value": "CalculateYUVChecksum",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_FrameNumberFromIDR",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_FrameNumberFromIDR",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_HowManyShortTermFromIDR",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_HowManyShortTermFromIDR",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_LongTermFrameNumberFromIDR",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_LongTermFrameNumberFromIDR",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_NumberOfReferenceFrames",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_NumberOfReferenceFrames",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_Buffers_Height",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_Buffers_Height",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_Buffers_IOSurfaceID",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_Buffers_IOSurfaceID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_Buffers_MSB_IOSurfaceID",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_Buffers_MSB_IOSurfaceID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_Buffers_Width",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_Buffers_Width",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_FrameNumber",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_FrameNumber",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_FrameNumberFromIDR",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_FrameNumberFromIDR",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_OriginalBuffer",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_OriginalBuffer",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_PTSTimescale",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_PTSTimescale",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_PresentationTimestamp",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_PresentationTimestamp",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_RVRABuffer",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_RVRABuffer",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_ReferenceType",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_ReferenceType",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData_Acknowledged",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData_Acknowledged",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData_CadenceAnchor",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData_CadenceAnchor",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData_CadenceIndex",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData_CadenceIndex",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData_RefFrameNum",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData_RefFrameNum",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DPB_ReferenceFrames_SWRCMetaData_Reserved",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DPB_ReferenceFrames_SWRCMetaData_Reserved",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_DirtyRects",
+      "kind": "VideoToolbox spec/option key",
+      "value": "DirtyRects",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_ExtraInLoopChromaFilter",
+      "kind": "VideoToolbox spec/option key",
+      "value": "ExtraInLoopChromaFilter",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_FECNumBitsAdded",
+      "kind": "VideoToolbox spec/option key",
+      "value": "FECNumBitsAdded",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_FinalFrame",
+      "kind": "VideoToolbox spec/option key",
+      "value": "FinalFrame",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_FirstMbInDuplicateSlices",
+      "kind": "VideoToolbox spec/option key",
+      "value": "FirstMbInDuplicateSlices",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_FirstMbInRecvSlices",
+      "kind": "VideoToolbox spec/option key",
+      "value": "FirstMbInRecvSlices",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_FirstMbInSkipSlices",
+      "kind": "VideoToolbox spec/option key",
+      "value": "FirstMbInSkipSlices",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_ForceRefresh",
+      "kind": "VideoToolbox spec/option key",
+      "value": "ForceRefresh",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_HDRImageStatistics",
+      "kind": "VideoToolbox spec/option key",
+      "value": "HDRImageStatistics",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_InstantTransmissionBitRate",
+      "kind": "VideoToolbox spec/option key",
+      "value": "InstantTransmissionBitRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_LimitFrameSize",
+      "kind": "VideoToolbox spec/option key",
+      "value": "LimitFrameSize",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_MovedRects",
+      "kind": "VideoToolbox spec/option key",
+      "value": "MovedRects",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_NumBitsInTransmissionBuffer",
+      "kind": "VideoToolbox spec/option key",
+      "value": "NumBitsInTransmissionBuffer",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_PacketErrorRate",
+      "kind": "VideoToolbox spec/option key",
+      "value": "PacketErrorRate",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_PacketHeaderBitsAdded",
+      "kind": "VideoToolbox spec/option key",
+      "value": "PacketHeaderBitsAdded",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_PadFrameToMinimumSize",
+      "kind": "VideoToolbox spec/option key",
+      "value": "PadFrameToMinimumSize",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_PicParameterSetId",
+      "kind": "VideoToolbox spec/option key",
+      "value": "PicParameterSetId",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_RTXNumBitsAdded",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RTXNumBitsAdded",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_ReconstructedPixelBuffer",
+      "kind": "VideoToolbox spec/option key",
+      "value": "ReconstructedPixelBuffer",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_ReducedResolutionSourceFrame",
+      "kind": "VideoToolbox spec/option key",
+      "value": "ReducedResolutionSourceFrame",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_ReferenceL0",
+      "kind": "VideoToolbox spec/option key",
+      "value": "ReferenceL0",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_RepeatedFrame",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RepeatedFrame",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_RequestNonReferenceFrame",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RequestNonReferenceFrame",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_RoundTripDelay",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RoundTripDelay",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_SceneChangeScore",
+      "kind": "VideoToolbox spec/option key",
+      "value": "SceneChangeScore",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_SectionID",
+      "kind": "VideoToolbox spec/option key",
+      "value": "SectionID",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_SectionOffsets",
+      "kind": "VideoToolbox spec/option key",
+      "value": "SectionOffsets",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_SetDPB",
+      "kind": "VideoToolbox spec/option key",
+      "value": "SetDPB",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_SliceQP",
+      "kind": "VideoToolbox spec/option key",
+      "value": "SliceQP",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_StabilizedDetectedFacesArray",
+      "kind": "VideoToolbox spec/option key",
+      "value": "StabilizedDetectedFacesArray",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_UserQpMap",
+      "kind": "VideoToolbox spec/option key",
+      "value": "UserQpMap",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_VRAUsedDimension",
+      "kind": "VideoToolbox spec/option key",
+      "value": "VRAUsedDimension",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTEncodeFrameOptionKey_VisibleRectangle",
+      "kind": "VideoToolbox spec/option key",
+      "value": "VisibleRectangle",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_AllowParavirtualizedEncoder",
+      "kind": "VideoToolbox spec/option key",
+      "value": "AllowParavirtualizedEncoder",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_CMSession",
+      "kind": "VideoToolbox spec/option key",
+      "value": "CMSession",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_EnableAppleOnlySWAV1",
+      "kind": "VideoToolbox spec/option key",
+      "value": "EnableAppleOnlySWAV1",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_InhibitCompressedBufferUse",
+      "kind": "VideoToolbox spec/option key",
+      "value": "InhibitCompressedBufferUse",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_IsWrappedEncoder",
+      "kind": "VideoToolbox spec/option key",
+      "value": "IsWrappedEncoder",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_RequireParavirtualizedEncoder",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RequireParavirtualizedEncoder",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_RequiredLowLatency",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RequiredLowLatency",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_RequiredPropertySupport",
+      "kind": "VideoToolbox spec/option key",
+      "value": "RequiredPropertySupport",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_TiledCompression",
+      "kind": "VideoToolbox spec/option key",
+      "value": "TiledCompression",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    },
+    {
+      "name": "kVTVideoEncoderSpecification_Usage",
+      "kind": "VideoToolbox spec/option key",
+      "value": "Usage",
+      "foundIn": "VideoToolbox.tbd exports, absent from the public headers",
+      "sdk": "iPhoneOS 27.0",
+      "whatItDoes": "unknown",
+      "testResult": "untested"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "resetSettings": {
+    "title": "Reset All Settings?",
+    "message": "Everything goes back to its default."
+  },
+  "applyWhileStreaming": {
+    "title": "Apply While Streaming?",
+    "message": "A computer is connected. Apply anyway?"
+  },
+  "settingsImported": {
+    "title": "Settings Imported",
+    "message": ""
+  },
+  "settingsImportFailed": {
+    "title": "Couldn't Import That File",
+    "message": ""
+  }
+}

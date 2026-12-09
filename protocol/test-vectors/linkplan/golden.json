@@ -1,0 +1,68 @@
+{
+  "note": "Golden route-model scenarios shared by Rust (linkxfer/tests/golden.rs) and Swift (LinkProbeCoreTests/RouteModelTests). Metrics are the legacy single-load figures unless a path has ext.",
+  "scenarios": [
+    {
+      "name": "eduroam_ble4",
+      "paths": [
+        {"key": "diff:udp-ipv6", "m": {"reliable": false, "mbps": 13.427, "loss": 0.4861863488624052, "rtt_p50": 4.8664, "rtt_p99": 19.5364, "jitter": 1.6468696969696972, "stall_ms": 1993.387, "rtt_samples": 100, "secs": 5, "pace_cap_mbps": 48}},
+        {"key": "diff:tcp-ipv6", "m": {"reliable": true, "mbps": 93.006, "loss": 0.0, "rtt_p50": 9.2492, "rtt_p99": 50.5353, "jitter": 6.588438383838385, "stall_ms": 41.368, "rtt_samples": 100, "secs": 5}},
+        {"key": "diff:webrtc", "m": {"reliable": true, "mbps": 1.486, "loss": 0.0, "rtt_p50": 5.4445, "rtt_p99": 8.0304, "jitter": 0.7457212121212118, "stall_ms": 340.292, "rtt_samples": 100, "secs": 5, "pace_cap_mbps": 1.76}},
+        {"key": "diff:webrtcu", "m": {"reliable": false, "mbps": 1.49, "loss": 0.0017353579175704988, "rtt_p50": 5.6925, "rtt_p99": 29.3441, "jitter": 1.079394949494949, "stall_ms": 48.01, "rtt_samples": 100, "secs": 5, "pace_cap_mbps": 1.76}}
+      ],
+      "expect": {"live_video": "diff:tcp-ipv6", "bulk": "diff:tcp-ipv6", "message": "diff:tcp-ipv6", "live_audio": "model", "interactive": "model"}
+    },
+    {
+      "name": "eduroam_cable1",
+      "paths": [
+        {"key": "diff:udp-ipv6", "m": {"reliable": false, "mbps": 11.343, "loss": 0.542054054054054, "rtt_p50": 5.428, "rtt_p99": 29.0714, "jitter": 1.822450505050506, "stall_ms": 1663.258, "rtt_samples": 100, "secs": 5, "pace_cap_mbps": 48}},
+        {"key": "diff:tcp-ipv6", "m": {"reliable": true, "mbps": 79.01886346696052, "loss": 0.0, "rtt_p50": 9.6757, "rtt_p99": 27.8292, "jitter": 7.870185858585858, "stall_ms": 186.394, "rtt_samples": 100, "secs": 5}},
+        {"key": "diff:webrtc", "m": {"reliable": true, "mbps": 1.486, "loss": 0.0, "rtt_p50": 5.4445, "rtt_p99": 8.0304, "jitter": 0.7457212121212118, "stall_ms": 340.292, "rtt_samples": 100, "secs": 5, "pace_cap_mbps": 1.76}}
+      ],
+      "expect": {"live_video": "diff:tcp-ipv6", "bulk": "diff:tcp-ipv6", "message": "diff:tcp-ipv6", "live_audio": "model", "interactive": "model"}
+    },
+    {
+      "name": "tcp_tail_equals_webrtc_tail",
+      "paths": [
+        {"key": "diff:tcp-ipv6", "m": {"reliable": true, "mbps": 93, "loss": 0.0, "rtt_p50": 5.6, "rtt_p99": 8.4, "jitter": 0.8, "stall_ms": 20, "rtt_samples": 300, "secs": 5}},
+        {"key": "diff:webrtc", "m": {"reliable": true, "mbps": 1.486, "loss": 0.0, "rtt_p50": 5.4445, "rtt_p99": 8.0304, "jitter": 0.75, "stall_ms": 30, "rtt_samples": 300, "secs": 5, "pace_cap_mbps": 1.76}}
+      ],
+      "expect": {"live_video": "diff:tcp-ipv6", "bulk": "diff:tcp-ipv6", "message": "diff:tcp-ipv6", "live_audio": "diff:tcp-ipv6", "interactive": "diff:tcp-ipv6"}
+    },
+    {
+      "name": "webrtc_tail_clearly_lower",
+      "paths": [
+        {"key": "diff:tcp-ipv6", "m": {"reliable": true, "mbps": 93, "loss": 0.0, "rtt_p50": 11, "rtt_p99": 60, "jitter": 6, "stall_ms": 80, "rtt_samples": 300, "secs": 5}},
+        {"key": "diff:webrtc", "m": {"reliable": true, "mbps": 1.486, "loss": 0.0, "rtt_p50": 5.4445, "rtt_p99": 8.0304, "jitter": 0.75, "stall_ms": 30, "rtt_samples": 300, "secs": 5, "pace_cap_mbps": 1.76}}
+      ],
+      "expect": {"live_video": "diff:tcp-ipv6", "bulk": "diff:tcp-ipv6", "message": "diff:tcp-ipv6", "live_audio": "diff:webrtc", "interactive": "diff:webrtc"}
+    },
+    {
+      "name": "lossless_udp_much_lower_tail",
+      "paths": [
+        {"key": "same:tcp", "m": {"reliable": true, "mbps": 93, "loss": 0.0, "rtt_p50": 10, "rtt_p99": 45, "jitter": 6, "stall_ms": 40, "rtt_samples": 300, "secs": 5}},
+        {"key": "same:udp", "m": {"reliable": false, "mbps": 90, "loss": 0.0, "rtt_p50": 3, "rtt_p99": 7, "jitter": 0.6, "stall_ms": 15, "rtt_samples": 300, "secs": 5, "pace_cap_mbps": 400}}
+      ],
+      "expect": {"live_audio": "same:udp", "interactive": "same:udp", "bulk": "same:tcp"}
+    },
+    {
+      "name": "fast_udp_with_random_loss_below_the_knee",
+      "paths": [
+        {"key": "same:tcp", "m": {"reliable": true, "mbps": 90, "loss": 0.0, "rtt_p50": 10, "rtt_p99": 40, "jitter": 5, "stall_ms": 40, "rtt_samples": 300, "secs": 5}},
+        {"key": "same:udp", "m": {"reliable": false, "mbps": 380, "loss": 0.03, "rtt_p50": 4, "rtt_p99": 12, "jitter": 1, "stall_ms": 20, "rtt_samples": 300, "secs": 8,
+          "ext": {"idle": {"n": 300, "p50": 4, "p90": 6, "p99": 12, "p999": 20, "max": 30, "jitter": 1}, "fit": {"knee_mbps": 400, "censored": false, "sender_capped": false, "residual_loss": 0.03, "burst": 1.5, "reorder_depth": 2, "bloat_ms": 12, "gap_ms": 25, "n": 40000}, "sweep": [], "rounds": 3, "instability": 0.05, "probe_s": 8}}}
+      ],
+      "expect": {"bulk": "same:udp"},
+      "bulk_recovery": {"mode": "datagram", "nack": true, "fec_min": 0.01}
+    },
+    {
+      "name": "tcp_bufferbloat",
+      "paths": [
+        {"key": "same:tcp", "m": {"reliable": true, "mbps": 90, "loss": 0.0, "rtt_p50": 40, "rtt_p99": 300, "jitter": 30, "stall_ms": 250, "rtt_samples": 300, "secs": 5}},
+        {"key": "same:udp", "m": {"reliable": false, "mbps": 60, "loss": 0.004, "rtt_p50": 4, "rtt_p99": 10, "jitter": 1, "stall_ms": 20, "rtt_samples": 300, "secs": 8,
+          "ext": {"idle": {"n": 300, "p50": 4, "p90": 6, "p99": 10, "p999": 16, "max": 20, "jitter": 1}, "fit": {"knee_mbps": 60, "censored": false, "sender_capped": false, "residual_loss": 0.004, "burst": 1.2, "reorder_depth": 1, "bloat_ms": 8, "gap_ms": 20, "n": 40000}, "sweep": [], "rounds": 3, "instability": 0.05, "probe_s": 8}}}
+      ],
+      "expect": {"live_video": "same:udp"},
+      "video_recovery": {"mode": "datagram", "fec_min": 0.01}
+    }
+  ]
+}

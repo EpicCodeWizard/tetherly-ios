@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Merged from Tether Files, Status Mirror, ClipBridge, Camerafy and ContinuityMicrophone.
+     COMPATIBILITY.md lists where each key came from. -->
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>Tetherly</string>
+    <key>UILaunchScreen</key>
+    <dict/>
+
+    <!-- Tether Files rotates; the portal locks Camera, Microphone and Status to portrait at runtime
+         (OrientationLock), as their own apps were. -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <key>UISupportedInterfaceOrientations~ipad</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationPortraitUpsideDown</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+
+    <!-- audio: shared keep-alive (Files PiP card, Status and ClipBridge silent engine), Camerafy PiP,
+         ContinuityMicrophone background capture.
+         voip: Camerafy; with the iOS 18 SDK it makes isMultitaskingCameraAccessSupported true.
+         processing: Tether Files "Scan everything" BGProcessingTask.
+         bluetooth-peripheral: BLE GATT peripheral for link setup (Sources/LinkProbe). -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+        <string>voip</string>
+        <string>processing</string>
+        <string>bluetooth-peripheral</string>
+    </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>com.epiccodewizard.tetherexplorer.dev.scan</string>
+    </array>
+
+    <!-- Documents shows up in the Files app (On My iPhone > Tetherly): Tether Files' Received and
+         Diagnostics, ClipBridge's heartbeat.txt and Request logs, ContinuityMicrophone's Recordings. -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+    <!-- Tether Files: accept any file from "Open in" and the share sheet. -->
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>Any file</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>public.item</string>
+                <string>public.content</string>
+                <string>public.data</string>
+                <string>public.folder</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- ClipBridge: clipbridge://start, send, receive, pair (the Shortcuts and the share extension). -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.epiccodewizard.tetherly.dev.clipbridge</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>clipbridge</string>
+            </array>
+        </dict>
+    </array>
+
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Tetherly connects to your PC on Wi-Fi to sync the clipboard, serve your files, find the best wireless link during setup and look for file servers you can add.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_smb._tcp</string>
+        <string>_afpovertcp._tcp</string>
+        <string>_webdav._tcp</string>
+        <string>_ftp._tcp</string>
+        <string>_nfs._tcp</string>
+        <string>_tetherbench._tcp</string>
+        <!-- link probe during setup (Sources/LinkProbe) -->
+        <string>_tetherly-link._tcp</string>
+        <string>_tetherly-link._udp</string>
+    </array>
+
+    <key>NSCameraUsageDescription</key>
+    <string>Tetherly streams the camera to your computer when Camera is on, and scans the clipboard pairing code.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Tetherly sends your microphone to your computer over the USB cable when Microphone is on.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Tetherly uses Bluetooth to set up a wireless link to your PC.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Tetherly shows your photos and videos as files so you can browse, preview, export and delete them.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Tetherly can save files back to your photo library.</string>
+    <key>NSAppleMusicUsageDescription</key>
+    <string>Tetherly lists your music library as files and exports tracks that are not protected.</string>
+    <key>NSContactsUsageDescription</key>
+    <string>Tetherly shows your contacts as vCard files you can preview, share and export, and keeps a copy on your PC to search and to name callers.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Tetherly shows your calendars as iCalendar files you can preview, share and export.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Tetherly shows your calendars as iCalendar files you can preview, share and export.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Tetherly shows your reminder lists as iCalendar files you can preview, share and export.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>Tetherly shows your reminder lists as iCalendar files you can preview, share and export.</string>
+
+    <!-- Camerafy's game-mode switch (tools/build-switch.sh), on in the shipped build. -->
+    <key>GCSupportsGameMode</key>
+    <true/>
+    <key>LSSupportsGameMode</key>
+    <true/>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.games</string>
+</dict>
+</plist>
