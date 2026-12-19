@@ -5,6 +5,9 @@ import UIKit
 
 /// Thread-safe: read from the session queue, the capture queue and the main actor.
 final class SettingsEngine: @unchecked Sendable {
+    // torch state (stored here: extensions cannot hold stored properties)
+    fileprivate var torchRunning = false
+    fileprivate var torchError: String?
     static let shared = SettingsEngine()
 
     let store: SettingsStore
@@ -23,6 +26,8 @@ final class SettingsEngine: @unchecked Sendable {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         store = SettingsStore(url: dir.appendingPathComponent("camerafy-settings.json"))
         staticByID = Dictionary(uniqueKeysWithValues: StaticCatalogue.all.map { ($0.id, $0) })
+        // the flashlight always starts off, even if the app ended while it was lit
+        store.clearEveryDevice("dev.torchMode")
     }
 
     // MARK: Low latency profile
@@ -363,6 +368,70 @@ extension SettingsEngine {
         applyObjC(target: "connection", object: conn, device: nil)
     }
 
+    // MARK: Torch
+
+    /// Whether the capture session runs; the torch is lit only while it does. CaptureEngine sets it.
+    var torchSessionRunning: Bool {
+        get { lock.withLock { torchRunning } }
+        set { lock.withLock { torchRunning = newValue } }
+    }
+
+    /// Why the last attempt to light the torch failed (iOS refuses it when the phone is hot), or nil.
+    var torchFailure: String? {
+        get { lock.withLock { torchError } }
+        set { lock.withLock { torchError = newValue } }
+    }
+
+    /// dev.torchMode and dev.torchLevel on this device; off whenever the session is not running.
+    /// Call with the device locked.
+    func applyTorch(_ device: AVCaptureDevice) {
+        let dev = device.uniqueID
+        let mode = int("dev.torchMode", device: dev).flatMap { AVCaptureDevice.TorchMode(rawValue: $0) }
+        guard device.hasTorch else {
+            if mode != nil { record("dev.torchMode", "this camera has no flashlight") }
+            return
+        }
+        guard torchSessionRunning else {
+            if device.torchMode != .off { device.torchMode = .off }
+            return
+        }
+        // not set is off
+        guard let mode else {
+            if device.torchMode != .off { device.torchMode = .off }
+            torchFailure = nil
+            return
+        }
+        guard device.isTorchModeSupported(mode) else {
+            record("dev.torchMode", "not supported by this camera")
+            return
+        }
+        do {
+            if mode == .on {
+                guard device.isTorchAvailable else {
+                    throw TorchRefused("The flashlight is not available right now. The iPhone may be too warm.")
+                }
+                let level = double("dev.torchLevel", device: dev) ?? 1
+                try device.setTorchModeOn(level: Float(min(max(level, 0.01), Double(AVCaptureDevice.maxAvailableTorchLevel))))
+            } else {
+                device.torchMode = mode
+            }
+            record("dev.torchMode", nil)
+            torchFailure = nil
+        } catch {
+            // transient (heat), so not marked unsupported: that would hide the row
+            let why = (error as? TorchRefused)?.message
+                ?? "The iPhone refused the flashlight, most likely because it is warm. Try again once it cools. \(error.localizedDescription)"
+            store.recordResult("dev.torchMode", .notApplied)
+            torchFailure = why
+            bootCheckpoint("settings: torch refused: \(error.localizedDescription)")
+        }
+    }
+
+    private struct TorchRefused: Error {
+        let message: String
+        init(_ message: String) { self.message = message }
+    }
+
     func applyDevice(_ device: AVCaptureDevice) {
         let dev = device.uniqueID
         func set(_ id: String, _ supported: Bool, _ why: String = "not supported by this camera/format", _ body: () -> Void) {
@@ -464,15 +533,7 @@ extension SettingsEngine {
             if let rate = double("dev.zoomRampRate", device: dev) { device.ramp(toVideoZoomFactor: clamped, withRate: Float(rate)) } else { device.videoZoomFactor = clamped }
             record("dev.zoom", nil)
         }
-        if let raw = int("dev.torchMode", device: dev), let m = AVCaptureDevice.TorchMode(rawValue: raw) {
-            set("dev.torchMode", device.hasTorch && device.isTorchModeSupported(m)) {
-                if m == .on, let level = double("dev.torchLevel", device: dev) {
-                    _ = try? device.setTorchModeOn(level: Float(min(max(level, 0.01), Double(AVCaptureDevice.maxAvailableTorchLevel))))
-                } else {
-                    device.torchMode = m
-                }
-            }
-        }
+        applyTorch(device)
         if let minFPS = double("dev.frameRateOverride", device: dev) {
             device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: CMTimeScale(max(1, minFPS)))
             record("dev.frameRateOverride", nil)

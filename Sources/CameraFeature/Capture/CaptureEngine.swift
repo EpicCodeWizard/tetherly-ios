@@ -2,6 +2,7 @@ import AVFoundation
 import CamerafyRT
 import CamerafySettings
 import VideoToolbox
+import L10n
 
 struct CaptureSelection: Hashable, Sendable {
     var deviceID: String
@@ -234,7 +235,7 @@ final class CaptureEngine: @unchecked Sendable {
         let stab = output.connection(with: .video)?.activeVideoStabilizationMode.name ?? "n/a"
         // app.parallelStart: the old encoder is already retired, so there is still only one session
         let starting = DispatchGroup()
-        if SettingsEngine.shared.bool("app.parallelStart") == true, !session.isRunning, !session.inputs.isEmpty {
+        if SettingsEngine.shared.bool("app.parallelStart") == true, wanted, !session.isRunning, !session.inputs.isEmpty {
             bootCheckpoint("engine.apply: starting the camera while the encoder is built (app.parallelStart)")
             cf_counter_add(counters, CF_C_GENERATION, 1)
             startQueue.async(group: starting) { [self] in session.startRunning() }
@@ -245,7 +246,7 @@ final class CaptureEngine: @unchecked Sendable {
             sessionQueue.async { [weak self] in self?.registerLiveObjects() }
         }
         do {
-            onProgress?("Preparing the encoder")
+            onProgress?(L("camera.loading.preparingEncoder"))
             try installEncoder(encoderConfig, device: device, rate: sel.frameRate)
             if untested { confirmAfterStreaming(healthKey) }
         } catch {
@@ -280,6 +281,7 @@ final class CaptureEngine: @unchecked Sendable {
         }
 
         if let input, input.device.uniqueID != device.uniqueID {
+            Self.torchOff(input.device)
             session.removeInput(input)
             self.input = nil
         }
@@ -510,6 +512,12 @@ final class CaptureEngine: @unchecked Sendable {
     func installEncoder(_ config: EncoderConfig, device: AVCaptureDevice, rate: FrameRate) throws {
         let dims = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
         lastSetupRate = rate
+        // no PC reads frames: no encoder; demandStarted builds it from what was asked last
+        guard wanted else {
+            encoderConfig = config
+            bootCheckpoint("installEncoder: no PC is reading; kept for the next start (\(dims.width)x\(dims.height)@\(rate.label))")
+            return
+        }
         // never two encode sessions at once: reported to kernel-panic iOS 26 (FB23045975)
         if encoder != nil {
             bootCheckpoint("installEncoder: invalidating the old session before creating a new one")
@@ -712,6 +720,13 @@ final class CaptureEngine: @unchecked Sendable {
                 self.enforceRate(reason: "interruption ended")
             }
         })
+        // every start path (parallel start, interruption ended, runtime error) and every stop
+        for name in [AVCaptureSession.didStartRunningNotification, AVCaptureSession.didStopRunningNotification] {
+            sessionObservers.append(nc.addObserver(forName: name, object: session, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                self.sessionQueue.async { self.torchFollowSession() }
+            })
+        }
         sessionObservers.append(nc.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] note in
             guard let self else { return }
             let err = note.userInfo?[AVCaptureSessionErrorKey] as? AVError
@@ -851,8 +866,43 @@ final class CaptureEngine: @unchecked Sendable {
         startRunning(reason: "start")
     }
 
+    // MARK: On demand
+
+    /// sessionQueue only. False while no PC reads frames: nothing may start the camera then.
+    private(set) var wanted = false
+
+    /// sessionQueue only. A PC opened the camera: the encoder (if it was stopped) is built once,
+    /// then capture starts. A failed build is reported, never retried here.
+    func demandStarted() {
+        wanted = true
+        if encoder == nil, let device = input?.device, let rate = lastSetupRate {
+            do {
+                try installEncoder(encoderConfig, device: device, rate: rate)
+                onEncoderChanged?(encoderSetup, nil)
+            } catch {
+                bootCheckpoint("on demand: encoder build failed, not retrying: \(error.localizedDescription)")
+                onEncoderChanged?(nil, "ENCODER: \(error.localizedDescription)")
+            }
+        }
+        if !session.isRunning, !session.inputs.isEmpty { startRunning(reason: "a PC is reading") }
+    }
+
+    /// sessionQueue only. The last PC stopped reading: capture stops and the encoder session is
+    /// invalidated, so neither the camera nor the encoder runs while nobody watches.
+    func demandEnded() {
+        wanted = false
+        torchFollowSession(running: false)
+        if session.isRunning { session.stopRunning() }
+        if encoder != nil { swapEncoder(nil) }
+        bootCheckpoint("on demand: no PC is reading; camera and encoder stopped")
+    }
+
     /// Every start rechecks the durations and logs the first-second report. sessionQueue only.
     private func startRunning(reason: String) {
+        guard wanted else {
+            bootCheckpoint("capture: not started (\(reason)); no PC is reading")
+            return
+        }
         cf_counter_add(counters, CF_C_GENERATION, 1)
         session.startRunning()
         enforceRate(reason: "after start (\(reason))")
@@ -861,7 +911,31 @@ final class CaptureEngine: @unchecked Sendable {
     }
 
     func stop() {
+        torchFollowSession(running: false)
         if session.isRunning { session.stopRunning() }
+    }
+
+    // MARK: Torch
+
+    /// sessionQueue only. The torch is lit only while the session runs and is turned off (and
+    /// forgotten) when it stops, so every camera start begins with it off.
+    func torchFollowSession(running: Bool? = nil) {
+        let isRunning = running ?? session.isRunning
+        SettingsEngine.shared.torchSessionRunning = isRunning
+        guard let device = input?.device, device.hasTorch else { return }
+        // the owner's choice: the flashlight always starts off, so a stopped session forgets it
+        if !isRunning, let modeD = SettingsEngine.shared.descriptor("dev.torchMode") {
+            SettingsEngine.shared.setQuietly(modeD, to: nil, device: device.uniqueID)
+        }
+        do { try device.lockForConfiguration() } catch { return }
+        SettingsEngine.shared.applyTorch(device)
+        device.unlockForConfiguration()
+    }
+
+    private static func torchOff(_ device: AVCaptureDevice) {
+        guard device.hasTorch, device.torchMode != .off, (try? device.lockForConfiguration()) != nil else { return }
+        device.torchMode = .off
+        device.unlockForConfiguration()
     }
 }
 

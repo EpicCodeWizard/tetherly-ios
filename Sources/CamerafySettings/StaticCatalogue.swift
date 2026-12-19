@@ -395,5 +395,10 @@ public enum StaticCatalogue {
 
 /// The schema test fails if any ID from an earlier build (SchemaHistory) is missing.
 public enum StaticSchema {
-    public static var ids: Set<String> { Set(StaticCatalogue.all.map(\.id)) }
+    /// Shipped once, now without effect: kept reserved so the IDs are never reused, but not offered
+    /// in any UI. A stored value stays in the settings file (unknown keys are kept) and is ignored.
+    /// The ports went when video and sideband moved to data link channels (cf_transport_adopt).
+    public static let retired: Set<String> = ["sock.videoPort", "sock.sidebandPort"]
+
+    public static var ids: Set<String> { Set(StaticCatalogue.all.map(\.id)).union(retired) }
 }

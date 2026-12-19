@@ -1,11 +1,12 @@
 import SwiftUI
+import TetherlyKit
+import L10n
 
 struct ContentView: View {
     @State private var model = MicrophoneModule.shared.model
     @State private var showInputs = false
     @State private var showSettings = false
     @AppStorage("mic.ui.devMode") private var devMode = false
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ZStack {
@@ -15,17 +16,15 @@ struct ContentView: View {
                 LoaderView(status: model.loadingStatus)
             case .unauthorized:
                 VStack(spacing: 16) {
-                    Text("ContinuityMicrophone needs the microphone to send it to your computer.")
+                    Text(L("microphone.main.needsMicrophone"))
                         .multilineTextAlignment(.center)
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
+                    Button(L("common.openSettings")) { SystemSettings.open() }
                     .buttonStyle(.bordered)
                     .tint(LoaderView.accent)
                 }
                 .padding(32)
             case .noInput:
-                Text(model.lastError?.split(separator: "\n").first.map(String.init) ?? "No microphone found.")
+                Text(model.lastError?.split(separator: "\n").first.map(String.init) ?? L("microphone.main.noMicrophoneFound"))
                     .multilineTextAlignment(.center)
                     .padding(32)
             case .running:
@@ -50,7 +49,7 @@ struct ContentView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
             } else {
                 if !model.telemetry.audioConnected, !model.micPaused {
-                    Text("Waiting for your computer")
+                    Text(L("microphone.main.waitingForComputer"))
                         .font(.footnote.weight(.medium))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
@@ -82,15 +81,15 @@ struct ContentView: View {
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(model.isApplying)
-                .accessibilityLabel("Input \(model.formatLabel)")
+                .accessibilityLabel(L("microphone.main.inputA11y", ["format": model.formatLabel]))
                 Spacer(minLength: 0)
                 if devMode { BenchMenu(model: model) }
                 Button { model.toggleMute() } label: { CircleIcon(systemName: model.muted ? "mic.slash.fill" : "mic.fill", alert: model.muted) }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel(model.muted ? "Unmute" : "Mute")
+                    .accessibilityLabel(model.muted ? L("microphone.main.unmute") : L("microphone.main.mute"))
                 Button { showSettings = true } label: { CircleIcon(systemName: "gearshape") }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel("Settings")
+                    .accessibilityLabel(L("microphone.main.settingsA11y"))
             }
         }
         .padding(.horizontal, 16)
@@ -116,7 +115,7 @@ private struct StreamOverlay: View {
                                 .frame(width: 9, height: 9)
                                 .opacity(pulse ? 0.35 : 1)
                         }
-                        Text(paused ? "Microphone paused" : model.muted ? "Muted" : "Streaming")
+                        Text(paused ? L("microphone.main.overlayPaused") : model.muted ? L("microphone.main.overlayMuted") : L("microphone.main.overlayStreaming"))
                             .font(.title3.weight(.semibold))
                     }
                     if !paused, let detail { Text(detail).font(.footnote).foregroundStyle(.white.opacity(0.6)) }
@@ -133,8 +132,7 @@ private struct StreamOverlay: View {
     private var detail: String? {
         let s = model.engineState
         guard s.running else { return nil }
-        return "\(model.formatLabel.replacingOccurrences(of: " mono", with: " · mono").replacingOccurrences(of: " stereo", with: " · stereo")) · "
-            + String(format: "%.1f ms", s.ioBuffer * 1000)
+        return L("microphone.main.overlayDetail", ["format": model.formatDetailLabel, "buffer": String(format: "%.1f", s.ioBuffer * 1000)])
     }
 }
 
@@ -156,9 +154,9 @@ private struct BenchMenu: View {
 
     var body: some View {
         Menu {
-            Button(model.isRecording ? "Stop recording" : "Start recording") { model.toggleRecording() }
-            Button("Buffer ladder") { model.runBufferLadder() }
-            Button("Network bench") { model.runTransportBench() }
+            Button(model.isRecording ? L("microphone.benchMenu.stopRecording") : L("microphone.benchMenu.startRecording")) { model.toggleRecording() }
+            Button(L("microphone.benchMenu.bufferLadder")) { model.runBufferLadder() }
+            Button(L("microphone.benchMenu.network")) { model.runTransportBench() }
         } label: {
             if model.benchStatus != nil {
                 MiniSpinner(size: 18)
@@ -168,7 +166,7 @@ private struct BenchMenu: View {
                 CircleIcon(systemName: model.isRecording ? "record.circle" : "wrench.and.screwdriver", alert: model.isRecording)
             }
         }
-        .accessibilityLabel("Benchmarks")
+        .accessibilityLabel(L("microphone.benchMenu.a11y"))
         .disabled(model.benchStatus != nil)
     }
 }

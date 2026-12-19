@@ -76,6 +76,9 @@ final class CameraLink: @unchecked Sendable {
     private func serve(_ ch: DataChannel) async {
         let isVideo = ch.priority == .realtime
         let seq = arrived(video: isVideo)
+        // the PC opening the camera is what starts it; the last channel ending stops it
+        await MainActor.run { CameraModule.shared.pcChannel(opened: true) }
+        defer { Task { @MainActor in CameraModule.shared.pcChannel(opened: false) } }
         await transportReady()
         var pair: [Int32] = [-1, -1]
         guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { ch.close(); return }

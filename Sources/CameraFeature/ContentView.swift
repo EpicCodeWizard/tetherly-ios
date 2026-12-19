@@ -1,11 +1,12 @@
 import SwiftUI
+import TetherlyKit
+import L10n
 
 struct ContentView: View {
     @State private var model = CameraModule.shared.model
     @State private var showFormats = false
     @State private var showSettings = false
     @AppStorage("camera.ui.devMode") private var devMode = false
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ZStack {
@@ -15,17 +16,15 @@ struct ContentView: View {
                 LoaderView(status: model.loadingStatus)
             case .unauthorized:
                 VStack(spacing: 16) {
-                    Text("Camerafy needs the camera to stream to your computer.")
+                    Text(L("camera.main.needsCamera"))
                         .multilineTextAlignment(.center)
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
+                    Button(L("common.openSettings")) { SystemSettings.open() }
                     .buttonStyle(.bordered)
                     .tint(LoaderView.accent)
                 }
                 .padding(32)
             case .noCamera:
-                Text(model.lastError?.split(separator: "\n").first.map(String.init) ?? "No camera found.")
+                Text(model.lastError?.split(separator: "\n").first.map(String.init) ?? L("camera.main.noCameraFound"))
                     .multilineTextAlignment(.center)
                     .padding(32)
             case .running:
@@ -54,7 +53,7 @@ struct ContentView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
             } else {
                 if !model.telemetry.videoConnected, !model.cameraPaused {
-                    Text("Waiting for your computer")
+                    Text(L("camera.main.waitingForComputer"))
                         .font(.footnote.weight(.medium))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
@@ -86,12 +85,12 @@ struct ContentView: View {
                 }
                 .buttonStyle(PressableButtonStyle())
                 .disabled(model.isApplying)
-                .accessibilityLabel("Format \(formatLabel)")
+                .accessibilityLabel(L("camera.main.formatA11y", ["format": formatLabel]))
                 Spacer(minLength: 0)
                 if devMode { BenchMenu(model: model) }
                 Button { showSettings = true } label: { CircleIcon(systemName: "gearshape") }
                     .buttonStyle(PressableButtonStyle())
-                    .accessibilityLabel("Settings")
+                    .accessibilityLabel(L("camera.main.settingsA11y"))
             }
         }
         .padding(.horizontal, 16)
@@ -100,9 +99,9 @@ struct ContentView: View {
 
     private var formatLabel: String {
         guard let a = model.applied, let d = model.device(a.selection.deviceID), d.formats.indices.contains(a.selection.formatIndex) else {
-            return "Formats"
+            return L("camera.formats.title")
         }
-        return "\(d.formats[a.selection.formatIndex].height)p\(a.selection.frameRate.label)"
+        return L("camera.main.formatLabel", ["height": "\(d.formats[a.selection.formatIndex].height)", "rate": a.selection.frameRate.label])
     }
 }
 
@@ -124,7 +123,7 @@ private struct StreamOverlay: View {
                                 .frame(width: 9, height: 9)
                                 .opacity(pulse ? 0.35 : 1)
                         }
-                        Text(paused ? "Camera paused" : "Streaming")
+                        Text(paused ? L("camera.main.overlayPaused") : L("camera.main.overlayStreaming"))
                             .font(.title3.weight(.semibold))
                     }
                     if !paused, let detail { Text(detail).font(.footnote).foregroundStyle(.white.opacity(0.6)) }
@@ -140,7 +139,7 @@ private struct StreamOverlay: View {
 
     private var detail: String? {
         guard let s = model.encoderSetup else { return nil }
-        return "\(s.height)p · \(s.rate.label) fps"
+        return L("camera.main.overlayDetail", ["height": "\(s.height)", "rate": s.rate.label])
     }
 }
 
@@ -161,11 +160,11 @@ private struct BenchMenu: View {
 
     var body: some View {
         Menu {
-            Button("Encoder bench") { model.runEncoderBench() }
-            Button("Network bench") { model.runTransportBench() }
-            Button("Switch bench") { model.runSwitchBench() }
-            Button("FPS ladder") { model.runFPSLadder() }
-            Button("Latency bench") { model.runLatencyBench() }
+            Button(L("camera.benchMenu.encoder")) { model.runEncoderBench() }
+            Button(L("camera.benchMenu.network")) { model.runTransportBench() }
+            Button(L("camera.benchMenu.switch")) { model.runSwitchBench() }
+            Button(L("camera.benchMenu.fpsLadder")) { model.runFPSLadder() }
+            Button(L("camera.benchMenu.latency")) { model.runLatencyBench() }
         } label: {
             if model.benchStatus != nil {
                 MiniSpinner(size: 18)
@@ -175,7 +174,7 @@ private struct BenchMenu: View {
                 CircleIcon(systemName: "wrench.and.screwdriver")
             }
         }
-        .accessibilityLabel("Benchmarks")
+        .accessibilityLabel(L("camera.benchMenu.a11y"))
         .disabled(model.benchStatus != nil)
     }
 }

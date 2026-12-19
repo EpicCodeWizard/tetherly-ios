@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import L10n
 
 struct PressableButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
@@ -24,7 +25,7 @@ struct MiniSpinner: View {
                 .opacity(reduceMotion ? 0.4 + 0.3 * sin(t * 3) : 1)
         }
         .frame(width: size, height: size)
-        .accessibilityLabel("Loading")
+        .accessibilityLabel(L("common.loading"))
     }
 }
 

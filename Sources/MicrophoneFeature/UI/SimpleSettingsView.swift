@@ -1,5 +1,6 @@
 import CMicSettings
 import SwiftUI
+import L10n
 
 struct SimpleSettingsView: View {
     let model: AppModel
@@ -14,7 +15,19 @@ struct SimpleSettingsView: View {
 
     private var engine: SettingsEngine { .shared }
 
-    private static let sectionFooters = ["Audio": "Lowest sends each hardware buffer as soon as the microphone fills it."]
+    // section names come from the SimpleSettings catalogue; only the shown text is localized
+    private static func sectionTitle(_ section: String) -> String {
+        switch section {
+        case "Audio": return L("microphone.settings.simple.sections.audio")
+        case "Microphone": return L("microphone.settings.simple.sections.microphone")
+        case "App": return L("microphone.settings.simple.sections.app")
+        default: return section
+        }
+    }
+
+    private static func sectionFooter(_ section: String) -> String? {
+        section == "Audio" ? L("microphone.settings.simple.audioFooter") : nil
+    }
 
     var body: some View {
         // store reads aren't observable; the counter re-renders without rebuilding the Form
@@ -30,9 +43,9 @@ struct SimpleSettingsView: View {
                                 failedNote(row)
                             }
                         } header: {
-                            Text(section).settingsCaption()
+                            Text(Self.sectionTitle(section)).settingsCaption()
                         } footer: {
-                            if let footer = Self.sectionFooters[section] { Text(footer).settingsCaption() }
+                            if let footer = Self.sectionFooter(section) { Text(footer).settingsCaption() }
                         }
                     }
                 }
@@ -43,7 +56,7 @@ struct SimpleSettingsView: View {
                         confirmReset = true
                     } label: {
                         HStack {
-                            Text("Reset all settings").foregroundStyle(.red)
+                            Text(L("microphone.settings.simple.resetAll")).foregroundStyle(.red)
                             Spacer()
                             if resetting { MiniSpinner() }
                         }
@@ -54,43 +67,43 @@ struct SimpleSettingsView: View {
                     .settingsRow()
                 }
                 Section {
-                    NavigationLink("All settings") {
+                    NavigationLink(L("microphone.settings.simple.allSettings")) {
                         AllSettingsView(model: model, devMode: $devMode, developer: false)
                     }
                     .settingsRow()
                 } footer: {
-                    Text("Every setting. Options with a warning sign ask before they apply.").settingsCaption()
+                    Text(L("microphone.settings.simple.allSettingsFooter")).settingsCaption()
                 }
                 Section {
-                    Toggle("Developer mode", isOn: $devMode).settingsRow()
+                    Toggle(L("microphone.settings.developerMode"), isOn: $devMode).settingsRow()
                 } footer: {
-                    Text("Shows stats, benchmarks and the recorder.").settingsCaption()
+                    Text(L("microphone.settings.simple.developerFooter")).settingsCaption()
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(L("microphone.settings.title"))
             .onChange(of: model.isApplying) { _, applying in
                 if resetting, !confirmReset, !applying { resetting = false }
             }
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("common.done")) { dismiss() } }
             }
             .alert(pendingRisk?.title ?? "", isPresented: Binding(get: { pendingRisk != nil }, set: { if !$0 { pendingRisk = nil } }),
                    presenting: pendingRisk) { _ in
-                Button("Use anyway", role: .destructive) {
+                Button(L("microphone.settings.useAnyway"), role: .destructive) {
                     pendingChoice?()
                     pendingChoice = nil
                 }
-                Button("Cancel", role: .cancel) { pendingChoice = nil }
+                Button(L("common.cancel"), role: .cancel) { pendingChoice = nil }
             } message: { w in
                 Text(w.message)
             }
             .alert(Modals.title(Modals.resetSettings), isPresented: $confirmReset) {
-                Button("Reset", role: .destructive) {
+                Button(L("microphone.settings.reset"), role: .destructive) {
                     engine.resetAll()
                     model.settingsBulkChanged()
                     refresh += 1
                 }
-                Button("Cancel", role: .cancel) { resetting = false }
+                Button(L("common.cancel"), role: .cancel) { resetting = false }
             } message: {
                 Text(Modals.message(Modals.resetSettings))
             }
@@ -135,7 +148,7 @@ struct SimpleSettingsView: View {
                             Text(row.options[i].title).tag(i)
                         }
                     }
-                    if current == nil { Text("Custom").tag(-1) }
+                    if current == nil { Text(L("microphone.settings.simple.custom")).tag(-1) }
                 }
                 if busy(row) { MiniSpinner() }
             }
@@ -180,9 +193,9 @@ struct SimpleSettingsView: View {
     @ViewBuilder private func failedNote(_ row: SimpleRow) -> some View {
         ForEach(row.ids.filter { engine.store.failure($0) != nil }, id: \.self) { id in
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(row.title) is marked failed on this phone: \(engine.store.failure(id) ?? ""). It is not applied until you clear the mark.")
+                Text(L("microphone.settings.simple.markedFailed", ["title": row.title, "reason": engine.store.failure(id) ?? ""]))
                     .font(.footnote).foregroundStyle(.red)
-                Button("Clear failed mark") {
+                Button(L("microphone.settings.clearFailedMark")) {
                     engine.store.clearFailure(id)
                     refresh += 1
                 }
@@ -259,6 +272,6 @@ private struct RiskIcon: View {
     var body: some View {
         Image(systemName: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
-            .accessibilityLabel("Asks before it applies")
+            .accessibilityLabel(L("microphone.settings.simple.riskA11y"))
     }
 }

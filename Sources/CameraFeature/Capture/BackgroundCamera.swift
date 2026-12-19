@@ -306,6 +306,12 @@ final class BackgroundCamera: NSObject {
             }
         }
         let nc = NotificationCenter.default
+        // back in the app: the camera runs in the foreground, so the pop-out closes
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                if let pip = self?.pip, pip.isPictureInPictureActive { pip.stopPictureInPicture() }
+            }
+        })
         observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
             MainActor.assumeIsolated {

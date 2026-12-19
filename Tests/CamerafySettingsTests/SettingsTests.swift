@@ -129,6 +129,7 @@ let schemaHistory: [String] = [
     @Test func idsAreUnique() {
         let ids = StaticCatalogue.all.map(\.id)
         #expect(ids.count == Set(ids).count)
+        #expect(StaticSchema.retired.isDisjoint(with: ids), "a retired ID is back in the catalogue")
     }
 
     @Test func gatedSettingsDefaultOff() {

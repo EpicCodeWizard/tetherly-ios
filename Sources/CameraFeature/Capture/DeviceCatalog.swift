@@ -81,23 +81,31 @@ struct DeviceInfo: Identifiable, Hashable, Sendable {
 }
 
 enum DeviceCatalog {
+    /// Every camera the PC's picker can offer; the default stays the back wide-angle camera.
     static let deviceTypes: [AVCaptureDevice.DeviceType] = [
-        .builtInWideAngleCamera, .builtInUltraWideCamera, .builtInDualWideCamera, .builtInTrueDepthCamera,
+        .builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera, .builtInTrueDepthCamera,
+        .builtInDualWideCamera, .builtInDualCamera, .builtInTripleCamera,
     ]
-    // Not on every iPhone. Probed only so the report records them as absent.
+    // Not offered (depth only). Probed so the report records it as absent.
     static let absentTypes: [(AVCaptureDevice.DeviceType, String)] = [
-        (.builtInTelephotoCamera, "telephoto"), (.builtInDualCamera, "dual (wide+tele)"),
-        (.builtInTripleCamera, "triple"), (.builtInLiDARDepthCamera, "LiDAR depth"),
+        (.builtInLiDARDepthCamera, "LiDAR depth"),
+    ]
+    static let typeNames: [AVCaptureDevice.DeviceType: String] = [
+        .builtInWideAngleCamera: "wide", .builtInUltraWideCamera: "ultra wide", .builtInTelephotoCamera: "telephoto",
+        .builtInTrueDepthCamera: "TrueDepth", .builtInDualWideCamera: "dual wide", .builtInDualCamera: "dual (wide+tele)",
+        .builtInTripleCamera: "triple",
     ]
 
     static func probe() -> (devices: [DeviceInfo], absent: [String]) {
         let found = AVCaptureDevice.DiscoverySession(
             deviceTypes: deviceTypes, mediaType: .video, position: .unspecified
         ).devices
+        let foundTypes = Set(found.map(\.deviceType))
         let unexpected = AVCaptureDevice.DiscoverySession(
             deviceTypes: absentTypes.map(\.0), mediaType: .video, position: .unspecified
         ).devices.map(\.deviceType)
-        let absent = absentTypes.filter { !unexpected.contains($0.0) }.map(\.1)
+        let absent = deviceTypes.filter { !foundTypes.contains($0) }.map { typeNames[$0] ?? $0.rawValue }
+            + absentTypes.filter { !unexpected.contains($0.0) }.map(\.1)
         return (found.map(describe), absent)
     }
 

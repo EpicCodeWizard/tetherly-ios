@@ -1,23 +1,30 @@
 import Foundation
+import L10n
 
+/// Alert titles and messages; the text lives in en.json under camera.modals.
 enum Modals {
-    struct Text: Decodable {
-        let title: String
-        let message: String
-    }
-
-    private static let all: [String: Text] = {
-        guard let url = Bundle.module.url(forResource: "Modals", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode([String: Text].self, from: data) else { return [:] }
-        return decoded
-    }()
-
-    static func title(_ key: String) -> String { all[key]?.title ?? key }
-    static func message(_ key: String) -> String { all[key]?.message ?? "" }
-
     static let resetSettings = "resetSettings"
     static let applyWhileStreaming = "applyWhileStreaming"
     static let settingsImported = "settingsImported"
     static let settingsImportFailed = "settingsImportFailed"
+
+    static func title(_ key: String) -> String {
+        switch key {
+        case resetSettings: return L("camera.modals.resetSettings.title")
+        case applyWhileStreaming: return L("camera.modals.applyWhileStreaming.title")
+        case settingsImported: return L("camera.modals.settingsImported.title")
+        case settingsImportFailed: return L("camera.modals.settingsImportFailed.title")
+        default: return key
+        }
+    }
+
+    static func message(_ key: String) -> String {
+        switch key {
+        case resetSettings: return L("camera.modals.resetSettings.message")
+        case applyWhileStreaming: return L("camera.modals.applyWhileStreaming.message")
+        case settingsImported: return L("camera.modals.settingsImported.message")
+        case settingsImportFailed: return L("camera.modals.settingsImportFailed.message")
+        default: return ""
+        }
+    }
 }

@@ -1,6 +1,7 @@
 import CMicSettings
 import SwiftUI
 import UniformTypeIdentifiers
+import L10n
 
 struct SettingsView: View {
     let model: AppModel
@@ -54,12 +55,12 @@ struct AllSettingsView: View {
     private var list: some View {
         List {
             if query.isEmpty && developer {
-                Section { Toggle("Developer mode", isOn: $devMode) }
+                Section { Toggle(L("microphone.settings.developerMode"), isOn: $devMode) }
                 ExportSection(model: model)
                 systemSection
             }
             ForEach(groups, id: \.0) { group, items in
-                Section("\(group) (\(items.count))") {
+                Section(L("microphone.settings.all.groupHeader", ["group": group, "count": "\(items.count)"])) {
                     ForEach(items) { d in
                         NavigationLink {
                             SettingDetailView(descriptor: d, model: model) { refresh += 1 }
@@ -71,18 +72,18 @@ struct AllSettingsView: View {
             }
         }
         .id(refresh)
-        .searchable(text: $query, prompt: "Search \((developer ? engine.allDescriptors : engine.userDescriptors).count) settings")
-        .navigationTitle(developer ? "Settings" : "All settings")
+        .searchable(text: $query, prompt: L("microphone.settings.all.search", ["count": "\((developer ? engine.allDescriptors : engine.userDescriptors).count)"]))
+        .navigationTitle(developer ? L("microphone.settings.title") : L("microphone.settings.simple.allSettings"))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                if developer { Button("Done") { dismiss() } }
+                if developer { Button(L("common.done")) { dismiss() } }
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("Presets") { showPresets = true }
+                Button(L("microphone.settings.all.presets")) { showPresets = true }
                 ShareLink(item: ExportedSettings(data: (try? engine.store.exportData()) ?? Data()),
                           preview: SharePreview("continuitymicrophone-settings.json"))
-                Button("Import") { importing = true }
-                Button("Reset", role: .destructive) { confirmReset = true }
+                Button(L("microphone.settings.all.import")) { importing = true }
+                Button(L("microphone.settings.reset"), role: .destructive) { confirmReset = true }
             }
         }
         .sheet(isPresented: $showPresets) { PresetsView { refresh += 1; model.settingsBulkChanged() } }
@@ -102,28 +103,28 @@ struct AllSettingsView: View {
             refresh += 1
         }
         .alert(Modals.title(Modals.resetSettings), isPresented: $confirmReset) {
-            Button("Reset", role: .destructive) {
+            Button(L("microphone.settings.reset"), role: .destructive) {
                 engine.resetAll()
                 model.settingsBulkChanged()
                 refresh += 1
             }
-            Button("Cancel", role: .cancel) {}
+            Button(L("common.cancel"), role: .cancel) {}
         } message: {
             Text(Modals.message(Modals.resetSettings))
         }
         .alert(Modals.title(message ?? ""), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button(L("common.ok"), role: .cancel) {}
         } message: {
             Text(Modals.message(message ?? ""))
         }
     }
 
     private var systemSection: some View {
-        Section("System state (read-only)") {
+        Section(L("microphone.settings.all.systemState")) {
             ForEach(engine.systemStateLines(), id: \.self) { Text($0).font(.footnote) }
-            Text("This build: \(BuildFlags.summary)").font(.footnote)
+            Text(L("microphone.settings.all.thisBuild", ["summary": BuildFlags.summary])).font(.footnote)
             ForEach(model.engineState.grants) { g in
-                Text("\(g.name): \(g.requested) -> \(g.granted)").font(.footnote).foregroundStyle(g.differs ? .orange : .primary)
+                Text(L("microphone.settings.all.grant", ["name": g.name, "requested": g.requested, "granted": g.granted])).font(.footnote).foregroundStyle(g.differs ? .orange : .primary)
             }
         }
     }
@@ -137,36 +138,36 @@ struct ExportSection: View {
 
     var body: some View {
         Section {
-            button("Export stats", key: "stats") { [model.report] }
-            button("Export settings", key: "settings") {
+            button(L("microphone.settings.export.stats"), key: "stats") { [model.report] }
+            button(L("microphone.settings.export.settings"), key: "settings") {
                 let url = FileManager.default.temporaryDirectory.appendingPathComponent("continuitymicrophone-settings.json")
                 try? SettingsEngine.shared.store.exportData().write(to: url)
                 return [url]
             }
-            button("Export recordings (\(recordings.count))", key: "recordings") { Recorder.recordings() }
+            button(L("microphone.settings.export.recordings", ["count": "\(recordings.count)"]), key: "recordings") { Recorder.recordings() }
                 .disabled(recordings.isEmpty)
             if !recordings.isEmpty {
                 Button {
                     confirmDelete = true
                 } label: {
-                    Text("Delete recordings").foregroundStyle(.red).rowButtonLabel()
+                    Text(L("microphone.settings.export.deleteRecordings")).foregroundStyle(.red).rowButtonLabel()
                 }
                 .buttonStyle(PressableButtonStyle())
                 .settingsRow()
             }
         } header: {
-            Text("Export").settingsCaption()
+            Text(L("microphone.settings.export.header")).settingsCaption()
         } footer: {
-            Text("Recordings are also in the Files app, under On My iPhone.").settingsCaption()
+            Text(L("microphone.settings.export.footer")).settingsCaption()
         }
         .onAppear { recordings = Recorder.recordings() }
         .onChange(of: model.isRecording) { recordings = Recorder.recordings() }
         .alert(Modals.title(Modals.deleteRecordings), isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) {
+            Button(L("common.delete"), role: .destructive) {
                 for u in Recorder.recordings() { try? FileManager.default.removeItem(at: u) }
                 recordings = Recorder.recordings()
             }
-            Button("Cancel", role: .cancel) {}
+            Button(L("common.cancel"), role: .cancel) {}
         } message: {
             Text(Modals.message(Modals.deleteRecordings))
         }
@@ -204,22 +205,22 @@ private struct SettingRow: View {
             HStack {
                 Text(descriptor.title).font(.callout)
                 if Risks.isRisky(descriptor) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel("Risky")
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel(L("microphone.settings.row.risky"))
                 }
                 if let gate = descriptor.gate {
-                    Text(gate.kind == .privateAPI ? "PRIVATE" : gate.kind == .receiverMayMisparse ? "WIRE" : "DANGER")
+                    Text(gate.kind == .privateAPI ? L("microphone.settings.row.private") : gate.kind == .receiverMayMisparse ? L("microphone.settings.row.wire") : L("microphone.settings.row.danger"))
                         .font(.caption2.bold()).padding(.horizontal, 4)
                         .background(.red, in: RoundedRectangle(cornerRadius: 3)).foregroundStyle(.white)
                 }
                 if engine.store.failure(descriptor.id) != nil {
-                    Text("FAILED HERE").font(.caption2.bold()).foregroundStyle(.red)
+                    Text(L("microphone.settings.row.failedHere")).font(.caption2.bold()).foregroundStyle(.red)
                 }
             }
             HStack(spacing: 6) {
                 Text(statusText(status)).foregroundStyle(statusColor(status))
-                Text("· \(descriptor.scope.label)").foregroundStyle(.secondary)
-                if engine.store.isExplicit(descriptor) { Text("· explicit").foregroundStyle(.secondary) }
-                if let rb = engine.readback(descriptor.id) { Text("· \(rb)").foregroundStyle(.secondary) }
+                Text(L("microphone.settings.row.scope", ["scope": descriptor.scope.label])).foregroundStyle(.secondary)
+                if engine.store.isExplicit(descriptor) { Text(L("microphone.settings.row.explicit")).foregroundStyle(.secondary) }
+                if let rb = engine.readback(descriptor.id) { Text(L("microphone.settings.row.readback", ["value": rb])).foregroundStyle(.secondary) }
             }
             .font(.caption)
         }
@@ -227,10 +228,10 @@ private struct SettingRow: View {
 
     private func statusText(_ s: SettingStatus) -> String {
         switch s {
-        case .notSet: return "not set (iOS default)"
+        case .notSet: return L("microphone.settings.row.notSet")
         case .set(let v): return v.description
-        case .unsupported(let why): return "unsupported here: \(why)"
-        case .failedOnDevice(let why): return "failed on this device: \(why)"
+        case .unsupported(let why): return L("microphone.settings.row.unsupported", ["reason": why])
+        case .failedOnDevice(let why): return L("microphone.settings.row.failedOnDevice", ["reason": why])
         }
     }
 
@@ -264,36 +265,36 @@ private struct SettingDetailView: View {
             Section {
                 Text(descriptor.id).font(.footnote.monospaced())
                 if !descriptor.info.isEmpty { Text(descriptor.info).font(.footnote) }
-                LabeledContent("Applies", value: descriptor.scope.label)
-                LabeledContent("Default", value: descriptor.shipped.description)
-                LabeledContent("Current choice", value: engine.store.state(descriptor).description)
-                if let rb = engine.readback(descriptor.id) { LabeledContent("Read back", value: rb) }
-                if case .unsupported(let why) = engine.store.result(descriptor.id) { Text("Unsupported here: \(why)").foregroundStyle(.orange) }
+                LabeledContent(L("microphone.settings.detail.applies"), value: descriptor.scope.label)
+                LabeledContent(L("microphone.settings.detail.default"), value: descriptor.shipped.description)
+                LabeledContent(L("microphone.settings.detail.currentChoice"), value: engine.store.state(descriptor).description)
+                if let rb = engine.readback(descriptor.id) { LabeledContent(L("microphone.settings.detail.readBack"), value: rb) }
+                if case .unsupported(let why) = engine.store.result(descriptor.id) { Text(L("microphone.settings.detail.unsupported", ["reason": why])).foregroundStyle(.orange) }
                 if let f = engine.store.failure(descriptor.id) {
-                    Text("Marked failed on this phone: \(f). It is not applied until you clear the mark or choose it again.").foregroundStyle(.red)
-                    Button("Clear failed mark") {
+                    Text(L("microphone.settings.detail.markedFailed", ["reason": f])).foregroundStyle(.red)
+                    Button(L("microphone.settings.clearFailedMark")) {
                         engine.store.clearFailure(descriptor.id)
                         changed()
                     }
                 }
             }
             if let gate = descriptor.gate {
-                Section("Warning") {
+                Section(L("microphone.settings.detail.warning")) {
                     Label(gate.label, systemImage: "exclamationmark.octagon.fill").foregroundStyle(.red)
                     Text(gate.evidence).font(.footnote)
                 }
             }
             if descriptor.scope == .buildTime {
-                Section { Text("Info.plist key: change it in the project and rebuild. This build: \(BuildFlags.summary)").font(.footnote) }
+                Section { Text(L("microphone.settings.detail.buildTime", ["summary": BuildFlags.summary])).font(.footnote) }
             } else if descriptor.scope == .unavailable {
-                Section { Text("Unavailable: needs an entitlement a free Apple ID cannot sign.").font(.footnote) }
+                Section { Text(L("microphone.settings.detail.unavailable")).font(.footnote) }
             } else if editable {
-                Section("Value") {
+                Section(L("microphone.settings.detail.value")) {
                     editor
-                    Button("Apply this value") { request(.set(currentDraft)) }
+                    Button(L("microphone.settings.detail.applyValue")) { request(.set(currentDraft)) }
                         .disabled(currentDraftInvalid)
-                    Button("Not set (leave the iOS default)") { request(.notSet) }
-                    Button("Back to default (\(descriptor.shipped.description))") {
+                    Button(L("microphone.settings.detail.notSet")) { request(.notSet) }
+                    Button(L("microphone.settings.detail.backToDefault", ["value": descriptor.shipped.description])) {
                         engine.clear(descriptor)
                         changed()
                     }
@@ -303,16 +304,16 @@ private struct SettingDetailView: View {
         .navigationTitle(descriptor.title)
         .onAppear(perform: loadDraft)
         .alert(risk?.title ?? "", isPresented: Binding(get: { risk != nil }, set: { if !$0 { risk = nil } }), presenting: risk) { _ in
-            Button("Use anyway", role: .destructive) {
+            Button(L("microphone.settings.useAnyway"), role: .destructive) {
                 if descriptor.gate != nil, model.telemetry.audioConnected { confirmStep = 2 } else { commit() }
             }
-            Button("Cancel", role: .cancel) { pending = nil }
+            Button(L("common.cancel"), role: .cancel) { pending = nil }
         } message: { w in
             Text(w.message)
         }
         .alert(Modals.title(Modals.applyWhileStreaming), isPresented: Binding(get: { confirmStep == 2 }, set: { if !$0 && confirmStep == 2 { confirmStep = 0 } })) {
-            Button("Apply now", role: .destructive) { commit() }
-            Button("Cancel", role: .cancel) { pending = nil; confirmStep = 0 }
+            Button(L("microphone.settings.detail.applyNow"), role: .destructive) { commit() }
+            Button(L("common.cancel"), role: .cancel) { pending = nil; confirmStep = 0 }
         } message: {
             Text(Modals.message(Modals.applyWhileStreaming))
         }
@@ -321,19 +322,19 @@ private struct SettingDetailView: View {
     @ViewBuilder private var editor: some View {
         switch descriptor.kind {
         case .bool:
-            Toggle("Value", isOn: $draftBool)
+            Toggle(L("microphone.settings.detail.value"), isOn: $draftBool)
         case .choice(let choices):
-            Picker("Value", selection: $draftChoice) {
+            Picker(L("microphone.settings.detail.value"), selection: $draftChoice) {
                 ForEach(choices.indices, id: \.self) { Text(choices[$0].title).tag($0) }
             }
         case .int(let mn, let mx, let unit):
-            TextField("integer\(range(mn.map(Double.init), mx.map(Double.init), unit))", text: $draftText).keyboardType(.numbersAndPunctuation)
+            TextField(L("microphone.settings.detail.integer", ["range": range(mn.map(Double.init), mx.map(Double.init), unit)]), text: $draftText).keyboardType(.numbersAndPunctuation)
         case .double(let mn, let mx, let unit):
-            TextField("number\(range(mn, mx, unit))", text: $draftText).keyboardType(.numbersAndPunctuation)
+            TextField(L("microphone.settings.detail.number", ["range": range(mn, mx, unit)]), text: $draftText).keyboardType(.numbersAndPunctuation)
         case .string:
-            TextField("text", text: $draftText).autocorrectionDisabled().textInputAutocapitalization(.never)
+            TextField(L("microphone.settings.detail.text"), text: $draftText).autocorrectionDisabled().textInputAutocapitalization(.never)
         case .json:
-            TextField("JSON", text: $draftText, axis: .vertical).font(.footnote.monospaced()).autocorrectionDisabled().textInputAutocapitalization(.never)
+            TextField(L("microphone.settings.detail.json"), text: $draftText, axis: .vertical).font(.footnote.monospaced()).autocorrectionDisabled().textInputAutocapitalization(.never)
         }
     }
 
@@ -409,15 +410,15 @@ private struct PresetsView: View {
                     let diff = engine.store.diff(preset: p, descriptors: engine.descriptorsByID)
                     List {
                         Section { Text(p.info).font(.footnote) }
-                        Section("Changes (\(diff.count))") {
+                        Section(L("microphone.settings.presets.changes", ["count": "\(diff.count)"])) {
                             ForEach(diff, id: \.id) { d in
                                 VStack(alignment: .leading) {
                                     Text(d.id).font(.footnote.monospaced())
-                                    Text("\(d.from.description) to \(d.to.description)").font(.caption)
+                                    Text(L("microphone.settings.presets.change", ["from": d.from.description, "to": d.to.description])).font(.caption)
                                 }
                             }
                         }
-                        Button("Apply preset") {
+                        Button(L("microphone.settings.presets.apply")) {
                             let refused = engine.store.apply(preset: p, descriptors: engine.descriptorsByID)
                             bootCheckpoint("settings: preset \(p.id) applied (\(diff.count) changes, refused gated: \(refused))")
                             applied()
@@ -433,8 +434,8 @@ private struct PresetsView: View {
                     }
                 }
             }
-            .navigationTitle("Presets")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle(L("microphone.settings.all.presets"))
+            .toolbar { Button(L("common.done")) { dismiss() } }
         }
     }
 }

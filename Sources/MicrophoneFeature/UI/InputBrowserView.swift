@@ -1,6 +1,7 @@
 import CMicRT
 import CMicSettings
 import SwiftUI
+import L10n
 
 struct InputBrowserView: View {
     let model: AppModel
@@ -12,14 +13,14 @@ struct InputBrowserView: View {
             List {
                 QuickPickSection(model: model) { dismiss() }
                 if devMode {
-                    Section("Requested and granted") {
+                    Section(L("microphone.input.requestedAndGranted")) {
                         ForEach(model.engineState.grants) { g in
                             HStack(alignment: .firstTextBaseline) {
                                 Text(g.name)
                                 Spacer()
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(g.granted).foregroundStyle(g.differs ? .orange : .secondary)
-                                    if g.differs { Text("asked \(g.requested)").font(.caption).foregroundStyle(.secondary) }
+                                    if g.differs { Text(L("microphone.input.asked", ["value": g.requested])).font(.caption).foregroundStyle(.secondary) }
                                 }
                             }
                             .font(.callout)
@@ -27,26 +28,26 @@ struct InputBrowserView: View {
                     }
                 }
                 if devMode {
-                    Section("All inputs") {
+                    Section(L("microphone.input.allInputs")) {
                         ForEach(model.inputs) { i in
                             NavigationLink { InputDetailView(input: i) } label: {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(i.name + (i.isCurrent ? " (in use)" : ""))
-                                    Text("\(i.type) · \(i.channels) ch · \(i.dataSources.count) microphone\(i.dataSources.count == 1 ? "" : "s")")
+                                    Text(i.isCurrent ? L("microphone.input.nameInUse", ["name": i.name]) : i.name)
+                                    Text(i.dataSources.count == 1 ? L("microphone.input.summaryOne", ["type": i.type, "channels": "\(i.channels)", "count": "\(i.dataSources.count)"]) : L("microphone.input.summaryMany", ["type": i.type, "channels": "\(i.channels)", "count": "\(i.dataSources.count)"]))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
                         }
                     }
                     if !model.engineState.warnings.isEmpty {
-                        Section("Warnings") {
+                        Section(L("microphone.input.warnings")) {
                             ForEach(model.engineState.warnings, id: \.self) { Text($0).font(.footnote) }
                         }
                     }
                 }
             }
-            .navigationTitle("Input")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle(L("microphone.input.title"))
+            .toolbar { Button(L("common.done")) { dismiss() } }
             .onAppear { model.refreshInputs() }
         }
     }
@@ -77,36 +78,36 @@ private struct QuickPickSection: View {
 
     var body: some View {
         Section {
-            Picker("Microphone", selection: $port) {
-                Text("Automatic").tag("")
+            Picker(L("microphone.input.microphone"), selection: $port) {
+                Text(L("microphone.input.automatic")).tag("")
                 ForEach(model.inputs) { Text($0.name).tag($0.id) }
             }
             if let input, !input.dataSources.isEmpty {
-                Picker("Position", selection: $source) {
-                    Text("Automatic").tag(-1)
+                Picker(L("microphone.input.position"), selection: $source) {
+                    Text(L("microphone.input.automatic")).tag(-1)
                     ForEach(input.dataSources) { Text($0.name).tag($0.id) }
                 }
             }
             if let ds = dataSource, !ds.supportedPatterns.isEmpty {
-                Picker("Pattern", selection: $pattern) {
-                    Text("Automatic").tag("")
+                Picker(L("microphone.input.pattern"), selection: $pattern) {
+                    Text(L("microphone.input.automatic")).tag("")
                     ForEach(ds.supportedPatterns, id: \.self) { Text($0.capitalized).tag($0) }
                 }
             }
-            Picker("Sample rate", selection: $rate) {
-                ForEach(Self.rates, id: \.self) { r in Text(r == r.rounded() && Int(r) % 1000 == 0 ? "\(Int(r) / 1000) kHz" : String(format: "%.2f kHz", r / 1000)).tag(r) }
+            Picker(L("microphone.input.sampleRate"), selection: $rate) {
+                ForEach(Self.rates, id: \.self) { r in Text(L("microphone.format.kHz", ["rate": r == r.rounded() && Int(r) % 1000 == 0 ? "\(Int(r) / 1000)" : String(format: "%.2f", r / 1000)])).tag(r) }
             }
-            Picker("Channels", selection: $channels) {
-                ForEach(1...maxChannels, id: \.self) { Text($0 == 1 ? "Mono" : $0 == 2 ? "Stereo" : "\($0)").tag($0) }
+            Picker(L("microphone.input.channels"), selection: $channels) {
+                ForEach(1...maxChannels, id: \.self) { Text($0 == 1 ? L("microphone.input.mono") : $0 == 2 ? L("microphone.input.stereo") : "\($0)").tag($0) }
             }
-            Picker("Format", selection: $format) {
+            Picker(L("microphone.input.format"), selection: $format) {
                 ForEach(StaticCatalogue.formatChoices, id: \.self) { Text($0.title).tag($0.value.stringValue ?? "") }
             }
             Button {
                 if model.telemetry.audioConnected { confirm = true } else { use() }
             } label: {
                 HStack {
-                    Text(switching ? "Switching" : isCurrent ? "In use" : "Use this input")
+                    Text(switching ? L("microphone.input.switching") : isCurrent ? L("microphone.input.inUse") : L("microphone.input.useThisInput"))
                     Spacer()
                     if switching { MiniSpinner() }
                 }
@@ -114,8 +115,8 @@ private struct QuickPickSection: View {
             .disabled(isCurrent || switching || model.isApplying)
         }
         .alert(Modals.title(Modals.changeWhileStreaming), isPresented: $confirm) {
-            Button("Switch") { use() }
-            Button("Cancel", role: .cancel) {}
+            Button(L("microphone.input.switch")) { use() }
+            Button(L("common.cancel"), role: .cancel) {}
         } message: {
             Text(Modals.message(Modals.changeWhileStreaming))
         }
@@ -182,17 +183,17 @@ private struct InputDetailView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Type", value: input.type)
-                LabeledContent("Channels", value: "\(input.channels)")
-                LabeledContent("UID", value: input.id)
+                LabeledContent(L("microphone.input.detail.type"), value: input.type)
+                LabeledContent(L("microphone.input.channels"), value: "\(input.channels)")
+                LabeledContent(L("microphone.input.detail.uid"), value: input.id)
             }
             ForEach(input.dataSources) { d in
-                Section(d.name + (input.selectedDataSource == d.id ? " (selected)" : "")) {
-                    LabeledContent("ID", value: "\(d.id)")
-                    LabeledContent("Location", value: d.location)
-                    LabeledContent("Orientation", value: d.orientation)
-                    LabeledContent("Patterns", value: d.supportedPatterns.isEmpty ? "none" : d.supportedPatterns.joined(separator: ", "))
-                    LabeledContent("Current pattern", value: d.selectedPattern ?? "none")
+                Section(input.selectedDataSource == d.id ? L("microphone.input.detail.selected", ["name": d.name]) : d.name) {
+                    LabeledContent(L("microphone.input.detail.id"), value: "\(d.id)")
+                    LabeledContent(L("microphone.input.detail.location"), value: d.location)
+                    LabeledContent(L("microphone.input.detail.orientation"), value: d.orientation)
+                    LabeledContent(L("microphone.input.detail.patterns"), value: d.supportedPatterns.isEmpty ? L("microphone.input.detail.none") : d.supportedPatterns.joined(separator: ", "))
+                    LabeledContent(L("microphone.input.detail.currentPattern"), value: d.selectedPattern ?? L("microphone.input.detail.none"))
                 }
             }
         }

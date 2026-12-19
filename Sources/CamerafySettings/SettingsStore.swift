@@ -46,19 +46,30 @@ public final class SettingsStore: @unchecked Sendable {
     }
 
     /// Choosing a gated setting by hand clears its failure mark; that is the only way back.
-    public func set(_ d: SettingDescriptor, _ state: SettingState, device: String? = nil) {
+    /// `persist: false` changes it in memory only, for values that change many times a second.
+    public func set(_ d: SettingDescriptor, _ state: SettingState, device: String? = nil, persist: Bool = true) {
         let k = Self.key(d.id, device: d.perDevice ? device : nil)
         lock.withLock {
             file.values[k] = state
             if d.gate != nil, state.isSet { file.failedOnDevice[d.id] = nil }
         }
-        save()
+        if persist { save() }
     }
 
-    public func clear(_ d: SettingDescriptor, device: String? = nil) {
+    public func clear(_ d: SettingDescriptor, device: String? = nil, persist: Bool = true) {
         let k = Self.key(d.id, device: d.perDevice ? device : nil)
         lock.withLock { _ = file.values.removeValue(forKey: k) }
-        save()
+        if persist { save() }
+    }
+
+    /// Clears a setting for every device and the device-independent value.
+    public func clearEveryDevice(_ id: String) {
+        let changed: Bool = lock.withLock {
+            let keys = file.values.keys.filter { $0 == id || $0.hasPrefix(id + "|") }
+            for k in keys { file.values.removeValue(forKey: k) }
+            return !keys.isEmpty
+        }
+        if changed { save() }
     }
 
     public func markFailed(_ id: String, _ why: String) {

@@ -5,6 +5,7 @@ import CamerafySettings
 import Observation
 import UIKit
 import os
+import L10n
 
 private let log = Logger(subsystem: "org.camerafy.ios", category: "capture")
 
@@ -14,7 +15,7 @@ final class AppModel {
     enum Phase: Equatable { case starting, unauthorized, noCamera, running }
 
     private(set) var phase: Phase = .starting
-    private(set) var loadingStatus = "Starting"
+    private(set) var loadingStatus = L("camera.loading.starting")
     private(set) var notice: String?
     private(set) var cameraPaused = false
     /// Applies still running on the session queue; buttons spin and stay disabled above zero.
@@ -100,7 +101,7 @@ final class AppModel {
         case .notDetermined:
             guard !requestingAccess else { return }
             requestingAccess = true
-            loadingStatus = "Waiting for camera permission"
+            loadingStatus = L("camera.loading.waitingPermission")
             Task {
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
                 requestingAccess = false
@@ -117,9 +118,23 @@ final class AppModel {
         ScreenAwake.shared.set("camera", false)
     }
 
+    /// A PC reads frames: the camera and its encoder start (the first time this also boots).
+    func pcStarted() {
+        let engine = engine
+        engine.sessionQueue.async { engine.demandStarted() }
+        start()
+    }
+
+    /// No PC reads frames any more: the camera and its encoder stop; the transport stays up.
+    func pcStopped() {
+        let engine = engine
+        engine.sessionQueue.async { engine.demandEnded() }
+        ScreenAwake.shared.set("camera", false)
+    }
+
     func apply(_ sel: CaptureSelection) {
         pendingApplies += 1
-        if phase == .starting { loadingStatus = "Starting the camera" }
+        if phase == .starting { loadingStatus = L("camera.loading.startingCamera") }
         let engine = engine
         engine.sessionQueue.async {
             bootCheckpoint("apply: begin")
@@ -162,18 +177,18 @@ final class AppModel {
                 if self?.phase == .starting { self?.loadingStatus = status }
             }
         }
-        loadingStatus = "Starting the connection"
+        loadingStatus = L("camera.loading.startingConnection")
         bootCheckpoint("boot: starting transport")
         let err = engine.startTransport(deviceName: UIDevice.current.name)
         bootCheckpoint("boot: transport started, status \(err)")
         if err != 0 {
-            transportError = "Couldn't start the connection. Restart the app."
+            transportError = L("camera.errors.connectionFailed")
             log.error("Transport start failed: \(String(cString: strerror(err)), privacy: .public)")
         } else {
             // the data link's "camera" channels go to the transport from now on
             CameraLink.shared.attach(engine.video)
         }
-        loadingStatus = "Finding cameras"
+        loadingStatus = L("camera.loading.findingCameras")
         aggregator.start { [weak self] snap in
             Task { @MainActor in self?.telemetryUpdated(snap) }
         }
@@ -287,7 +302,7 @@ final class AppModel {
                 SettingsEngine.shared.store.markFailed(id, "apply did not finish within 8 s")
                 bootCheckpoint("settings: gated \(id) apply hung > 8 s; marked failed on this device")
                 Task { @MainActor in
-                    let message = "That setting froze the camera, so Camerafy turned it off. If the app stops responding, force quit it."
+                    let message = L("camera.errors.settingFroze")
                     self.lastError = message
                     self.notice = message
                 }
@@ -318,9 +333,9 @@ final class AppModel {
         if phase == .running, encoderSetup == nil, benchStatus == nil {
             if let first = lastError?.split(separator: "\n").first.map(String.init) {
                 let trimmed = first.range(of: #"^[A-Z ]+: "#, options: .regularExpression).map { String(first[$0.upperBound...]) } ?? first
-                return "Streaming stopped. " + trimmed
+                return L("camera.errors.streamingStopped", ["reason": trimmed])
             }
-            return "Streaming stopped. Restart the app."
+            return L("camera.errors.streamingStoppedRestart")
         }
         return nil
     }
@@ -335,6 +350,18 @@ final class AppModel {
             guard (try? d.lockForConfiguration()) != nil else { return }
             try? d.setTorchModeOn(level: clamped)
             d.unlockForConfiguration()
+        }
+    }
+
+    /// Applies dev.torchMode and dev.torchLevel now; returns once the session queue has, so an
+    /// answer built afterwards carries the result (iOS refuses the torch when the phone is hot).
+    func applyTorchNow() async {
+        let engine = engine
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            engine.sessionQueue.async {
+                engine.torchFollowSession()
+                done.resume()
+            }
         }
     }
 
@@ -459,7 +486,7 @@ final class AppModel {
 
     func runEncoderBench() {
         guard benchStatus == nil else { return }
-        benchStatus = "encoder bench starting"
+        benchStatus = L("camera.bench.encoderStarting")
         let engine = engine
         let aggregator = aggregator
         engine.sessionQueue.async {
@@ -495,7 +522,7 @@ final class AppModel {
 
     func runLatencyBench() {
         guard benchStatus == nil, let base = applied?.selection else { return }
-        benchStatus = "latency bench starting"
+        benchStatus = L("camera.bench.latencyStarting")
         let engine = engine
         let aggregator = aggregator
         let preview = background.renderer
@@ -510,7 +537,7 @@ final class AppModel {
 
     func runFPSLadder() {
         guard benchStatus == nil else { return }
-        benchStatus = "FPS ladder starting"
+        benchStatus = L("camera.bench.fpsLadderStarting")
         let engine = engine
         let aggregator = aggregator
         engine.sessionQueue.async {
@@ -524,7 +551,7 @@ final class AppModel {
 
     func runSwitchBench() {
         guard benchStatus == nil else { return }
-        benchStatus = "switch bench starting"
+        benchStatus = L("camera.bench.switchStarting")
         let engine = engine
         engine.sessionQueue.async {
             let result = Benchmarks.runSwitches(engine: engine) { status in
@@ -537,7 +564,7 @@ final class AppModel {
 
     func runTransportBench() {
         guard benchStatus == nil else { return }
-        benchStatus = "transport bench starting"
+        benchStatus = L("camera.bench.transportStarting")
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Benchmarks.runTransport { status in
                 Task { @MainActor in self.benchStatus = status }
@@ -586,8 +613,16 @@ final class AppModel {
     private func catalogLoaded(_ devices: [DeviceInfo], absent: [String], partial: Bool = false) {
         self.devices = devices
         absentDeviceTypes = absent
-        let first = SettingsEngine.shared.lowLatency
-            ? DeviceCatalog.lowLatencySelection(devices, deviceID: nil) : DeviceCatalog.defaultSelection(devices)
+        // the camera and format picked from the PC win; its camera may need the full probe first
+        let preference = CapturePreference.load()
+        let saved = preference?.selection(in: devices)
+        if partial, saved == nil, let preference, !devices.contains(where: { $0.id == preference.deviceID }) {
+            bootCheckpoint("catalog: saved camera \(preference.deviceID) not in the first probe; probing all")
+            probeFullCatalog(thenApply: true)
+            return
+        }
+        let first = saved ?? (SettingsEngine.shared.lowLatency
+            ? DeviceCatalog.lowLatencySelection(devices, deviceID: nil) : DeviceCatalog.defaultSelection(devices))
         guard let sel = first else {
             bootCheckpoint("catalog: no default selection")
             if partial { probeFullCatalog(thenApply: true) } else { phase = .noCamera }

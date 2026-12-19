@@ -5,6 +5,7 @@ import CMicSettings
 import Observation
 import UIKit
 import os
+import L10n
 
 private let log = Logger(subsystem: "org.continuitymicrophone.ios", category: "app")
 
@@ -14,7 +15,7 @@ final class AppModel {
     enum Phase: Equatable { case starting, unauthorized, noInput, running }
 
     private(set) var phase: Phase = .starting
-    private(set) var loadingStatus = "Starting"
+    private(set) var loadingStatus = L("microphone.loading.starting")
     private(set) var notice: String?
     private(set) var micPaused = false
     private(set) var interruption: String?
@@ -51,10 +52,24 @@ final class AppModel {
     var isRecording: Bool { recordingURL != nil }
 
     var formatLabel: String {
-        guard engineState.running else { return "Input" }
+        guard engineState.running else { return L("microphone.format.input") }
+        return formatText(detail: false)
+    }
+
+    /// The format with a dot before mono or stereo, for the streaming overlay.
+    var formatDetailLabel: String {
+        guard engineState.running else { return L("microphone.format.input") }
+        return formatText(detail: true)
+    }
+
+    private func formatText(detail: Bool) -> String {
         let khz = engineState.sampleRate / 1000
-        let rate = khz == khz.rounded() ? "\(Int(khz)) kHz" : String(format: "%.1f kHz", khz)
-        return "\(rate) \(engineState.channels == 1 ? "mono" : engineState.channels == 2 ? "stereo" : "\(engineState.channels) ch")"
+        let rate = L("microphone.format.kHz", ["rate": khz == khz.rounded() ? "\(Int(khz))" : String(format: "%.1f", khz)])
+        switch engineState.channels {
+        case 1: return detail ? L("microphone.format.monoDetail", ["rate": rate]) : L("microphone.format.mono", ["rate": rate])
+        case 2: return detail ? L("microphone.format.stereoDetail", ["rate": rate]) : L("microphone.format.stereo", ["rate": rate])
+        default: return L("microphone.format.channels", ["rate": rate, "count": "\(engineState.channels)"])
+        }
     }
 
     var report: String {
@@ -94,7 +109,7 @@ final class AppModel {
         case .undetermined:
             guard !requestingAccess else { return }
             requestingAccess = true
-            loadingStatus = "Waiting for microphone permission"
+            loadingStatus = L("microphone.loading.waitingPermission")
             AVAudioApplication.requestRecordPermission { granted in
                 Task { @MainActor in
                     self.requestingAccess = false
@@ -109,7 +124,7 @@ final class AppModel {
     private func boot() {
         let engine = engine
         guard !booted else {
-            engine.queue.async { engine.start(reason: "app active") }
+            if captureWanted { engine.queue.async { engine.start(reason: "app active") } }
             return
         }
         booted = true
@@ -126,11 +141,11 @@ final class AppModel {
                 self?.micPaused = why != nil
             }
         }
-        loadingStatus = "Starting the connection"
+        loadingStatus = L("microphone.loading.startingConnection")
         let err = engine.startTransport(deviceName: UIDevice.current.name)
         bootCheckpoint("boot: transport started, status \(err)")
         if err != 0 {
-            transportError = "Couldn't start the connection. Restart the app."
+            transportError = L("microphone.errors.connectionFailed")
             log.error("transport thread failed: \(String(cString: strerror(err)), privacy: .public)")
         } else {
             transportUp = true
@@ -143,11 +158,13 @@ final class AppModel {
             let name = ProcessInfo.processInfo.thermalState.name
             MainActor.assumeIsolated { self?.thermal = name }
         }
-        loadingStatus = "Starting the microphone"
+        loadingStatus = L("microphone.loading.startingMicrophone")
         pendingApplies += 1
+        let wanted = captureWanted
         engine.queue.async {
             engine.installObservers()
-            engine.start(reason: "launch")
+            // the transport and service are up; capture waits for a PC to read
+            if wanted { engine.start(reason: "a PC is reading") }
             Task { @MainActor in self.pendingApplies = max(0, self.pendingApplies - 1) }
         }
         applyAppSettings()
@@ -249,7 +266,7 @@ final class AppModel {
     func toggleRecording() {
         if let url = recorder.stop() {
             recordingURL = nil
-            notice = "Saved \(url.lastPathComponent)"
+            notice = L("microphone.notices.saved", ["file": url.lastPathComponent])
             return
         }
         let s = engineState
@@ -261,8 +278,8 @@ final class AppModel {
         if let transportError { return transportError }
         if let notice { return notice }
         if phase == .running, !engineState.running, benchStatus == nil {
-            if let first = lastError?.split(separator: "\n").first.map(String.init) { return "The microphone stopped. " + first }
-            return "The microphone stopped. Restart the app."
+            if let first = lastError?.split(separator: "\n").first.map(String.init) { return L("microphone.errors.stopped", ["reason": first]) }
+            return L("microphone.errors.stoppedRestart")
         }
         return nil
     }
@@ -282,6 +299,18 @@ final class AppModel {
     }
 
     /// Offers or withdraws the data link service (the feature switched on or off in Tetherly).
+    /// A PC reads the microphone. Only then does capture (and the microphone indicator) run.
+    @ObservationIgnored private(set) var captureWanted = false
+
+    func setCapture(_ on: Bool) {
+        captureWanted = on
+        guard booted else { return }
+        let engine = engine
+        engine.queue.async {
+            if on { engine.start(reason: "a PC is reading") } else { engine.stop(reason: "no PC is reading") }
+        }
+    }
+
     func setServed(_ on: Bool) {
         guard transportUp else { return }
         if on { LinkService.register(engine.rt) } else { LinkService.unregister() }
@@ -294,7 +323,7 @@ final class AppModel {
         guard booted else { return }
         if was { bootCheckpoint("scene: foreground") }
         let engine = engine
-        engine.queue.async { engine.start(reason: "returned to foreground") }
+        if captureWanted { engine.queue.async { engine.start(reason: "returned to foreground") } }
         applyAppSettings()
     }
 
@@ -319,7 +348,7 @@ final class AppModel {
 
     func runBufferLadder() {
         guard benchStatus == nil else { return }
-        benchStatus = "buffer ladder starting"
+        benchStatus = L("microphone.bench.bufferLadderStarting")
         let engine = engine, aggregator = aggregator
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Benchmarks.runBufferLadder(engine: engine, aggregator: aggregator) { s in
@@ -331,7 +360,7 @@ final class AppModel {
 
     func runTransportBench() {
         guard benchStatus == nil else { return }
-        benchStatus = "transport bench starting"
+        benchStatus = L("microphone.bench.transportStarting")
         DispatchQueue.global(qos: .userInitiated).async {
             let result = Benchmarks.runTransport { s in
                 Task { @MainActor in self.benchStatus = s }

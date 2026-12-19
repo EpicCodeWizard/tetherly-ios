@@ -1,5 +1,6 @@
 import CamerafySettings
 import SwiftUI
+import L10n
 
 struct SimpleSettingsView: View {
     let model: AppModel
@@ -21,7 +22,19 @@ struct SimpleSettingsView: View {
         return d.formats[sel.formatIndex]
     }
 
-    private static let sectionFooters = ["Video": "Sharper adds a little delay. Low latency profile streams 1080p60 at a lower bitrate."]
+    // section names come from the SimpleSettings catalogue; only the shown text is localized
+    private static func sectionTitle(_ section: String) -> String {
+        switch section {
+        case "Video": return L("camera.settings.simple.sections.video")
+        case "Camera": return L("camera.settings.simple.sections.camera")
+        case "App": return L("camera.settings.simple.sections.app")
+        default: return section
+        }
+    }
+
+    private static func sectionFooter(_ section: String) -> String? {
+        section == "Video" ? L("camera.settings.simple.videoFooter") : nil
+    }
 
     var body: some View {
         // store reads aren't observable; the counter re-renders without rebuilding the Form
@@ -37,16 +50,16 @@ struct SimpleSettingsView: View {
                                 failedNote(row)
                             }
                         } header: {
-                            Text(section).settingsCaption()
+                            Text(Self.sectionTitle(section)).settingsCaption()
                         } footer: {
-                            if let footer = Self.sectionFooters[section] { Text(footer).settingsCaption() }
+                            if let footer = Self.sectionFooter(section) { Text(footer).settingsCaption() }
                         }
                     }
                 }
                 Section {
                     Button(action: exportStats) {
                         HStack {
-                            Text("Export stats").foregroundStyle(.tint)
+                            Text(L("camera.settings.simple.exportStats")).foregroundStyle(.tint)
                             Spacer()
                             if exporting { MiniSpinner() }
                         }
@@ -60,7 +73,7 @@ struct SimpleSettingsView: View {
                         confirmReset = true
                     } label: {
                         HStack {
-                            Text("Reset all settings").foregroundStyle(.red)
+                            Text(L("camera.settings.simple.resetAll")).foregroundStyle(.red)
                             Spacer()
                             if resetting { MiniSpinner() }
                         }
@@ -71,43 +84,43 @@ struct SimpleSettingsView: View {
                     .settingsRow()
                 }
                 Section {
-                    NavigationLink("All settings") {
+                    NavigationLink(L("camera.settings.simple.allSettings")) {
                         AllSettingsView(model: model, devMode: $devMode, developer: false)
                     }
                     .settingsRow()
                 } footer: {
-                    Text("Every setting. Options with a warning sign ask before they apply.").settingsCaption()
+                    Text(L("camera.settings.simple.allSettingsFooter")).settingsCaption()
                 }
                 Section {
-                    Toggle("Developer mode", isOn: $devMode).settingsRow()
+                    Toggle(L("camera.settings.developerMode"), isOn: $devMode).settingsRow()
                 } footer: {
-                    Text("Shows stats, benchmarks, diagnostics and private API settings.").settingsCaption()
+                    Text(L("camera.settings.simple.developerFooter")).settingsCaption()
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(L("camera.settings.title"))
             .onChange(of: model.isApplying) { _, applying in
                 if resetting, !confirmReset, !applying { resetting = false }
             }
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("common.done")) { dismiss() } }
             }
             .alert(pendingRisk?.title ?? "", isPresented: Binding(get: { pendingRisk != nil }, set: { if !$0 { pendingRisk = nil } }),
                    presenting: pendingRisk) { _ in
-                Button("Use anyway", role: .destructive) {
+                Button(L("camera.settings.useAnyway"), role: .destructive) {
                     pendingChoice?()
                     pendingChoice = nil
                 }
-                Button("Cancel", role: .cancel) { pendingChoice = nil }
+                Button(L("common.cancel"), role: .cancel) { pendingChoice = nil }
             } message: { w in
                 Text(w.message)
             }
             .alert(Modals.title(Modals.resetSettings), isPresented: $confirmReset) {
-                Button("Reset", role: .destructive) {
+                Button(L("camera.settings.reset"), role: .destructive) {
                     engine.resetAll()
                     model.settingsBulkChanged()
                     refresh += 1
                 }
-                Button("Cancel", role: .cancel) { resetting = false }
+                Button(L("common.cancel"), role: .cancel) { resetting = false }
             } message: {
                 Text(Modals.message(Modals.resetSettings))
             }
@@ -143,11 +156,11 @@ struct SimpleSettingsView: View {
             if let manualIndex, current == manualIndex, let f = format {
                 let minS = max(f.minExposure, 1e-6), maxS = max(f.maxExposure, minS * 2)
                 let currentS = state("dev.customExposure").value?.doubleValue ?? min(max(1.0 / 60.0, minS), maxS)
-                SliderRow(title: "Shutter speed", value: log(currentS), range: log(minS)...log(maxS), step: nil,
+                SliderRow(title: L("camera.settings.simple.shutterSpeed"), value: log(currentS), range: log(minS)...log(maxS), step: nil,
                           label: { shutter(exp($0)) }, busy: busy("dev.customExposure")) { commitRaw("dev.customExposure", exp($0)) }
                 let minISO = Double(f.minISO), maxISO = max(Double(f.maxISO), minISO + 1)
                 let currentISO = state("dev.customISO").value?.doubleValue ?? min(max(100, minISO), maxISO)
-                SliderRow(title: "ISO", value: currentISO, range: minISO...maxISO, step: 1,
+                SliderRow(title: L("camera.settings.simple.iso"), value: currentISO, range: minISO...maxISO, step: 1,
                           label: { "\(Int($0.rounded()))" }, busy: busy("dev.customISO")) { commitRaw("dev.customISO", $0.rounded()) }
             }
         } else if row.key == "brightness" {
@@ -156,7 +169,7 @@ struct SimpleSettingsView: View {
             let onIndex = row.options.firstIndex { $0.title == "On" } ?? 1
             picker(row, current)
             if current == onIndex {
-                SliderRow(title: "Flashlight level", value: state("dev.torchLevel").value?.doubleValue ?? 1, range: 0.1...1, step: 0.05, label: { "\(Int(($0 * 100).rounded()))%" },
+                SliderRow(title: L("camera.settings.simple.flashlightLevel"), value: state("dev.torchLevel").value?.doubleValue ?? 1, range: 0.1...1, step: 0.05, label: { "\(Int(($0 * 100).rounded()))%" },
                           busy: busy("dev.torchLevel"), live: { model.previewTorchLevel($0) }) { commit("dev.torchLevel", $0, neutral: 1) }
             }
         } else if row.isToggle {
@@ -190,7 +203,7 @@ struct SimpleSettingsView: View {
                             Text(row.options[i].title).tag(i)
                         }
                     }
-                if current == nil { Text("Custom").tag(-1) }
+                if current == nil { Text(L("camera.settings.simple.custom")).tag(-1) }
             }
             if busy(row) { MiniSpinner() }
         }
@@ -253,9 +266,9 @@ struct SimpleSettingsView: View {
     @ViewBuilder private func failedNote(_ row: SimpleRow) -> some View {
         ForEach(row.ids.filter { engine.store.failure($0) != nil }, id: \.self) { id in
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(row.title) is marked failed on this phone: \(engine.store.failure(id) ?? ""). It is not applied until you clear the mark.")
+                Text(L("camera.settings.simple.markedFailed", ["title": row.title, "reason": engine.store.failure(id) ?? ""]))
                     .font(.footnote).foregroundStyle(.red)
-                Button("Clear failed mark") {
+                Button(L("camera.settings.clearFailedMark")) {
                     engine.store.clearFailure(id)
                     refresh += 1
                 }
@@ -350,6 +363,6 @@ private struct RiskIcon: View {
     var body: some View {
         Image(systemName: "exclamationmark.triangle.fill")
             .foregroundStyle(.orange)
-            .accessibilityLabel("Asks before it applies")
+            .accessibilityLabel(L("camera.settings.simple.riskA11y"))
     }
 }

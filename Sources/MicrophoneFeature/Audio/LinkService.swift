@@ -33,6 +33,9 @@ enum LinkService {
         case .interactive: audio = false
         default: ch.close(); return
         }
+        // the PC opening the microphone is what starts capture; the last channel ending stops it
+        await MainActor.run { MicrophoneModule.shared.pcChannel(opened: true) }
+        defer { Task { @MainActor in MicrophoneModule.shared.pcChannel(opened: false) } }
         var fds: [Int32] = [-1, -1]
         guard socketpair(AF_UNIX, SOCK_STREAM, 0, &fds) == 0 else { ch.close(); return }
         let mine = fds[0]

@@ -1,6 +1,7 @@
 import AVFoundation
 import CamerafySettings
 import SwiftUI
+import L10n
 
 struct FormatBrowserView: View {
     let model: AppModel
@@ -12,20 +13,20 @@ struct FormatBrowserView: View {
             List {
                 QuickPickSection(model: model) { dismiss() }
                 if devMode {
-                    Section("All formats") {
+                    Section(L("camera.formats.allFormats")) {
                         ForEach(model.devices) { d in
-                            NavigationLink("\(d.name) · \(d.typeName) · \(d.formats.count) formats") {
+                            NavigationLink(L("camera.formats.deviceRow", ["name": d.name, "type": d.typeName, "count": "\(d.formats.count)"])) {
                                 DeviceFormatsView(model: model, device: d) { dismiss() }
                             }
                         }
                     }
-                    Section("Camera types not on this device") {
+                    Section(L("camera.formats.absentTypes")) {
                         Text(model.absentDeviceTypes.joined(separator: ", "))
                     }
                 }
             }
-            .navigationTitle("Formats")
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle(L("camera.formats.title"))
+            .toolbar { Button(L("common.done")) { dismiss() } }
         }
     }
 }
@@ -63,18 +64,18 @@ private struct QuickPickSection: View {
 
     var body: some View {
         Section {
-            Picker("Camera", selection: $deviceID) {
+            Picker(L("camera.formats.camera"), selection: $deviceID) {
                 ForEach(model.devices) { Text($0.name).tag($0.id) }
             }
-            Picker("Resolution", selection: $resolution) {
+            Picker(L("camera.formats.resolution"), selection: $resolution) {
                 ForEach(resolutions, id: \.self) { Text($0).tag($0) }
             }
             if devMode {
-                Picker("Pixel format", selection: $subtype) {
+                Picker(L("camera.formats.pixelFormat"), selection: $subtype) {
                     ForEach(subtypes, id: \.self) { Text($0.fourCC).tag($0) }
                 }
             }
-            Picker("Frame rate", selection: $rate) {
+            Picker(L("camera.formats.frameRate"), selection: $rate) {
                 ForEach(rates, id: \.self) { r in RateLabel(rate: r, risky: rateIsRisky(r)).tag(r) }
             }
             if let match {
@@ -85,7 +86,7 @@ private struct QuickPickSection: View {
                 if let r = match.risk(rate) { risk = r } else { use(match, allowRefused: false) }
             } label: {
                 HStack {
-                    Text(switching ? "Switching" : isCurrent ? "In use" : "Use this format")
+                    Text(switching ? L("camera.formats.switching") : isCurrent ? L("camera.formats.inUse") : L("camera.formats.useThisFormat"))
                     Spacer()
                     if switching { MiniSpinner() }
                 }
@@ -135,8 +136,8 @@ extension FormatInfo {
     func risk(_ rate: FrameRate) -> RiskWarning? {
         if let w = Risks.frameRate(rate.fps) { return w }
         guard let reason = streamRisk(rate) else { return nil }
-        return RiskWarning(title: "Use this format?",
-                           message: "\(reason) It can freeze the hardware encoder, and the phone may need a restart.")
+        return RiskWarning(title: L("camera.formats.risk.title"),
+                           message: L("camera.formats.risk.message", ["reason": reason]))
     }
 }
 
@@ -146,9 +147,9 @@ private struct RateLabel: View {
 
     var body: some View {
         if risky {
-            Label("\(rate.label) fps", systemImage: "exclamationmark.triangle.fill")
+            Label(L("camera.formats.rateFps", ["rate": rate.label]), systemImage: "exclamationmark.triangle.fill")
         } else {
-            Text("\(rate.label) fps")
+            Text(L("camera.formats.rateFps", ["rate": rate.label]))
         }
     }
 }
@@ -162,9 +163,9 @@ private struct FormatRiskNote: View {
     var body: some View {
         let _ = tick
         if let failed = format.failedMark(rate) {
-            Label("Marked failed on this phone. \(failed) Clear the mark to try it once more.", systemImage: "xmark.octagon.fill")
+            Label(L("camera.formats.markedFailed", ["reason": failed]), systemImage: "xmark.octagon.fill")
                 .font(.footnote).foregroundStyle(.red)
-            Button("Clear failed mark") {
+            Button(L("camera.formats.clearFailedMark")) {
                 FormatHealth.clearFailure(FormatHealth.key(format.width, format.height, rate.fps))
                 tick += 1
             }
@@ -179,8 +180,8 @@ extension View {
     func riskAlert(_ risk: Binding<RiskWarning?>, onContinue: @escaping () -> Void) -> some View {
         alert(risk.wrappedValue?.title ?? "", isPresented: Binding(get: { risk.wrappedValue != nil }, set: { if !$0 { risk.wrappedValue = nil } }),
               presenting: risk.wrappedValue) { _ in
-            Button("Use anyway", role: .destructive) { onContinue() }
-            Button("Cancel", role: .cancel) {}
+            Button(L("camera.formats.useAnyway"), role: .destructive) { onContinue() }
+            Button(L("common.cancel"), role: .cancel) {}
         } message: { w in
             Text(w.message)
         }
@@ -194,19 +195,19 @@ private struct DeviceFormatsView: View {
 
     var body: some View {
         List {
-            Section("Device") {
-                row("Type", "\(device.typeName), \(device.position)")
-                row("Low light boost supported", device.isLowLightBoostSupported)
-                row("Smooth AF supported", device.isSmoothAutoFocusSupported)
-                row("Torch", device.hasTorch)
-                row("Focus modes", device.focusModes.isEmpty ? "none (fixed focus)" : device.focusModes.joined(separator: ", "))
-                row("Exposure modes", device.exposureModes.joined(separator: ", "))
+            Section(L("camera.formats.device.section")) {
+                row(L("camera.formats.device.type"), L("camera.formats.device.typeValue", ["type": device.typeName, "position": "\(device.position)"]))
+                row(L("camera.formats.device.lowLightBoost"), device.isLowLightBoostSupported)
+                row(L("camera.formats.device.smoothAF"), device.isSmoothAutoFocusSupported)
+                row(L("camera.formats.device.torch"), device.hasTorch)
+                row(L("camera.formats.device.focusModes"), device.focusModes.isEmpty ? L("camera.formats.device.fixedFocus") : device.focusModes.joined(separator: ", "))
+                row(L("camera.formats.device.exposureModes"), device.exposureModes.joined(separator: ", "))
                 if !device.constituents.isEmpty {
-                    row("Constituents", device.constituents.joined(separator: ", "))
-                    row("Switch-over zoom", device.switchOverZoomFactors.map { fmt($0) }.joined(separator: ", "))
+                    row(L("camera.formats.device.constituents"), device.constituents.joined(separator: ", "))
+                    row(L("camera.formats.device.switchOverZoom"), device.switchOverZoomFactors.map { fmt($0) }.joined(separator: ", "))
                 }
             }
-            Section("Formats") {
+            Section(L("camera.formats.device.formats")) {
                 ForEach(device.formats) { f in
                     NavigationLink(f.summary) { FormatDetailView(model: model, device: device, format: f, done: done) }
                         .font(.system(.footnote, design: .monospaced))
@@ -236,38 +237,38 @@ private struct FormatDetailView: View {
 
     var body: some View {
         List {
-            Section("Format #\(format.index)") {
-                row("Resolution", format.resolution)
-                row("Media subtype", format.subtype.fourCC)
-                row("Frame rate ranges", format.frameRateRanges.map { "\(fmt($0.lowerBound)) to \(fmt($0.upperBound))" }.joined(separator: ", "))
-                row("Binned", format.isBinned)
-                row("Video HDR", format.isHDRSupported)
-                row("Color spaces", format.colorSpaces.joined(separator: ", "))
-                row("Multi-cam", format.isMultiCamSupported)
-                row("ISO", "\(fmt(Double(format.minISO))) to \(fmt(Double(format.maxISO)))")
-                row("Exposure", "\(shutter(format.minExposure)) to \(shutter(format.maxExposure))")
-                row("Field of view", "\(fmt(Double(format.fieldOfView)))°")
-                row("Max zoom", fmt(format.maxZoom))
-                row("Stabilization", format.stabilizationModes.isEmpty ? "none" : format.stabilizationModes.joined(separator: ", "))
-                row("Global tone mapping", format.isGlobalToneMappingSupported)
-                row("Center Stage", format.isCenterStageSupported)
-                row("Auto frame rate", format.isAutoFrameRateSupported.map { $0 ? "yes" : "no" } ?? "n/a (iOS 18+)")
+            Section(L("camera.formats.detail.section", ["index": "\(format.index)"])) {
+                row(L("camera.formats.detail.resolution"), format.resolution)
+                row(L("camera.formats.detail.mediaSubtype"), format.subtype.fourCC)
+                row(L("camera.formats.detail.frameRateRanges"), format.frameRateRanges.map { L("camera.formats.detail.range", ["from": fmt($0.lowerBound), "to": fmt($0.upperBound)]) }.joined(separator: ", "))
+                row(L("camera.formats.detail.binned"), format.isBinned)
+                row(L("camera.formats.detail.videoHDR"), format.isHDRSupported)
+                row(L("camera.formats.detail.colorSpaces"), format.colorSpaces.joined(separator: ", "))
+                row(L("camera.formats.detail.multiCam"), format.isMultiCamSupported)
+                row(L("camera.formats.detail.iso"), L("camera.formats.detail.range", ["from": fmt(Double(format.minISO)), "to": fmt(Double(format.maxISO))]))
+                row(L("camera.formats.detail.exposure"), L("camera.formats.detail.range", ["from": shutter(format.minExposure), "to": shutter(format.maxExposure)]))
+                row(L("camera.formats.detail.fieldOfView"), "\(fmt(Double(format.fieldOfView)))°")
+                row(L("camera.formats.detail.maxZoom"), fmt(format.maxZoom))
+                row(L("camera.formats.detail.stabilization"), format.stabilizationModes.isEmpty ? L("camera.formats.detail.none") : format.stabilizationModes.joined(separator: ", "))
+                row(L("camera.formats.detail.globalToneMapping"), format.isGlobalToneMappingSupported)
+                row(L("camera.formats.detail.centerStage"), format.isCenterStageSupported)
+                row(L("camera.formats.detail.autoFrameRate"), format.isAutoFrameRateSupported.map { $0 ? L("camera.formats.yes") : L("camera.formats.no") } ?? L("camera.formats.detail.autoFrameRateUnavailable"))
             }
-            Section("Use this format") {
-                Picker("Frame rate", selection: $rate) {
+            Section(L("camera.formats.useThisFormat")) {
+                Picker(L("camera.formats.frameRate"), selection: $rate) {
                     ForEach(format.frameRates, id: \.self) { r in RateLabel(rate: r, risky: format.risk(r) != nil).tag(r) }
                 }
                 FormatRiskNote(format: format, rate: rate, tick: $healthTick)
-                Picker("Output pixel format", selection: $pixelFormat) {
+                Picker(L("camera.formats.detail.outputPixelFormat"), selection: $pixelFormat) {
                     ForEach(model.outputPixelFormats, id: \.self) { pf in
-                        Text(pf == format.subtype ? "\(pf.fourCC) (native)" : "\(pf.fourCC) (converted)").tag(pf)
+                        Text(pf == format.subtype ? L("camera.formats.detail.native", ["format": pf.fourCC]) : L("camera.formats.detail.converted", ["format": pf.fourCC])).tag(pf)
                     }
                 }
                 if pixelFormat != format.subtype {
-                    Text("iOS converts this from the camera's native format, which adds a little delay.")
+                    Text(L("camera.formats.detail.conversionNote"))
                         .foregroundStyle(.orange)
                 }
-                Button("Use this format") {
+                Button(L("camera.formats.useThisFormat")) {
                     if let r = format.risk(rate) { risk = r } else { use() }
                 }
                 .disabled(format.frameRates.isEmpty || format.failedMark(rate) != nil)
@@ -287,7 +288,7 @@ private func row(_ label: String, _ value: String) -> some View {
 }
 
 private func row(_ label: String, _ value: Bool) -> some View {
-    LabeledContent(label, value: value ? "yes" : "no")
+    LabeledContent(label, value: value ? L("camera.formats.yes") : L("camera.formats.no"))
 }
 
 private func unique<T: Hashable>(_ items: [T]) -> [T] {
