@@ -83,8 +83,10 @@ jobs:
         run: |
           bash .github/scripts/fetch-verified.sh xtool "$RUNNER_TEMP/dl/xtool.app.zip"
           unzip -q -o "$RUNNER_TEMP/dl/xtool.app.zip" -d "$RUNNER_TEMP/xtool"
-          bin=$(find "$RUNNER_TEMP/xtool" -path '*Contents/MacOS/*' -type f -perm -u+x | head -1)
-          test -n "$bin" || { echo "::error::no xtool binary in xtool.app.zip"; exit 1; }
+          # the bundle's CLI launcher: it sets XTL_CLI=1, without which the binary starts as a GUI app and waits
+          bin=$(find "$RUNNER_TEMP/xtool" -path '*Contents/Resources/bin/xtool' -type f | head -1)
+          test -n "$bin" || { echo "::error::no xtool CLI launcher in xtool.app.zip"; exit 1; }
+          chmod +x "$bin"
           mkdir -p "$RUNNER_TEMP/bin" && ln -sf "$bin" "$RUNNER_TEMP/bin/xtool"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
