@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// Features this iOS version does not have. The baseline is iOS 17.0 (see COMPATIBILITY.md);
+/// Features this iOS version does not have. The baseline is iOS 17.0;
 /// each entry names the version that adds it. Keep in step with the #available checks.
 public enum OSFeatures {
     public struct Missing: Sendable {

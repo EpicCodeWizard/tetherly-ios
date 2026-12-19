@@ -96,7 +96,7 @@ private func pattern(_ n: Int) -> [UInt8] { (0..<n).map { UInt8(truncatingIfNeed
             let got = c.roundTrip(TetherFSProtocol.encodeReadRequest(path: "/big.bin", offset: off, length: len))
             #expect(got == want, "offset \(off) length \(len)")
         }
-        // A missing file still gets its status from the old path.
+        // A missing file still gets its status from the reference path.
         let miss = c.roundTrip(TetherFSProtocol.encodeReadRequest(path: "/nope", offset: 0, length: 10))
         #expect(miss == TetherFSProtocol.encodeReadResponse(status: .notFound, data: []))
     }
@@ -137,7 +137,7 @@ private func pattern(_ n: Int) -> [UInt8] { (0..<n).map { UInt8(truncatingIfNeed
         // The bench sink drops the data and answers the count.
         #expect(c.roundTrip(TetherFSProtocol.encodeWriteRequest(path: TetherFSServer.benchSinkPath, offset: 0, data: a))
                 == TetherFSProtocol.encodeWriteResponse(status: .ok, value: UInt64(a.count)))
-        // A file that does not exist: the same status the old path gave.
+        // A file that does not exist: the same status the reference path gives.
         let old = TetherFSDiskBackend(base: root.path).write("/missing/x.bin", offset: 0, data: [1, 2, 3])
         #expect(c.roundTrip(TetherFSProtocol.encodeWriteRequest(path: "/missing/x.bin", offset: 0, data: [1, 2, 3]))
                 == TetherFSProtocol.encodeWriteResponse(status: old.0, value: old.1))
@@ -168,7 +168,7 @@ private func pattern(_ n: Int) -> [UInt8] { (0..<n).map { UInt8(truncatingIfNeed
 }
 
 @Suite struct TetherFSHelperTests {
-    /// The standardize from before the fast path.
+    /// The reference standardize, without the fast path.
     private func slowStandardize(_ path: String) -> String {
         var out: [String] = []
         for c in path.split(separator: "/").map(String.init) {

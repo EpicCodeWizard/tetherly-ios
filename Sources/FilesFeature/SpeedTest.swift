@@ -5,7 +5,7 @@ import SwiftUI
 import L10n
 
 // Wireless speed test: ten ways to move data between phone and PC with no cable, on the
-// same network and across networks. The PC side is netbench.
+// same network and across networks.
 
 private enum BenchPort {
     static let control: UInt16 = 47100, tcp: UInt16 = 47101, udp: UInt16 = 47102, quic: UInt16 = 47103

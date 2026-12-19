@@ -2,7 +2,7 @@ import Foundation
 
 /// Any JSON value. The blobs travel as plain JSON objects inside the coordination messages, so the
 /// core keeps them as values and the engines turn them into `[String: Any]` (JSONSerialization) at
-/// the edge, the way the test app read its pasted blobs.
+/// the edge.
 public enum JSONValue: Equatable, Codable, Sendable {
     case null
     case bool(Bool)

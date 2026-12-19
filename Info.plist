@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Merged from Tether Files, Status Mirror, ClipBridge, Camerafy and ContinuityMicrophone.
-     COMPATIBILITY.md lists where each key came from. -->
+<!-- Merged from Tether Files, Status Mirror, ClipBridge, Camerafy and ContinuityMicrophone. -->
 <dict>
     <key>CFBundleDisplayName</key>
     <string>Tetherly</string>
     <key>UILaunchScreen</key>
     <dict/>
 
-    <!-- Tether Files rotates; the portal locks Camera, Microphone and Status to portrait at runtime
-         (OrientationLock), as their own apps were. -->
+    <!-- Tether Files rotates; Camera, Microphone and Status lock to portrait at runtime (OrientationLock) -->
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
@@ -125,7 +123,7 @@
     <key>NSRemindersUsageDescription</key>
     <string>Tetherly shows your reminder lists as iCalendar files you can preview, share and export.</string>
 
-    <!-- Camerafy's game-mode switch (tools/build-switch.sh), on in the shipped build. -->
+    <!-- Camerafy's game mode, on in the shipped build -->
     <key>GCSupportsGameMode</key>
     <true/>
     <key>LSSupportsGameMode</key>

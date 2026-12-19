@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-// Reliable UDP, as netbench's ReliableUdp.cs: the receiver reports missing sequence numbers
+// Reliable UDP: the receiver reports missing sequence numbers
 // every few ms; the sender resends them and backs off to the rate that got through.
 // 'D' id seq payload | 'N' id cumAck highest got count missing... | 'F' id micros | 'R' id total
 

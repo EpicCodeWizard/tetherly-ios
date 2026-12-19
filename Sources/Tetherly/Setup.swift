@@ -652,8 +652,8 @@ final class Setup {
         }
         repeatLogged = false
         // the PC's automatic Bluetooth request (sent when Wi-Fi came up) stays open for two
-        // minutes on its own; the user's Repair or Pair wins over it. It silently swallowed this
-        // code before, and the phone never started pairing
+        // minutes on its own; the user's Repair or Pair wins over it, or this code would be
+        // swallowed and pairing would never start
         if let a = bluetoothAsk {
             SetupLog.add("pair bluetooth: ending the PC's earlier Bluetooth request (\(a.step?.rawValue ?? "no answer yet")) for the code")
             endBluetoothAsk(nil, nil)
@@ -1245,7 +1245,7 @@ final class PairCentral: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
             }
         }
         #endif
-        // the setup manager may show iOS's own "Turn On Bluetooth" alert: the owner wants it here
+        // the setup manager may show iOS's own "Turn On Bluetooth" alert: wanted here
         if let m = manager { begin(m) } else { manager = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: true]) }
     }
 

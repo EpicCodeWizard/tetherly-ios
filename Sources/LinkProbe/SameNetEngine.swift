@@ -1,7 +1,6 @@
-// Same Wi-Fi network methods (port of p2pcommtest SameNet, including the fixes after the live run:
-// QUIC DATAGRAM with the pinned options, TFO's first PING as idempotent data, the Bonjour listener
-// on its own port 47009 without exact-interface pinning, the NetBIOS answer address on the shared
-// subnet). Everything stays on the shared Wi-Fi: Network.framework connections require the Wi-Fi
+// Same Wi-Fi network methods: QUIC DATAGRAM with the pinned options, TFO's first PING as
+// idempotent data, the Bonjour listener on its own port 47009 without exact-interface pinning,
+// the NetBIOS answer address on the shared subnet. Everything stays on the shared Wi-Fi: Network.framework connections require the Wi-Fi
 // interface (no cellular, no AWDL/peer-to-peer), POSIX sockets are bound to it (IP_BOUND_IF), and
 // only the Wi-Fi addresses go into the blob. Each result says which interface carried it.
 
@@ -43,7 +42,7 @@ final class SameNetEngine: EngineBase {
         super.init(set: .same)
     }
 
-    // ---------- lifecycle
+    // MARK: - Lifecycle
     /// Finds the Wi-Fi interface, starts the listeners and the WebRTC offer; `ready` gets the blob.
     func boot(ready: @escaping ([String: Any]) -> Void) {
         q.async {
@@ -111,7 +110,7 @@ final class SameNetEngine: EngineBase {
         }
     }
 
-    // ---------- peer accessors
+    // MARK: - Peer accessors
     var pPorts: [String: Int] { peer?["ports"] as? [String: Int] ?? [:] }
     func pport(_ k: String) -> UInt16 { UInt16(pPorts[k] ?? Int(PORTS[k] ?? 0)) }
     var pV4: [String] { (peer?["ips4"] as? [[String: Any]] ?? []).compactMap { $0["a"] as? String }.filter { !$0.hasPrefix("127.") } }
@@ -143,7 +142,7 @@ final class SameNetEngine: EngineBase {
         }
     }
 
-    // ---------- listeners (PC -> phone direction)
+    // MARK: - Listeners (PC -> phone direction)
     func listen(_ name: String, port: UInt16, params: NWParameters, onConn: @escaping (NWConnection) -> Void) {
         do {
             let l = try NWListener(using: self.params(params), on: Network.NWEndpoint.Port(rawValue: port)!)
@@ -277,7 +276,7 @@ final class SameNetEngine: EngineBase {
         b.start(queue: q); keep.append(b)
     }
 
-    // ---------- WebRTC events
+    // MARK: - WebRTC events
     func rtcEvent(_ e: [String: Any]) {
         switch e["ev"] as? String ?? "" {
         case "offer": rtcOffer = e["sdp"] as? String; if let s = rtcOffer { onOffer?(s) }
@@ -302,7 +301,7 @@ final class SameNetEngine: EngineBase {
         }
     }
 
-    // ---------- tests (phone -> PC)
+    // MARK: - Tests (phone -> PC)
     func runAll(secs: Int, done: @escaping () -> Void) {
         q.async {
             guard self.peer != nil else {

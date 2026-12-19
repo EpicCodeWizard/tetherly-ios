@@ -61,7 +61,7 @@ final class ShareModel: ObservableObject {
     @Published var handedOff = false
 
     func run(_ providers: [NSItemProvider]) async {
-        // the health check runs while the content loads (it used to wait for the load)
+        // the health check runs while the content loads
         let running = Task { await LoopbackSend.isRunning() }
         defer { running.cancel() }
         let began = ContinuousClock.now

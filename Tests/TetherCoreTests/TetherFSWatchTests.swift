@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TetherCore
 
-// ReqWatch / RespWatch bytes, the same as files-windows src/proto.rs watch_request_and_response.
+// ReqWatch / RespWatch bytes, the same as tetherly's files-ios src/proto.rs watch_request_and_response.
 @Suite struct TetherFSWatchTests {
     private func hex(_ bytes: [UInt8]) -> String { bytes.map { String(format: "%02x", $0) }.joined() }
 

@@ -7,7 +7,7 @@ import Darwin
 #endif
 @testable import TetherCore
 
-// Golden bytes copied verbatim from tetherfswin/tests/vectors/tetherfs_vectors.json. The Swift
+// Golden bytes copied verbatim from tetherly's src-tauri/crates/tests/data/files/tetherfs_vectors.json. The Swift
 // encoder must produce these exact bytes and the decoder must round-trip them: this is the
 // byte-for-byte interop guarantee with the Windows cfapi provider.
 private let goldenVectors: [String: String] = [
@@ -239,7 +239,7 @@ private let readmeEntry = TFSEntry(name: "README", isDir: false, isSymlink: fals
         #expect(TetherFSProtocol.decodeHeader(bad) == nil)
 
         var wrongVersion = TetherFSProtocol.encodeEnumerateRequest(path: "/x")
-        wrongVersion[4] = 2                             // version 2
+        wrongVersion[4] = 2
         #expect(TetherFSProtocol.decodeHeader(wrongVersion) == nil)
 
         let full = TetherFSProtocol.encodeEnumerateRequest(path: "/private/var")

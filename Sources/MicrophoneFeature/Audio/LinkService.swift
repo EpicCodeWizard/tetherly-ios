@@ -3,8 +3,8 @@ import DataLink
 import Foundation
 
 /// Serves the data link's "microphone" service. Each channel the PC opens becomes one end of a
-/// local socketpair handed to the C transport, so its non-blocking send path and its protocol
-/// bytes stay as they were on the old TCP ports. Realtime channels carry audio, interactive
+/// local socketpair handed to the C transport, so it keeps its non-blocking send path and its
+/// protocol bytes, as on a TCP socket. Realtime channels carry audio, interactive
 /// ones the sideband.
 enum LinkService {
     static let name = "microphone"

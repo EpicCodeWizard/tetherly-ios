@@ -1,6 +1,5 @@
-// Helpers shared by the same-network and different-network engines, ported from the P2P test app
-// (p2pcommtest/ios, SameNet and DiffNet). Wire formats are unchanged: P2P1|method|from|PING or
-// PONG|nonce|mac, HMAC-SHA256 keyed by SHA-256("p2pkey:" + the receiver's token).
+// Helpers shared by the same-network and different-network engines. Wire format:
+// P2P1|method|from|PING or PONG|nonce|mac, HMAC-SHA256 keyed by SHA-256("p2pkey:" + the receiver's token).
 
 import Foundation
 import Network

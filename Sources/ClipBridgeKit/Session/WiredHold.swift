@@ -105,7 +105,7 @@ public actor WiredHold {
     private var legacyLeaseAt: ContinuousClock.Instant?
     static let legacyTransferWindow: Duration = .seconds(15)
 
-    /// Transfers waiting for the link, resumed on every phase or link change (was a 2 ms poll).
+    /// Transfers waiting for the link, resumed on every phase or link change.
     private var leaseWaiters: [UInt64: CheckedContinuation<Void, Never>] = [:]
     private var nextWaiter: UInt64 = 0
     /// The listen loop's back-off; `poke()` ends it early.

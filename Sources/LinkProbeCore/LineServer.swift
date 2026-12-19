@@ -13,7 +13,7 @@ private func sysClose(_ fd: Int32) { _ = close(fd) }
 private func sysSend(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { send(fd, p, n, sendFlags) }
 
 /// One coordination connection, whatever carries the bytes: a TCP socket (the cable, through
-/// usbmux) or Bluetooth LE (`Sources/LinkProbe/BLEPeripheral.swift`). Lines in, lines out.
+/// usbmux) or Bluetooth LE (`Sources/LinkProbe/BLELink.swift`). Lines in, lines out.
 public protocol CoordConnection: AnyObject {
     var onLine: ((String) -> Void)? { get set }
     var onClose: (() -> Void)? { get set }

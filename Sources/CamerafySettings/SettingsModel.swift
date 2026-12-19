@@ -82,7 +82,7 @@ public enum ApplyScope: String, Codable, Sendable, CaseIterable {
     case sessionReconfigure  // capture session begin/commitConfiguration
     case encoderRebuild      // a new VTCompressionSession (single-session teardown/rebuild path)
     case nextLaunch          // read at startup (e.g. dispatch queue QoS)
-    case buildTime           // Info.plist key: changed with tools/build-switch.sh, then rebuild
+    case buildTime           // Info.plist key: takes a rebuild
     case readOnly            // shown, never written
     case unavailable         // needs an entitlement a free Apple ID cannot sign
 

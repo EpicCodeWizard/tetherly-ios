@@ -3,8 +3,8 @@ import DataLink
 import Foundation
 
 /// The clipboard's "clipboard" service on the data link. The PC opens one channel and keeps it;
-/// it takes the place of the old 47431 listener: `WiredHold` and the per-transfer path take the
-/// channel through `acceptOne`, and the ClipBridge frames on it are unchanged.
+/// `WiredHold` and the per-transfer path take the channel through `acceptOne`, and the
+/// ClipBridge frames on it are the same as on a socket.
 enum ClipboardChannel {
     static let service = "clipboard"
     static let inbox = ChannelInbox()

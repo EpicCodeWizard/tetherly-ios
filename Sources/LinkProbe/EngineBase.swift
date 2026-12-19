@@ -20,7 +20,7 @@ struct Item { let label: String; let target: Target?; let run: Runner }
 struct Winner { let label: String; let target: Target?; let via: String }
 
 /// What both engines share: PING/PONG matching, result bookkeeping, measurement frames, and the
-/// Network.framework building blocks of the test app. Everything runs on `q`.
+/// Network.framework building blocks. Everything runs on `q`.
 class EngineBase {
     let set: ProbeSet
     let me = "ios", peerName = "win"
@@ -69,7 +69,7 @@ class EngineBase {
         .hostPort(host: Network.NWEndpoint.Host(h), port: Network.NWEndpoint.Port(rawValue: p)!)
     }
 
-    // ---------- results
+    // MARK: - Results
     private func report(_ m: String, _ status: String, _ d: String) {
         emit?(ProbeResult(method: m, set: set, dir: "out", ok: status == "OK", detail: d, iface: ifaceOf(d), status: status))
     }
@@ -132,7 +132,7 @@ class EngineBase {
         tick()
     }
 
-    // ---------- protocol
+    // MARK: - Protocol
     func dispatch(_ text: String, via: String, reply: (String) -> Void) {
         for raw in text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }) {
             let line = raw.trimmingCharacters(in: .whitespaces)
@@ -179,7 +179,7 @@ class EngineBase {
         tick()
     }
 
-    // ---------- Network.framework building blocks
+    // MARK: - Network.framework building blocks
     func sendLine(_ c: NWConnection, _ s: String) { c.send(content: Data((s + "\n").utf8), completion: .contentProcessed { _ in }) }
     func readLines(_ c: NWConnection, via: String, buffer: Data = Data()) {
         c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, complete, err in

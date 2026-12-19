@@ -1,4 +1,4 @@
-// Different-network methods (port of p2pcommtest DiffNet). The phone may be on Wi-Fi or cellular.
+// Different-network methods. The phone may be on Wi-Fi or cellular.
 // STUN against two servers (NAT type, port delta), NAT-PMP + PCP + UPnP-IGD port mapping, then for
 // the run window in parallel: UDP to every PC candidate (host/public/overlay/ipv6/teredo/srflx/upnp/
 // natpmp/pcp), port prediction, birthday spraying, TCP to every candidate, TCP simultaneous open,
@@ -39,7 +39,7 @@ final class DiffNetEngine: EngineBase {
         super.init(set: .diff)
     }
 
-    // ---------- lifecycle
+    // MARK: - Lifecycle
     func boot(ready: @escaping ([String: Any]) -> Void) {
         q.async {
             if self.booted { self.waitFor(30, { self.setupDone }) { ready(self.myInfo()); if let o = self.rtcOffer { self.onOffer?(o) } }; return }
@@ -89,7 +89,7 @@ final class DiffNetEngine: EngineBase {
         dispatch(String(decoding: d, as: UTF8.self), via: "udp \(h):\(p) [\(udpTag(h))]") { r in _ = s?.send(Data(r.utf8), host: h, port: p) }
     }
 
-    // ---------- STUN / port mapping (run on a background thread, synchronous helpers)
+    // MARK: - STUN / port mapping (run on a background thread, synchronous helpers)
     func stunQuery(_ sock: UDPSock, server: (String, UInt16), done: @escaping ((String, UInt16)?) -> Void) {
         let tx = Data((0..<12).map { _ in UInt8.random(in: 0...255) })
         var req = Data([0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42]); req.append(tx)
@@ -273,7 +273,7 @@ final class DiffNetEngine: EngineBase {
         }
     }
 
-    // ---------- WebRTC
+    // MARK: - WebRTC
     func rtcEvent(_ e: [String: Any]) {
         switch e["ev"] as? String ?? "" {
         case "offer": rtcOffer = e["sdp"] as? String; if let s = rtcOffer { onOffer?(s) }
@@ -291,7 +291,7 @@ final class DiffNetEngine: EngineBase {
         }
     }
 
-    // ---------- tests
+    // MARK: - Tests
     func peerCands(_ k: String) -> [Cand] {
         ((peer?["cands"] as? [String: Any])?[k] as? [[String: Any]] ?? []).compactMap { d in
             guard let ip = d["ip"] as? String, let p = d["port"] as? Int, let t = d["type"] as? String else { return nil }

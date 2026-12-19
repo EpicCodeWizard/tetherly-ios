@@ -923,7 +923,7 @@ final class CaptureEngine: @unchecked Sendable {
         let isRunning = running ?? session.isRunning
         SettingsEngine.shared.torchSessionRunning = isRunning
         guard let device = input?.device, device.hasTorch else { return }
-        // the owner's choice: the flashlight always starts off, so a stopped session forgets it
+        // the flashlight always starts off, so a stopped session forgets it
         if !isRunning, let modeD = SettingsEngine.shared.descriptor("dev.torchMode") {
             SettingsEngine.shared.setQuietly(modeD, to: nil, device: device.uniqueID)
         }

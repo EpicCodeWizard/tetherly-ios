@@ -173,7 +173,7 @@ let appTargets: [Target] = [
 let package = Package(
     name: "Tetherly",
     platforms: [
-        // baseline iOS 17 (Observation). Newer APIs are gated with #available; see COMPATIBILITY.md.
+        // baseline iOS 17 (Observation). Newer APIs are gated with #available.
         // Multitasking camera access keys off the SDK the app links against (iOS 18+), not this floor.
         .iOS(.v17),
         .macOS(.v14),

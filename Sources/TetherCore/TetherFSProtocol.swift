@@ -2,7 +2,7 @@ import Foundation
 
 // TetherFS wire protocol, shared with the Windows host. Little-endian, u32-length strings,
 // FILETIME times, 16-byte header ("TFS1", version, type, flags, payloadLen) then payload.
-// tests/vectors/tetherfs_vectors.json pins the bytes.
+// tetherly's src-tauri/crates/tests/data/files/tetherfs_vectors.json pins the bytes.
 
 public enum TFSMsgType: UInt16, Sendable {
     case reqEnumerate = 0x0001
@@ -386,7 +386,7 @@ public enum TetherFSProtocol {
         var w = TFSWriter()
         w.bytes.reserveCapacity(64 + entries.count * 80)
         w.u32(status.rawValue)
-        let es = status == .ok ? entries : []   // no entries when status is not Ok
+        let es = status == .ok ? entries : []
         w.u32(UInt32(es.count))
         for e in es { w.entry(e) }
         return frame(.respEnumerate, w.bytes)
@@ -395,7 +395,7 @@ public enum TetherFSProtocol {
     public static func encodeStatResponse(status: TFSStatus, entry: TFSEntry?) -> [UInt8] {
         var w = TFSWriter()
         w.u32(status.rawValue)
-        w.entry(status == .ok ? (entry ?? .zero) : .zero)   // a zeroed Entry when status is not Ok
+        w.entry(status == .ok ? (entry ?? .zero) : .zero)
         return frame(.respStat, w.bytes)
     }
 

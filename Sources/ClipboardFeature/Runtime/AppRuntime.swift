@@ -18,7 +18,7 @@ final class AppRuntime: ObservableObject {
     @Published private(set) var profiles: [PairingProfile] = []
     @Published private(set) var activeProfileID: UUID?
     /// Set when more than one profile answered; the UI asks the user to pick. The first choice is already in use.
-    /// Nothing sets it now that the data link reaches the PC on any network.
+    /// Never set while the data link reaches the PC on any network.
     @Published var profileChoice: [PairingProfile]?
     @Published private(set) var recentRuns: [RunRecord] = []
     @Published var settings = AppSettings() {
@@ -93,8 +93,7 @@ final class AppRuntime: ObservableObject {
         let cache = DefaultsModeCache { mode in
             Task { @MainActor in AppRuntime.shared.cachedMode = mode }
         }
-        // the PC's "clipboard" channel on the data link replaces the 47431 listener and the
-        // wireless HTTP client: the link itself picks the cable, Wi-Fi or Bluetooth
+        // the PC's "clipboard" channel on the data link: the link itself picks the cable, Wi-Fi or Bluetooth
         let acceptor = DataLinkAcceptor()
         let wiredHold = WiredHold(acceptor: acceptor, pairing: { pBox.get() })
         hold = wiredHold
@@ -348,7 +347,7 @@ final class AppRuntime: ObservableObject {
     }
 }
 
-/// The wireless HTTP path is gone: the data link carries the clipboard on every transport.
+/// No wireless HTTP path: the data link carries the clipboard on every transport.
 private struct NoLink: BridgeLink {
     let mode = BridgeMode.wireless
     func probe(intent: Intent, timeout: Duration) async throws -> (any BridgeChannel)? { nil }

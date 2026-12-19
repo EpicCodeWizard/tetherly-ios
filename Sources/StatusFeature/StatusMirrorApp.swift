@@ -1,7 +1,7 @@
 import SwiftUI
 import L10n
 
-// No longer the entry point (the portal is); kept for reference.
+// not the entry point (the portal in Sources/Tetherly is); kept for reference
 struct StatusMirrorApp: App {
     @Environment(\.scenePhase) private var phase
 

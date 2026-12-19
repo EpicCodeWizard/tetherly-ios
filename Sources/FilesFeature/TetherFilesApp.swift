@@ -2,7 +2,7 @@ import BackgroundTasks
 import SwiftUI
 import UIKit
 
-// No longer the entry point (the portal is); kept for reference.
+// not the entry point (the portal in Sources/Tetherly is); kept for reference
 struct TetherFilesApp: App {
     @State private var model: AppModel
     @Environment(\.scenePhase) private var phase

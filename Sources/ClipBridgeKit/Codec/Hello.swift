@@ -35,7 +35,7 @@ public struct Hello: Sendable, Equatable {
         }
     }
 
-    /// The token rarely changes; every transfer hashed it again.
+    /// The token rarely changes, so its hash is kept between transfers.
     private static let lastHash = HashMemo()
 
     private final class HashMemo: @unchecked Sendable {
