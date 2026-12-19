@@ -1,5 +1,6 @@
 import SwiftUI
 import TetherCore
+import L10n
 
 struct NavigationPane: View {
     @Environment(AppModel.self) private var model
@@ -10,21 +11,21 @@ struct NavigationPane: View {
         let tab = model.active
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                row("home", "Home", .home, address: .home, tab: tab)
-                row("gallery", "Gallery", .gallery, address: .gallery, tab: tab)
+                row("home", L("files.nav.home"), .home, address: .home, tab: tab)
+                row("gallery", L("files.nav.gallery"), .gallery, address: .gallery, tab: tab)
                 divider
-                header("quick", "Quick access", symbol: "star.fill")
+                header("quick", L("files.nav.quickAccess"), symbol: "star.fill")
                 if expanded.contains("quick") {
                     ForEach(Array(model.pins.items.enumerated()), id: \.offset) { _, a in
                         row("pin", model.book.title(a), addressIcon(a, model: model), address: a, tab: tab, indent: 1, pinned: true)
                             .contextMenu {
-                                Button("Open in new tab", systemImage: "plus.square.on.square") { model.newTab(a) }
-                                Button("Unpin from Quick access", systemImage: "pin.slash") { model.togglePin(a) }
+                                Button(L("files.actions.openInNewTab"), systemImage: "plus.square.on.square") { model.newTab(a) }
+                                Button(L("files.actions.unpinFromQuickAccess"), systemImage: "pin.slash") { model.togglePin(a) }
                             }
                     }
                 }
                 divider
-                expandableRow("device", "This iPhone", .device, address: .device, tab: tab)
+                expandableRow("device", L("files.nav.thisIPhone"), .device, address: .device, tab: tab)
                 if expanded.contains("device") {
                     ForEach(deviceChildren, id: \.0) { title, a in
                         row("d", title, iconFor(a), address: a, tab: tab, indent: 1)
@@ -46,9 +47,9 @@ struct NavigationPane: View {
     }
 
     private var deviceChildren: [(String, Address)] {
-        [("Tether-Libraries", .libraries), ("Tether-Locations", .locations), ("Tether Files", .app(.container, [])), ("Documents", .app(.container, ["Documents"])),
-         ("App bundle", .app(.bundle, [])), ("System", .path("/System")),
-         ("System Library", .path("/System/Library")), ("usr", .path("/usr")), ("Library", .path("/Library")),
+        [(L("files.nav.tetherLibraries"), .libraries), (L("files.nav.tetherLocations"), .locations), (L("files.nav.tetherFiles"), .app(.container, [])), (L("files.nav.documents"), .app(.container, ["Documents"])),
+         (L("files.nav.appBundle"), .app(.bundle, [])), (L("files.nav.system"), .path("/System")),
+         (L("files.nav.systemLibrary"), .path("/System/Library")), ("usr", .path("/usr")), (L("files.nav.library"), .path("/Library")),
          ("private/var", .path("/private/var"))]
     }
 

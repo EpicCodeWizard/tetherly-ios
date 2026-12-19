@@ -1,17 +1,18 @@
 import SwiftUI
 import AVFoundation
 import UIKit
+import TetherlyKit
+import L10n
 
 struct CameraGate: View {
     /// Called on the main thread with each scanned string. Return true to stop, false to keep scanning.
     let onCode: (String) -> Bool
     @State private var status = AVCaptureDevice.authorizationStatus(for: .video)
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Group {
             if AVCaptureDevice.default(for: .video) == nil {
-                message("No camera available", detail: "Enter the pairing link by hand instead.", settings: false)
+                message(L("clipboard.camera.none"), detail: L("clipboard.camera.noneDetail"), settings: false)
             } else {
                 switch status {
                 case .authorized:
@@ -21,8 +22,8 @@ struct CameraGate: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .task { await requestAccess() }
                 default:
-                    message("Camera access is off",
-                            detail: "Allow camera access in Settings to scan the code, or enter it by hand.",
+                    message(L("clipboard.camera.off"),
+                            detail: L("clipboard.camera.offDetail"),
                             settings: true)
                 }
             }
@@ -41,8 +42,8 @@ struct CameraGate: View {
             Image(systemName: "camera.fill").font(.largeTitle).foregroundStyle(.secondary)
             Text(title).font(.headline)
             Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            if settings, let url = URL(string: UIApplication.openSettingsURLString) {
-                Button("Open Settings") { openURL(url) }
+            if settings {
+                Button(L("common.openSettings")) { SystemSettings.open() }
                     .buttonStyle(.bordered)
             }
         }

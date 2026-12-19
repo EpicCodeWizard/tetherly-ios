@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct PairingView: View {
     enum Method: Hashable { case scan, enter }
@@ -19,9 +20,9 @@ struct PairingView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Method", selection: $method) {
-                    Text("Scan code").tag(Method.scan)
-                    Text("Enter by hand").tag(Method.enter)
+                Picker(L("clipboard.pairing.method"), selection: $method) {
+                    Text(L("clipboard.pairing.scanCode")).tag(Method.scan)
+                    Text(L("clipboard.pairing.enterByHand")).tag(Method.enter)
                 }
                 .pickerStyle(.segmented)
                 .padding()
@@ -31,11 +32,11 @@ struct PairingView: View {
                 case .enter: enterPane
                 }
             }
-            .navigationTitle("Pair with PC")
+            .navigationTitle(L("clipboard.pairing.navTitle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(L("common.cancel")) { dismiss() }
                 }
             }
         }
@@ -59,7 +60,7 @@ struct PairingView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
             .padding(.horizontal)
 
-            Text(scanError ?? "Point the camera at the code in ClipBridge for Windows.")
+            Text(scanError ?? L("clipboard.pairing.pointCamera"))
                 .font(.subheadline)
                 .foregroundStyle(scanError == nil ? Color.secondary : Color.red)
                 .multilineTextAlignment(.center)
@@ -79,30 +80,30 @@ struct PairingView: View {
                     Task { @MainActor in link = strings.first ?? "" }
                 }
                 .labelStyle(.titleAndIcon)
-                Button("Pair with link") { pairWithLink() }
+                Button(L("clipboard.pairing.pairWithLink")) { pairWithLink() }
                     .disabled(link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             } header: {
-                Text("Pairing link")
+                Text(L("clipboard.pairing.linkHeader"))
             } footer: {
-                Text("In ClipBridge for Windows, copy the pairing link and paste it here.")
+                Text(L("clipboard.pairing.linkFooter"))
             }
 
             Section {
-                TextField("PC name (optional)", text: $name)
-                TextField("Address, for example 192.168.1.20", text: $host)
+                TextField(L("clipboard.pairing.pcNamePlaceholder"), text: $name)
+                TextField(L("clipboard.pairing.addressPlaceholder"), text: $host)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                TextField("Port", text: $port)
+                TextField(L("clipboard.pairing.portPlaceholder"), text: $port)
                     .keyboardType(.numberPad)
-                TextField("Pairing code", text: $token)
+                TextField(L("clipboard.pairing.codePlaceholder"), text: $token)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.body.monospaced())
-                Button("Pair with details") { pairWithFields() }
+                Button(L("clipboard.pairing.pairWithDetails")) { pairWithFields() }
                     .disabled(host.isEmpty || token.isEmpty)
             } header: {
-                Text("Or enter the details")
+                Text(L("clipboard.pairing.detailsHeader"))
             }
 
             if let formError {
@@ -135,9 +136,9 @@ struct PairingView: View {
             dismiss()
             return nil
         } catch let error as LocalizedError {
-            return error.errorDescription ?? "Could not save the pairing. Try again."
+            return error.errorDescription ?? L("clipboard.pairing.saveFailed")
         } catch {
-            return "Could not save the pairing. Try again."
+            return L("clipboard.pairing.saveFailed")
         }
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import L10n
 
 // No longer the entry point (the portal is); kept for reference.
 struct StatusMirrorApp: App {
@@ -36,17 +37,17 @@ struct ContentView: View {
                     HStack {
                         Image(systemName: model.pcCount > 0 ? "checkmark.circle.fill" : "cable.connector")
                             .foregroundStyle(model.pcCount > 0 ? .green : .secondary)
-                        Text(model.pcCount > 0 ? "PC connected" : "Waiting for the PC")
+                        Text(model.pcCount > 0 ? L("status.pcConnected") : L("status.waitingForPC"))
                     }
                 } footer: {
-                    Text("Open Status Mirror on the PC with this iPhone plugged in. This app keeps running in the background.")
+                    Text(L("status.connectionFooter"))
                 }
                 Section {
-                    Toggle("Send debug rows every second", isOn: $debugEverySecond)
+                    Toggle(L("status.debugEverySecond"), isOn: $debugEverySecond)
                 } footer: {
-                    Text("Off: the PC gets them on every battery change and at least every 30 seconds.")
+                    Text(L("status.debugEverySecondFooter"))
                 }
-                Section("Battery debug: every source, unrounded") {
+                Section(L("status.batteryDebugSection")) {
                     ForEach(model.debugRows) { row in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(row.source + "  " + row.name).font(.caption).foregroundStyle(.secondary)
@@ -54,16 +55,16 @@ struct ContentView: View {
                         }
                     }
                 }
-                Section("Battery") {
-                    LabeledContent("Level", value: model.percent < 0 ? "Unknown" : "\(model.percent)%")
-                    LabeledContent("Source", value: model.exact ? "Exact" : "Rounded to 5%")
-                    LabeledContent("Power", value: model.full ? "Full" : model.charging ? "Charging"
-                                   : model.pluggedIn ? "Plugged in, not charging" : "On battery")
-                    LabeledContent("Low Power Mode", value: model.lowPower ? "On" : "Off")
-                    LabeledContent("Thermal state", value: model.thermal.capitalized)
+                Section(L("status.battery.section")) {
+                    LabeledContent(L("status.battery.level"), value: model.percent < 0 ? L("status.battery.levelUnknown") : L("status.battery.levelPercent", ["percent": String(model.percent)]))
+                    LabeledContent(L("status.battery.source"), value: model.exact ? L("status.battery.sourceExact") : L("status.battery.sourceRounded"))
+                    LabeledContent(L("status.battery.power"), value: model.full ? L("status.battery.powerFull") : model.charging ? L("status.battery.powerCharging")
+                                   : model.pluggedIn ? L("status.battery.powerPluggedNotCharging") : L("status.battery.powerOnBattery"))
+                    LabeledContent(L("status.battery.lowPowerMode"), value: model.lowPower ? L("common.on") : L("common.off"))
+                    LabeledContent(L("status.battery.thermalState"), value: model.thermal.capitalized)
                 }
             }
-            .navigationTitle("Status Mirror")
+            .navigationTitle(L("status.navTitle"))
             // debug rows are collected only while on screen
             .onAppear { model.screenVisible(true) }
             .onDisappear { model.screenVisible(false) }

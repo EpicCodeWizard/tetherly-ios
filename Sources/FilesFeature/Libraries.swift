@@ -6,11 +6,12 @@ import MediaPlayer
 import UIKit
 import UniformTypeIdentifiers
 import TetherCore
+import L10n
 
 
 final class MusicProvider: LibraryProvider {
     let id = "music"
-    let title = "Music"
+    var title: String { L("files.libraries.music.title") }
     let icon = IconKind.libraryMusic
 
     func requestAccess() async {
@@ -24,10 +25,10 @@ final class MusicProvider: LibraryProvider {
         switch MPMediaLibrary.authorizationStatus() {
         case .authorized: break
         case .notDetermined:
-            listing.banner = Banner(text: "Tether Files needs permission to show your music library.", action: .request(id))
+            listing.banner = Banner(text: L("files.libraries.music.needsPermission"), action: .request(id))
             return listing
         default:
-            listing.banner = Banner(text: "Access to Media and Apple Music is off for Tether Files.", action: .openSettings)
+            listing.banner = Banner(text: L("files.libraries.music.accessOff"), action: .openSettings)
             return listing
         }
         func folder(_ cid: String, _ name: String, _ count: Int) -> Entry {
@@ -36,16 +37,16 @@ final class MusicProvider: LibraryProvider {
         switch comps.first {
         case nil:
             listing.entries = [
-                folder("songs", "Songs", MPMediaQuery.songs().items?.count ?? 0),
-                folder("albums", "Albums", MPMediaQuery.albums().collections?.count ?? 0),
-                folder("artists", "Artists", MPMediaQuery.artists().collections?.count ?? 0),
-                folder("playlists", "Playlists", MPMediaQuery.playlists().collections?.count ?? 0),
-                folder("podcasts", "Podcasts", MPMediaQuery.podcasts().items?.count ?? 0),
-                folder("audiobooks", "Audiobooks", MPMediaQuery.audiobooks().items?.count ?? 0),
-                Entry(id: "csv", name: "Music library.csv", isFolder: false, target: .virtual("music|csv")),
+                folder("songs", L("files.libraries.music.songs"), MPMediaQuery.songs().items?.count ?? 0),
+                folder("albums", L("files.libraries.music.albums"), MPMediaQuery.albums().collections?.count ?? 0),
+                folder("artists", L("files.libraries.music.artists"), MPMediaQuery.artists().collections?.count ?? 0),
+                folder("playlists", L("files.libraries.music.playlists"), MPMediaQuery.playlists().collections?.count ?? 0),
+                folder("podcasts", L("files.libraries.music.podcasts"), MPMediaQuery.podcasts().items?.count ?? 0),
+                folder("audiobooks", L("files.libraries.music.audiobooks"), MPMediaQuery.audiobooks().items?.count ?? 0),
+                Entry(id: "csv", name: L("files.libraries.music.csvFileName"), isFolder: false, target: .virtual("music|csv")),
             ]
-            listing.titles = ["songs": "Songs", "albums": "Albums", "artists": "Artists", "playlists": "Playlists",
-                              "podcasts": "Podcasts", "audiobooks": "Audiobooks"]
+            listing.titles = ["songs": L("files.libraries.music.songs"), "albums": L("files.libraries.music.albums"), "artists": L("files.libraries.music.artists"), "playlists": L("files.libraries.music.playlists"),
+                              "podcasts": L("files.libraries.music.podcasts"), "audiobooks": L("files.libraries.music.audiobooks")]
         case "songs": listing.entries = (MPMediaQuery.songs().items ?? []).map(entry)
         case "podcasts": listing.entries = (MPMediaQuery.podcasts().items ?? []).map(entry)
         case "audiobooks": listing.entries = (MPMediaQuery.audiobooks().items ?? []).map(entry)
@@ -70,10 +71,10 @@ final class MusicProvider: LibraryProvider {
     }
 
     private func collectionName(_ c: MPMediaItemCollection, _ kind: String) -> String {
-        if kind == "playlists" { return (c as? MPMediaPlaylist)?.name ?? "Playlist" }
+        if kind == "playlists" { return (c as? MPMediaPlaylist)?.name ?? L("files.libraries.music.playlist") }
         let item = c.representativeItem
         let name = kind == "albums" ? item?.albumTitle : (item?.albumArtist ?? item?.artist)
-        return name?.ifEmpty("Unknown") ?? "Unknown"
+        return name?.ifEmpty(L("files.libraries.music.unknown")) ?? L("files.libraries.music.unknown")
     }
 
     private func exportable(_ i: MPMediaItem) -> Bool {
@@ -81,18 +82,18 @@ final class MusicProvider: LibraryProvider {
     }
 
     private func entry(_ i: MPMediaItem) -> Entry {
-        let base = [i.artist, i.title].compactMap { $0 }.joined(separator: " - ").ifEmpty("Untitled")
+        let base = [i.artist, i.title].compactMap { $0 }.joined(separator: " - ").ifEmpty(L("files.libraries.music.untitled"))
         let ok = exportable(i)
-        var d = [Detail("Title", i.title ?? ""), Detail("Artist", i.artist ?? ""), Detail("Album", i.albumTitle ?? ""),
-                 Detail("Genre", i.genre ?? ""), Detail("Duration", String(format: "%d:%02d", Int(i.playbackDuration) / 60, Int(i.playbackDuration) % 60)),
-                 Detail("Play count", "\(i.playCount)"), Detail("Persistent ID", "\(i.persistentID)"),
-                 Detail("Cloud item", i.isCloudItem ? "Yes" : "No"), Detail("Protected", i.hasProtectedAsset ? "Yes" : "No")]
-        if let y = i.releaseDate { d.append(Detail("Released", explorerDate(y))) }
+        var d = [Detail(L("files.details.title"), i.title ?? ""), Detail(L("files.details.artist"), i.artist ?? ""), Detail(L("files.details.album"), i.albumTitle ?? ""),
+                 Detail(L("files.details.genre"), i.genre ?? ""), Detail(L("files.details.duration"), String(format: "%d:%02d", Int(i.playbackDuration) / 60, Int(i.playbackDuration) % 60)),
+                 Detail(L("files.details.playCount"), "\(i.playCount)"), Detail(L("files.details.persistentID"), "\(i.persistentID)"),
+                 Detail(L("files.details.cloudItem"), i.isCloudItem ? L("common.yes") : L("common.no")), Detail(L("files.details.protected"), i.hasProtectedAsset ? L("common.yes") : L("common.no"))]
+        if let y = i.releaseDate { d.append(Detail(L("files.details.released"), explorerDate(y))) }
         return Entry(id: "\(i.persistentID)", name: ok ? base + ".m4a" : base, isFolder: false,
                      modified: i.lastPlayedDate, created: i.dateAdded,
-                     typeName: ok ? "M4A file" : "Music track", icon: .audio,
+                     typeName: ok ? L("files.libraries.music.typeM4A") : L("files.libraries.music.typeTrack"), icon: .audio,
                      target: .virtual("music|\(i.persistentID)"),
-                     note: ok ? nil : "Protected or not downloaded: metadata only",
+                     note: ok ? nil : L("files.libraries.music.metadataOnly"),
                      details: d)
     }
 
@@ -113,18 +114,18 @@ final class MusicProvider: LibraryProvider {
     }
 
     func materialize(_ key: String) async throws -> URL {
-        if key == "csv" { return try Exports.write(musicCSV(), name: "Music library.csv") }
-        guard let pid = UInt64(key) else { throw ProviderError(message: "Unknown track.") }
+        if key == "csv" { return try Exports.write(musicCSV(), name: L("files.libraries.music.csvFileName")) }
+        guard let pid = UInt64(key) else { throw ProviderError(message: L("files.libraries.music.unknownTrack")) }
         let q = MPMediaQuery()
         q.addFilterPredicate(MPMediaPropertyPredicate(value: NSNumber(value: pid), forProperty: MPMediaItemPropertyPersistentID))
-        guard let item = q.items?.first else { throw ProviderError(message: "This track is no longer in the library.") }
-        let base = [item.artist, item.title].compactMap { $0 }.joined(separator: " - ").ifEmpty("Untitled")
+        guard let item = q.items?.first else { throw ProviderError(message: L("files.libraries.music.trackGone")) }
+        let base = [item.artist, item.title].compactMap { $0 }.joined(separator: " - ").ifEmpty(L("files.libraries.music.untitled"))
         guard exportable(item), let assetURL = item.assetURL else {
             let text = entry(item).details.map { "\($0.label): \($0.value)" }.joined(separator: "\n")
-            return try Exports.write(text + "\n\niOS does not give apps the audio of protected or cloud-only tracks.\n", name: base + ".txt")
+            return try Exports.write(text + L("files.libraries.music.protectedNote"), name: base + ".txt")
         }
         guard let session = AVAssetExportSession(asset: AVURLAsset(url: assetURL), presetName: AVAssetExportPresetAppleM4A) else {
-            throw ProviderError(message: "This track can't be exported.")
+            throw ProviderError(message: L("files.libraries.music.cantExport"))
         }
         let out = Exports.folder().appendingPathComponent(Exports.safe(base + ".m4a"))
         try await session.export(to: out, as: .m4a)
@@ -135,7 +136,7 @@ final class MusicProvider: LibraryProvider {
 
 final class ContactsProvider: LibraryProvider {
     let id = "contacts"
-    let title = "Contacts"
+    var title: String { L("files.libraries.contacts.title") }
     let icon = IconKind.libraryContacts
     let store = CNContactStore()
 
@@ -154,12 +155,12 @@ final class ContactsProvider: LibraryProvider {
         var listing = Listing()
         switch CNContactStore.authorizationStatus(for: .contacts) {
         case .authorized: break
-        case .limited: listing.banner = Banner(text: "Limited access: only the contacts you shared are shown.", action: .openSettings)
+        case .limited: listing.banner = Banner(text: L("files.libraries.contacts.limited"), action: .openSettings)
         case .notDetermined:
-            listing.banner = Banner(text: "Tether Files needs permission to show your contacts.", action: .request(id))
+            listing.banner = Banner(text: L("files.libraries.contacts.needsPermission"), action: .request(id))
             return listing
         default:
-            listing.banner = Banner(text: "Access to Contacts is off for Tether Files.", action: .openSettings)
+            listing.banner = Banner(text: L("files.libraries.contacts.accessOff"), action: .openSettings)
             return listing
         }
         if comps.isEmpty {
@@ -169,12 +170,12 @@ final class ContactsProvider: LibraryProvider {
                 listing.titles[cid] = g.name
                 return Entry(id: cid, name: g.name, isFolder: true, target: .address(.library(id, [cid])))
             }
-            listing.entries.append(Entry(id: "all", name: "All contacts.vcf", isFolder: false, target: .virtual("contacts|all")))
+            listing.entries.append(Entry(id: "all", name: L("files.libraries.contacts.allFileName"), isFolder: false, target: .virtual("contacts|all")))
             listing.entries += contactEntries(predicate: nil)
         } else {
             let gid = Address.unescape(comps[0])
             listing.entries = contactEntries(predicate: CNContact.predicateForContactsInGroup(withIdentifier: gid))
-            listing.entries.append(Entry(id: "group", name: "All in this group.vcf", isFolder: false, target: .virtual("contacts|group|" + gid)))
+            listing.entries.append(Entry(id: "group", name: L("files.libraries.contacts.groupFileName"), isFolder: false, target: .virtual("contacts|group|" + gid)))
         }
         return listing
     }
@@ -191,17 +192,17 @@ final class ContactsProvider: LibraryProvider {
     private func contactEntries(predicate: NSPredicate?) -> [Entry] {
         let contacts = fetch(predicate)
         func base(_ c: CNContact) -> String {
-            Exports.safe(CNContactFormatter.string(from: c, style: .fullName)?.ifEmpty("No name") ?? "No name")
+            Exports.safe(CNContactFormatter.string(from: c, style: .fullName)?.ifEmpty(L("files.libraries.contacts.noName")) ?? L("files.libraries.contacts.noName"))
         }
         // stable, order-independent names: a READ by name resolves to the contact ENUMERATE sized
         let names = StableNames.assign(contacts.map { (id: $0.identifier, base: base($0)) }, ext: "vcf")
         return contacts.map { c in
             Entry(id: c.identifier, name: names[c.identifier] ?? (base(c) + ".vcf"), isFolder: false,
                   target: .virtual("contacts|one|" + c.identifier),
-                  details: [Detail("Identifier", c.identifier),
-                            Detail("Phone numbers", c.phoneNumbers.map { $0.value.stringValue }.joined(separator: ", ")),
-                            Detail("Email", c.emailAddresses.map { $0.value as String }.joined(separator: ", ")),
-                            Detail("Organization", c.organizationName)])
+                  details: [Detail(L("files.details.identifier"), c.identifier),
+                            Detail(L("files.details.phoneNumbers"), c.phoneNumbers.map { $0.value.stringValue }.joined(separator: ", ")),
+                            Detail(L("files.details.email"), c.emailAddresses.map { $0.value as String }.joined(separator: ", ")),
+                            Detail(L("files.details.organization"), c.organizationName)])
         }
     }
 
@@ -223,16 +224,16 @@ final class ContactsProvider: LibraryProvider {
         let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
         switch parts.first {
         case "all":
-            return try Exports.write(try CNContactVCardSerialization.data(with: fetch(nil)), name: "All contacts.vcf")
+            return try Exports.write(try CNContactVCardSerialization.data(with: fetch(nil)), name: L("files.libraries.contacts.allFileName"))
         case "group" where parts.count == 2:
             let p = CNContact.predicateForContactsInGroup(withIdentifier: parts[1])
-            return try Exports.write(try CNContactVCardSerialization.data(with: fetch(p)), name: "Group.vcf")
+            return try Exports.write(try CNContactVCardSerialization.data(with: fetch(p)), name: L("files.libraries.contacts.groupExportName"))
         case "one" where parts.count == 2:
             let c = try store.unifiedContact(withIdentifier: parts[1], keysToFetch: keys)
-            let name = CNContactFormatter.string(from: c, style: .fullName)?.ifEmpty("Contact") ?? "Contact"
+            let name = CNContactFormatter.string(from: c, style: .fullName)?.ifEmpty(L("files.libraries.contacts.contact")) ?? L("files.libraries.contacts.contact")
             return try Exports.write(try CNContactVCardSerialization.data(with: [c]), name: name + ".vcf")
         default:
-            throw ProviderError(message: "Unknown contact.")
+            throw ProviderError(message: L("files.libraries.contacts.unknownContact"))
         }
     }
 }
@@ -248,7 +249,7 @@ final class CalendarProvider: LibraryProvider {
     init(reminders: Bool) {
         entity = reminders ? .reminder : .event
         id = reminders ? "reminders" : "calendars"
-        title = reminders ? "Reminders" : "Calendars"
+        title = reminders ? L("files.libraries.calendars.remindersTitle") : L("files.libraries.calendars.calendarsTitle")
         icon = reminders ? .libraryReminders : .libraryCalendars
     }
 
@@ -268,13 +269,13 @@ final class CalendarProvider: LibraryProvider {
         switch EKEventStore.authorizationStatus(for: entity) {
         case .fullAccess: break
         case .notDetermined:
-            listing.banner = Banner(text: "Tether Files needs permission to show your \(title.lowercased()).", action: .request(id))
+            listing.banner = Banner(text: L("files.libraries.calendars.needsPermission", ["what": title.lowercased()]), action: .request(id))
             return listing
         case .writeOnly:
-            listing.banner = Banner(text: "Tether Files only has add-only access. Allow full access to see items.", action: .openSettings)
+            listing.banner = Banner(text: L("files.libraries.calendars.addOnly"), action: .openSettings)
             return listing
         default:
-            listing.banner = Banner(text: "Access to \(title) is off for Tether Files.", action: .openSettings)
+            listing.banner = Banner(text: L("files.libraries.calendars.accessOff", ["what": title]), action: .openSettings)
             return listing
         }
         let calendars = store.calendars(for: entity)
@@ -283,19 +284,19 @@ final class CalendarProvider: LibraryProvider {
                 let cid = Address.escape(c.calendarIdentifier)
                 listing.titles[cid] = c.title
                 return Entry(id: cid, name: c.title, isFolder: true, target: .address(.library(id, [cid])),
-                             note: c.source.title, details: [Detail("Account", c.source.title), Detail("Identifier", c.calendarIdentifier),
-                                                              Detail("Can add items", c.allowsContentModifications ? "Yes" : "No")])
+                             note: c.source.title, details: [Detail(L("files.details.account"), c.source.title), Detail(L("files.details.identifier"), c.calendarIdentifier),
+                                                              Detail(L("files.details.canAddItems"), c.allowsContentModifications ? L("common.yes") : L("common.no"))])
             }
-            let all = entity == .event ? "All calendars.ics" : "All reminders.ics"
+            let all = entity == .event ? L("files.libraries.calendars.allCalendarsFileName") : L("files.libraries.calendars.allRemindersFileName")
             listing.entries.append(Entry(id: "all", name: all, isFolder: false, target: .virtual("\(id)|all")))
             if entity == .event {
-                listing.banner = Banner(text: "Events from one year ago to one year ahead are shown.")
+                listing.banner = Banner(text: L("files.libraries.calendars.eventRange"))
             }
             return listing
         }
         let cid = Address.unescape(comps[0])
         guard let cal = store.calendar(withIdentifier: cid) else {
-            listing.banner = Banner(text: "This list no longer exists.")
+            listing.banner = Banner(text: L("files.libraries.calendars.listGone"))
             return listing
         }
         listing.titles[comps[0]] = cal.title
@@ -306,22 +307,22 @@ final class CalendarProvider: LibraryProvider {
         day.dateFormat = "yyyy-MM-dd"
         if entity == .event {
             for e in events([cal]) {
-                let file = UniqueName.make(Exports.safe("\(day.string(from: e.startDate)) \(e.title ?? "Event")"), ext: "ics", existing: used)
+                let file = UniqueName.make(Exports.safe("\(day.string(from: e.startDate)) \(e.title ?? L("files.libraries.calendars.event"))"), ext: "ics", existing: used)
                 used.insert(file)
                 listing.entries.append(Entry(id: e.eventIdentifier ?? UUID().uuidString, name: file, isFolder: false,
                                              modified: e.lastModifiedDate, created: e.creationDate,
                                              target: .virtual("\(id)|event|\(e.eventIdentifier ?? "")"),
-                                             details: [Detail("Starts", explorerDate(e.startDate)), Detail("Ends", explorerDate(e.endDate)),
-                                                       Detail("Location", e.location ?? "")]))
+                                             details: [Detail(L("files.details.starts"), explorerDate(e.startDate)), Detail(L("files.details.ends"), explorerDate(e.endDate)),
+                                                       Detail(L("files.details.location"), e.location ?? "")]))
             }
         } else {
             for r in await reminders([cal]) {
-                let file = UniqueName.make(Exports.safe(r.title ?? "Reminder"), ext: "ics", existing: used)
+                let file = UniqueName.make(Exports.safe(r.title ?? L("files.libraries.calendars.reminder")), ext: "ics", existing: used)
                 used.insert(file)
                 listing.entries.append(Entry(id: r.calendarItemIdentifier, name: file, isFolder: false,
                                              modified: r.lastModifiedDate, created: r.creationDate,
                                              target: .virtual("\(id)|item|\(r.calendarItemIdentifier)"),
-                                             note: r.isCompleted ? "Completed" : nil))
+                                             note: r.isCompleted ? L("files.libraries.calendars.completed") : nil))
             }
         }
         return listing
@@ -383,16 +384,16 @@ final class CalendarProvider: LibraryProvider {
         switch parts.first {
         case "all": break
         case "cal" where parts.count == 2:
-            guard let c = store.calendar(withIdentifier: parts[1]) else { throw ProviderError(message: "This list no longer exists.") }
+            guard let c = store.calendar(withIdentifier: parts[1]) else { throw ProviderError(message: L("files.libraries.calendars.listGone")) }
             calendars = [c]
             name = c.title
         case "event" where parts.count == 2:
-            guard let e = store.event(withIdentifier: parts[1]) else { throw ProviderError(message: "This event no longer exists.") }
-            return try Exports.write(ICS.calendar(name: nil, events: [ics(e)]), name: (e.title ?? "Event") + ".ics")
+            guard let e = store.event(withIdentifier: parts[1]) else { throw ProviderError(message: L("files.libraries.calendars.eventGone")) }
+            return try Exports.write(ICS.calendar(name: nil, events: [ics(e)]), name: (e.title ?? L("files.libraries.calendars.event")) + ".ics")
         case "item" where parts.count == 2:
-            guard let r = store.calendarItem(withIdentifier: parts[1]) as? EKReminder else { throw ProviderError(message: "This reminder no longer exists.") }
-            return try Exports.write(ICS.calendar(name: nil, events: [], todos: [ics(r)]), name: (r.title ?? "Reminder") + ".ics")
-        default: throw ProviderError(message: "Unknown item.")
+            guard let r = store.calendarItem(withIdentifier: parts[1]) as? EKReminder else { throw ProviderError(message: L("files.libraries.calendars.reminderGone")) }
+            return try Exports.write(ICS.calendar(name: nil, events: [], todos: [ics(r)]), name: (r.title ?? L("files.libraries.calendars.reminder")) + ".ics")
+        default: throw ProviderError(message: L("files.libraries.unknownItem"))
         }
         let text: String
         if entity == .event {
@@ -407,7 +408,7 @@ final class CalendarProvider: LibraryProvider {
 
 final class ClipboardProvider: LibraryProvider {
     let id = "clipboard"
-    let title = "Clipboard"
+    var title: String { L("files.libraries.clipboard.title") }
     let icon = IconKind.libraryClipboard
 
     func requestAccess() async {}
@@ -418,17 +419,17 @@ final class ClipboardProvider: LibraryProvider {
         let pb = UIPasteboard.general
         let types = pb.types(forItemSet: nil) ?? []
         if types.isEmpty {
-            listing.banner = Banner(text: "The clipboard is empty.")
+            listing.banner = Banner(text: L("files.libraries.clipboard.empty"))
             return listing
         }
-        listing.banner = Banner(text: "Opening an item asks iOS for permission to paste. Change count \(pb.changeCount).")
+        listing.banner = Banner(text: L("files.libraries.clipboard.pasteHint", ["count": String(pb.changeCount)]))
         for (i, itemTypes) in types.enumerated() {
             for t in itemTypes {
                 let ut = UTType(t)
                 let ext = ut?.preferredFilenameExtension ?? "data"
-                listing.entries.append(Entry(id: "\(i)|\(t)", name: "Item \(i + 1) (\(ut?.localizedDescription ?? t)).\(ext)",
+                listing.entries.append(Entry(id: "\(i)|\(t)", name: L("files.libraries.clipboard.itemFileName", ["n": String(i + 1), "type": ut?.localizedDescription ?? t, "ext": ext]),
                                              isFolder: false, target: .virtual("clipboard|\(i)|\(t)"),
-                                             details: [Detail("Uniform type", t), Detail("Item", "\(i + 1)")]))
+                                             details: [Detail(L("files.details.uniformType"), t), Detail(L("files.details.item"), "\(i + 1)")]))
             }
         }
         return listing
@@ -442,12 +443,12 @@ final class ClipboardProvider: LibraryProvider {
 
     func materialize(_ key: String) async throws -> URL {
         let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
-        guard parts.count == 2, let i = Int(parts[0]) else { throw ProviderError(message: "Unknown item.") }
+        guard parts.count == 2, let i = Int(parts[0]) else { throw ProviderError(message: L("files.libraries.unknownItem")) }
         let pb = UIPasteboard.general
         guard let data = pb.data(forPasteboardType: parts[1], inItemSet: IndexSet(integer: i))?.first else {
-            throw ProviderError(message: "This clipboard item is no longer available, or paste was not allowed.")
+            throw ProviderError(message: L("files.libraries.clipboard.itemGone"))
         }
         let ext = UTType(parts[1])?.preferredFilenameExtension ?? "data"
-        return try Exports.write(data, name: "Clipboard item \(i + 1).\(ext)")
+        return try Exports.write(data, name: L("files.libraries.clipboard.exportFileName", ["n": String(i + 1), "ext": ext]))
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import TetherlyKit
+import L10n
 
 /// Status Mirror as a portal feature: battery, charging, low power and time as JSON lines on the
 /// data link's "status" service.
@@ -8,7 +9,7 @@ public final class StatusModule: FeatureModule {
     public static let shared = StatusModule()
 
     public let id = "status"
-    public let title = "Status"
+    public var title: String { L("status.title") }
     public let systemImage = "battery.75percent"
     public let portraitOnly = true
     public let feed = StatusFeed()
@@ -36,7 +37,7 @@ public final class StatusModule: FeatureModule {
     }
 
     public func currentStatus() -> FeatureStatus {
-        StatusModel.shared.pcCount > 0 ? .connected("PC connected") : .running("Waiting for the PC")
+        StatusModel.shared.pcCount > 0 ? .connected(L("status.pcConnected")) : .running(L("status.waitingForPC"))
     }
 
     public func scenePhaseChanged(_ phase: ScenePhase) {

@@ -32,8 +32,10 @@ let linkedOnSDK18: [LinkerSetting] = [
 
 // cores that build and test on Linux
 let cores: [Target] = [
+    // every user-facing string (en.json, grouped by screen) and the L("group.key") lookup
+    .target(name: "L10n", resources: [.copy("en.json")], swiftSettings: swift5),
     .target(name: "TetherCore"),
-    .target(name: "ClipBridgeKit", swiftSettings: [.swiftLanguageMode(.v6)]),
+    .target(name: "ClipBridgeKit", dependencies: ["L10n"], swiftSettings: [.swiftLanguageMode(.v6)]),
     .target(name: "CamerafyWire"),
     .target(name: "CamerafySettings"),
     // libopus 1.6.1 (BSD, COPYING), float build, no SIMD paths; the PC's microphone-ios crate
@@ -68,8 +70,9 @@ let cores: [Target] = [
 ]
 
 let hostTestTargets: [Target] = [
+    .testTarget(name: "L10nTests", dependencies: ["L10n"], swiftSettings: swift5),
     .testTarget(name: "TetherCoreTests", dependencies: ["TetherCore"]),
-    .testTarget(name: "ClipBridgeKitTests", dependencies: ["ClipBridgeKit"]),
+    .testTarget(name: "ClipBridgeKitTests", dependencies: ["ClipBridgeKit", "L10n"]),
     .testTarget(name: "CamerafyWireTests", dependencies: ["CamerafyWire"]),
     .testTarget(name: "CamerafySettingsTests", dependencies: ["CamerafySettings"]),
     .testTarget(name: "CMicWireTests", dependencies: ["CMicWire"]),
@@ -84,25 +87,25 @@ let hostTestTargets: [Target] = [
 
 let appTargets: [Target] = [
     // Portal contract, shared keep-alive and audio session policy.
-    .target(name: "TetherlyKit", swiftSettings: swift5),
+    .target(name: "TetherlyKit", dependencies: ["L10n"], swiftSettings: swift5),
 
     // Tether Files
-    .target(name: "FilesFeature", dependencies: ["TetherCore", "TetherlyKit", "DataLink"], swiftSettings: swift5),
+    .target(name: "FilesFeature", dependencies: ["L10n", "TetherCore", "TetherlyKit", "DataLink"], swiftSettings: swift5),
 
     // Photos: the library for the PC (PhotoKit)
-    .target(name: "PhotosFeature", dependencies: ["PhotosWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
-            linkerSettings: [.linkedFramework("Photos"), .linkedFramework("ImageIO")]),
+    .target(name: "PhotosFeature", dependencies: ["L10n", "PhotosWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
+            linkerSettings: [.linkedFramework("Photos"), .linkedFramework("ImageIO"), .linkedFramework("CoreLocation")]),
 
     // Contacts: a read-only copy for the PC (Contacts framework)
-    .target(name: "ContactsFeature", dependencies: ["ContactsWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
+    .target(name: "ContactsFeature", dependencies: ["L10n", "ContactsWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
             linkerSettings: [.linkedFramework("Contacts")]),
 
     // Status Mirror
-    .target(name: "StatusFeature", dependencies: ["TetherlyKit", "DataLink"], swiftSettings: swift5),
+    .target(name: "StatusFeature", dependencies: ["L10n", "TetherlyKit", "DataLink"], swiftSettings: swift5),
 
     // ClipBridge and its share extension
-    .target(name: "ClipboardFeature", dependencies: ["ClipBridgeKit", "TetherlyKit", "DataLink"], swiftSettings: swift5),
-    .target(name: "ClipBridgeShare", swiftSettings: swift5, linkerSettings: linkedOnSDK18),
+    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipBridgeKit", "TetherlyKit", "DataLink"], swiftSettings: swift5),
+    .target(name: "ClipBridgeShare", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
 
     // Camerafy
     .target(
@@ -117,8 +120,8 @@ let appTargets: [Target] = [
     ),
     .target(
         name: "CameraFeature",
-        dependencies: ["CamerafyRT", "CamerafySettings", "TetherlyKit", "DataLink"],
-        resources: [.copy("Settings/PrivateCatalogue.json"), .copy("UI/Modals.json")],
+        dependencies: ["CamerafyRT", "CamerafySettings", "TetherlyKit", "DataLink", "L10n"],
+        resources: [.copy("Settings/PrivateCatalogue.json")],
         swiftSettings: fastPath
     ),
 
@@ -134,8 +137,7 @@ let appTargets: [Target] = [
     ),
     .target(
         name: "MicrophoneFeature",
-        dependencies: ["CMicRT", "CMicSettings", "TetherlyKit", "DataLink"],
-        resources: [.copy("UI/Modals.json")],
+        dependencies: ["CMicRT", "CMicSettings", "TetherlyKit", "DataLink", "L10n"],
         swiftSettings: fastPath
     ),
 
@@ -156,13 +158,13 @@ let appTargets: [Target] = [
     ),
 
     // Every permission in one place: Permissions.inventory, status, request, requestAll (the onboarding calls it)
-    .target(name: "Permissions", dependencies: ["PermissionsCore"], swiftSettings: swift5),
+    .target(name: "Permissions", dependencies: ["PermissionsCore", "L10n"], swiftSettings: swift5),
 
-    // the app (the portal)
+    // the app: connect screen and connected screen; the features run without UI
     .target(
         name: "Tetherly",
         dependencies: ["TetherlyKit", "FilesFeature", "StatusFeature", "ClipboardFeature",
-                       "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "LinkXfer", "DataLink"],
+                       "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
         swiftSettings: swift5,
         linkerSettings: linkedOnSDK18
     ),

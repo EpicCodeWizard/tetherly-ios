@@ -1,4 +1,5 @@
 import ClipBridgeKit
+import L10n
 import Observation
 import SwiftUI
 import TetherlyKit
@@ -9,7 +10,7 @@ public final class ClipboardModule: FeatureModule {
     public static let shared = ClipboardModule()
 
     public let id = "clipboard"
-    public let title = "Clipboard"
+    public var title: String { L("clipboard.title") }
     public let systemImage = "doc.on.clipboard"
     public let portraitOnly = false
     public let feed = StatusFeed()
@@ -42,9 +43,9 @@ public final class ClipboardModule: FeatureModule {
 
     public func currentStatus() -> FeatureStatus {
         let runtime = AppRuntime.shared
-        guard runtime.serverRunning else { return .starting("Starting the shortcut server") }
-        if !runtime.keepAliveRunning { return .attention("Ready, background audio is off") }
-        return .running("Ready for shortcuts")
+        guard runtime.serverRunning else { return .starting(L("clipboard.status.starting")) }
+        if !runtime.keepAliveRunning { return .attention(L("clipboard.status.readyKeepAliveOff")) }
+        return .running(L("clipboard.status.ready"))
     }
 
     public func scenePhaseChanged(_ phase: ScenePhase) {
@@ -54,6 +55,9 @@ public final class ClipboardModule: FeatureModule {
         default: break
         }
     }
+
+    /// Re-pair to Windows: the clipboard's own saved pairing with the PC goes too.
+    public func forgetPC() { AppRuntime.shared.forgetPairing() }
 
     public func accepts(_ url: URL) -> Bool { url.scheme?.lowercased() == PairingURL.scheme }
 

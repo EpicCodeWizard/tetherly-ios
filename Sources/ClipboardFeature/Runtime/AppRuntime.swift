@@ -2,6 +2,7 @@ import Foundation
 import Combine
 import UIKit
 import ClipBridgeKit
+import L10n
 
 /// Main-actor isolated: every @Published change and every result is delivered on the main thread.
 @MainActor
@@ -275,7 +276,7 @@ final class AppRuntime: ObservableObject {
         TraceStore.shared.writeItems(items, title: "pasteboard read for full fidelity send")
         let utis = Self.utis(items)
         guard !items.isEmpty else {
-            await runLog.record(kind: .send, status: "error", ms: Self.ms(since: started), message: "Clipboard is empty")
+            await runLog.record(kind: .send, status: "error", ms: Self.ms(since: started), message: L("clipboard.runtime.clipboardEmpty"))
             return
         }
         do {
@@ -294,7 +295,7 @@ final class AppRuntime: ObservableObject {
     private func foregroundApply(_ id: String) async {
         let started = Date()
         guard let pending = await api.takePendingApply(id) else {
-            await runLog.record(kind: .receive, status: "error", message: "Receive expired. Run it again")
+            await runLog.record(kind: .receive, status: "error", message: L("clipboard.runtime.receiveExpired"))
             return
         }
         PasteboardBridge.write(pending.items)
@@ -357,7 +358,7 @@ enum RuntimeError: LocalizedError {
     case keychain
     var errorDescription: String? {
         switch self {
-        case .keychain: return "Could not save the pairing"
+        case .keychain: return L("clipboard.runtime.saveFailed")
         }
     }
 }

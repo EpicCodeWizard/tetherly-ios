@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct DebugLogView: View {
     @EnvironmentObject private var runtime: AppRuntime
@@ -9,18 +10,18 @@ struct DebugLogView: View {
         List {
             if !runtime.debugEnabled {
                 Section {
-                    Toggle("Debug log", isOn: $runtime.debugEnabled)
+                    Toggle(L("clipboard.debugLog.toggle"), isOn: $runtime.debugEnabled)
                 } footer: {
-                    Text("Turn it on, then run a shortcut. Entries appear here as they happen.")
+                    Text(L("clipboard.debugLog.offFooter"))
                 }
             } else {
                 Section {
-                    Button("Open trace files in Files") { openTraceFolder() }
+                    Button(L("clipboard.debugLog.openTraceFiles")) { openTraceFolder() }
                 } footer: {
-                    Text("One file per request with the exact bytes received and sent. Files app: On My iPhone > ClipBridge > Request logs.")
+                    Text(L("clipboard.debugLog.traceFooter"))
                 }
                 if runtime.debugEntries.isEmpty {
-                    Text("Nothing logged yet. Run a shortcut.")
+                    Text(L("clipboard.debugLog.empty"))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -43,21 +44,22 @@ struct DebugLogView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.title).font(.body)
-                            Text("\(entry.source), \(entry.fields.count) fields, \(entry.at.formatted(date: .omitted, time: .standard))")
+                            Text(L("clipboard.debugLog.entrySummary", ["source": entry.source, "count": "\(entry.fields.count)",
+                                                        "time": entry.at.formatted(date: .omitted, time: .standard)]))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
             }
         }
-        .navigationTitle("Debug log")
+        .navigationTitle(L("clipboard.debugLog.navTitle"))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !runtime.debugEntries.isEmpty {
                     ShareLink(item: DebugLog.export(runtime.debugEntries)) {
                         Image(systemName: "square.and.arrow.up")
                     }
-                    Button("Clear", role: .destructive) { runtime.clearDebugLog() }
+                    Button(L("clipboard.debugLog.clear"), role: .destructive) { runtime.clearDebugLog() }
                 }
             }
         }

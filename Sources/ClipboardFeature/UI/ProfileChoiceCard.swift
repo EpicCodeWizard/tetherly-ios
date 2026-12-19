@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 /// Brief prompt shown when more than one saved network reaches the PC. The current pick is already in use,
 /// so ignoring it is fine: it hides itself after a few seconds in the foreground.
@@ -11,9 +12,9 @@ struct ProfileChoiceCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("More than one network works")
+            Text(L("clipboard.profileChoice.title"))
                 .font(.headline)
-            Text("Pick the one to use. Keeping the checked one in \(secondsLeft) s.")
+            Text(L("clipboard.profileChoice.countdown", ["seconds": "\(secondsLeft)"]))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             ForEach(options) { profile in

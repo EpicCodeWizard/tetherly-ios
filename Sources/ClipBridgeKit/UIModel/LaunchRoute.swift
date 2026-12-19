@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 
 public enum LaunchRoute: Sendable, Equatable {
     case start, send, receive, pair, other
@@ -19,13 +20,13 @@ public enum LaunchRoute: Sendable, Equatable {
 
     public var headline: String {
         switch self {
-        case .start: return "Ready"
-        case .send: return "Sending"
-        case .receive: return "Receiving"
-        case .pair: return "Pairing"
+        case .start: return L("clipboard.launch.route.start")
+        case .send: return L("clipboard.launch.route.send")
+        case .receive: return L("clipboard.launch.route.receive")
+        case .pair: return L("clipboard.launch.route.pair")
         case .other: return ""
         }
     }
 
-    public static let swipeBack = "ClipBridge is running. Swipe back to your shortcut."
+    public static var swipeBack: String { L("clipboard.launch.swipeBack") }
 }

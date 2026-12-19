@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct DiagnosticsView: View {
     @EnvironmentObject private var runtime: AppRuntime
@@ -18,19 +19,19 @@ struct DiagnosticsView: View {
                         }
                     }
                 } header: {
-                    Text("Recent runs")
+                    Text(L("clipboard.diagnostics.recentRuns"))
                 } footer: {
-                    Text("Only counts, sizes, types and timings are kept. Clipboard content is never stored.")
+                    Text(L("clipboard.diagnostics.recentRunsFooter"))
                 }
 
-                Section("App") {
-                    LabeledContent("Protocol", value: "\(ClipBridgeProtocol.version)")
-                    LabeledContent("Shortcut port", value: "\(ClipBridgeProtocol.localControlPort)")
-                    LabeledContent("PC link", value: "data link, service \"\(ClipboardChannel.service)\"")
-                    LabeledContent("Mode", value: StatusText.mode(runtime.cachedMode))
+                Section(L("clipboard.diagnostics.appSection")) {
+                    LabeledContent(L("clipboard.diagnostics.protocol"), value: "\(ClipBridgeProtocol.version)")
+                    LabeledContent(L("clipboard.diagnostics.shortcutPort"), value: "\(ClipBridgeProtocol.localControlPort)")
+                    LabeledContent(L("clipboard.diagnostics.pcLink"), value: L("clipboard.diagnostics.pcLinkValue", ["service": ClipboardChannel.service]))
+                    LabeledContent(L("clipboard.diagnostics.mode"), value: StatusText.mode(runtime.cachedMode))
                 }
             }
-            .navigationTitle("Diagnostics")
+            .navigationTitle(L("clipboard.diagnostics.navTitle"))
         }
     }
 }

@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import UniformTypeIdentifiers
+import L10n
 
 /// Share sheet entry "Copy to PC": posts what was shared to the app's POST /send, as the shortcuts do.
 @objc(ShareViewController)
@@ -66,7 +67,7 @@ final class ShareModel: ObservableObject {
         let began = ContinuousClock.now
         do {
             let content = try await SharedContent.load(providers)
-            guard !content.isEmpty else { state = .failed("Nothing to send"); return }
+            guard !content.isEmpty else { state = .failed(L("share.nothingToSend")); return }
             state = .sending
             let request = LoopbackSend.build(content)
             // a slow load (large file) asks again so the answer is current when the upload starts
@@ -79,13 +80,13 @@ final class ShareModel: ObservableObject {
             // not running (or suspended by iOS): put the items on the clipboard and open the app's
             // full-fidelity send, which starts it, reads the clipboard, sends and shows the result
             guard Handoff.copy(content), let open = openApp, open(Handoff.url) else {
-                throw ShareError(message: "ClipBridge is not running. Open it, then share again.")
+                throw ShareError(message: L("share.notRunning"))
             }
             handedOff = true
         } catch let e as ShareError {
             state = .failed(e.message)
         } catch {
-            state = .failed("Could not read what was shared")
+            state = .failed(L("share.readFailed"))
         }
     }
 }
@@ -131,8 +132,8 @@ struct SharedContent {
         try await withCheckedThrowingContinuation { c in
             p.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in
                 if let data, data.count <= maxFileBytes { c.resume(returning: data) }
-                else if data != nil { c.resume(throwing: ShareError(message: "Too large to send")) }
-                else { c.resume(throwing: ShareError(message: "Could not read what was shared")) }
+                else if data != nil { c.resume(throwing: ShareError(message: L("share.tooLarge"))) }
+                else { c.resume(throwing: ShareError(message: L("share.readFailed"))) }
             }
         }
     }
@@ -144,7 +145,7 @@ struct SharedContent {
         return try await withCheckedThrowingContinuation { c in
             // the URL is only valid inside this callback, so read it here
             p.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in
-                guard let url else { c.resume(throwing: ShareError(message: "Could not read what was shared")); return }
+                guard let url else { c.resume(throwing: ShareError(message: L("share.readFailed"))); return }
                 do { c.resume(returning: try readFile(url, suggested: p.suggestedName)) } catch { c.resume(throwing: error) }
             }
         }
@@ -154,8 +155,8 @@ struct SharedContent {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size <= maxFileBytes else { throw ShareError(message: "Too large to send") }
-        guard let data = try? Data(contentsOf: url) else { throw ShareError(message: "Could not read what was shared") }
+        guard size <= maxFileBytes else { throw ShareError(message: L("share.tooLarge")) }
+        guard let data = try? Data(contentsOf: url) else { throw ShareError(message: L("share.readFailed")) }
         let type = UTType(filenameExtension: url.pathExtension)
         var name = url.lastPathComponent
         if let s = suggested, !s.isEmpty {
@@ -227,20 +228,20 @@ enum LoopbackSend {
         do {
             (data, _) = try await URLSession.shared.upload(for: req, from: request.body)
         } catch let e as URLError where [.cannotConnectToHost, .cannotFindHost, .networkConnectionLost].contains(e.code) {
-            throw ShareError(message: "ClipBridge stopped. Share again.")
+            throw ShareError(message: L("share.stopped"))
         } catch let e as URLError where e.code == .timedOut {
-            throw ShareError(message: "ClipBridge did not answer")
+            throw ShareError(message: L("share.noAnswer"))
         }
         guard let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let status = reply["status"] as? String else { throw ShareError(message: "ClipBridge gave an unexpected reply") }
+              let status = reply["status"] as? String else { throw ShareError(message: L("share.unexpectedReply")) }
         switch status {
         case "sent":
             let n = (reply["items"] as? Int) ?? 1
-            return n == 1 ? "Copied to PC" : "Copied \(n) items to PC"
+            return n == 1 ? L("share.copiedOne") : L("share.copiedMany", ["n": "\(n)"])
         case "needs_foreground":
-            throw ShareError(message: "Full fidelity is set to always. Set it to auto in ClipBridge to share from here.")
+            throw ShareError(message: L("share.fullFidelityAlways"))
         default:
-            throw ShareError(message: (reply["message"] as? String) ?? "Could not send")
+            throw ShareError(message: (reply["message"] as? String) ?? L("share.sendFailed"))
         }
     }
 }
@@ -256,7 +257,7 @@ struct ShareCard: View {
                 icon
                 Text(title).font(.headline).multilineTextAlignment(.center)
                 if case .failed = model.state {
-                    Button("Close", action: close).buttonStyle(.borderedProminent)
+                    Button(L("common.close"), action: close).buttonStyle(.borderedProminent)
                 }
             }
             .padding(24)
@@ -270,8 +271,8 @@ struct ShareCard: View {
 
     private var title: String {
         switch model.state {
-        case .reading: return "Reading"
-        case .sending: return "Sending to PC"
+        case .reading: return L("share.reading")
+        case .sending: return L("share.sending")
         case .sent(let s): return s
         case .failed(let m): return m
         }

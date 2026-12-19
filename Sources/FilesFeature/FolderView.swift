@@ -2,6 +2,7 @@ import Photos
 import QuickLookThumbnailing
 import SwiftUI
 import TetherCore
+import L10n
 
 struct FolderView: View {
     @Environment(AppModel.self) private var model
@@ -29,7 +30,7 @@ struct FolderView: View {
             if let b = tab.listing.banner { BannerView(banner: b, tab: tab) }
             if tab.searchResults != nil {
                 HStack {
-                    Text("Search results in \(model.book.title(tab.address))").font(Theme.small).foregroundStyle(Theme.secondary)
+                    Text(L("files.folder.searchResultsIn", ["place": model.book.title(tab.address)])).font(Theme.small).foregroundStyle(Theme.secondary)
                     Spacer()
                 }
                 .padding(.horizontal, 12).padding(.vertical, 4)
@@ -93,7 +94,7 @@ struct EntriesView: View {
                         DrivesView(drives: tab.listing.drives)
                     }
                     if tab.visible.isEmpty && !tab.loading {
-                        Text(tab.filter.isEmpty ? "This folder is empty." : "No items match your search.")
+                        Text(tab.filter.isEmpty ? L("files.folder.empty") : L("files.folder.noMatches"))
                             .font(Theme.small).foregroundStyle(Theme.secondary)
                             .padding(.top, 40)
                     }
@@ -149,7 +150,7 @@ struct GroupHeader: View {
     let count: Int
     var body: some View {
         HStack(spacing: 8) {
-            Text("\(title) (\(count))").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
+            Text(L("files.folder.groupHeader", ["title": title, "count": String(count)])).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.accent)
             Rectangle().fill(Theme.divider).frame(height: 1)
         }
         .padding(.horizontal, 12)
@@ -162,7 +163,7 @@ struct DrivesView: View {
     let drives: [DriveInfo]
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            GroupHeader(title: "Devices and drives", count: drives.count)
+            GroupHeader(title: L("files.folder.devicesAndDrives"), count: drives.count)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(drives, id: \.name) { d in
                     HStack(spacing: 10) {
@@ -177,7 +178,7 @@ struct DrivesView: View {
                                 }
                             }
                             .frame(height: 12)
-                            Text("\(ByteFormat.short(d.free)) free of \(ByteFormat.short(d.total))")
+                            Text(L("files.folder.driveFree", ["free": ByteFormat.short(d.free), "total": ByteFormat.short(d.total)]))
                                 .font(Theme.caption).foregroundStyle(Theme.secondary)
                         }
                     }
@@ -217,7 +218,7 @@ struct DetailsHeader: View {
             if columns.showDate { column(.modified).frame(width: columns.date, alignment: .leading) }
             if columns.showType { column(.type).frame(width: columns.type, alignment: .leading) }
             if columns.showItems {
-                Text("Items").font(Theme.header).foregroundStyle(Theme.secondary)
+                Text(L("files.props.items")).font(Theme.header).foregroundStyle(Theme.secondary)
                     .frame(width: columns.items, alignment: .trailing).padding(.trailing, 6)
                     .overlay(alignment: .leading) { Rectangle().fill(Theme.divider).frame(width: 1, height: 16) }
             }
@@ -296,7 +297,7 @@ struct CheckBox: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(on ? "Deselect \(entry.name)" : "Select \(entry.name)")
+        .accessibilityLabel(on ? L("files.folder.deselectItem", ["name": entry.name]) : L("files.folder.selectItem", ["name": entry.name]))
     }
 }
 
@@ -525,19 +526,19 @@ struct ItemMenu: View {
 
     @ViewBuilder
     private func locationMenu(_ loc: SavedLocation) -> some View {
-        Button("Open", systemImage: "arrow.up.forward.square") { model.open(entry, in: tab) }
+        Button(L("files.actions.open"), systemImage: "arrow.up.forward.square") { model.open(entry, in: tab) }
         if case .address(let a) = entry.target {
-            Button("Open in new tab", systemImage: "plus.square.on.square") { model.newTab(a) }
-            Button(model.pins.contains(a) ? "Unpin from Quick access" : "Pin to Quick access", systemImage: "pin") { model.togglePin(a) }
+            Button(L("files.actions.openInNewTab"), systemImage: "plus.square.on.square") { model.newTab(a) }
+            Button(model.pins.contains(a) ? L("files.actions.unpinFromQuickAccess") : L("files.actions.pinToQuickAccess"), systemImage: "pin") { model.togglePin(a) }
         }
         Divider()
-        Button("Rename", systemImage: "character.cursor.ibeam") {
+        Button(L("files.actions.rename"), systemImage: "character.cursor.ibeam") {
             model.rename = RenameRequest(entry: Entry(id: loc.id, name: loc.name, isFolder: true,
                                                       target: .address(.bookmark(loc.id, []))), text: loc.name)
         }
-        Button("Remove location", systemImage: "eject", role: .destructive) { model.removeLocation(loc.id) }
+        Button(L("files.actions.removeLocation"), systemImage: "eject", role: .destructive) { model.removeLocation(loc.id) }
         Divider()
-        Button("Properties", systemImage: "info.circle") { model.properties = PropertiesTarget(entries: [entry], folder: nil) }
+        Button(L("files.actions.properties"), systemImage: "info.circle") { model.properties = PropertiesTarget(entries: [entry], folder: nil) }
     }
 
     @ViewBuilder
@@ -546,31 +547,31 @@ struct ItemMenu: View {
         let single = items.count == 1
         let isVirtual: Bool = { if case .virtual = entry.target { return true }; return false }()
         if single {
-            Button("Open", systemImage: "arrow.up.forward.square") { model.open(entry, in: tab) }
+            Button(L("files.actions.open"), systemImage: "arrow.up.forward.square") { model.open(entry, in: tab) }
             if case .address(let a) = entry.target {
-                Button("Open in new tab", systemImage: "plus.square.on.square") { model.newTab(a) }
-                Button(model.pins.contains(a) ? "Unpin from Quick access" : "Pin to Quick access", systemImage: "pin") { model.togglePin(a) }
+                Button(L("files.actions.openInNewTab"), systemImage: "plus.square.on.square") { model.newTab(a) }
+                Button(model.pins.contains(a) ? L("files.actions.unpinFromQuickAccess") : L("files.actions.pinToQuickAccess"), systemImage: "pin") { model.togglePin(a) }
             }
         }
         Divider()
-        Button("Cut", systemImage: "scissors") { model.copy(items, cut: true) }
-        Button("Copy", systemImage: "doc.on.doc") { model.copy(items, cut: false) }
-        Button("Copy as path", systemImage: "link") { model.copyPath(items, tab: tab) }
+        Button(L("files.actions.cut"), systemImage: "scissors") { model.copy(items, cut: true) }
+        Button(L("files.actions.copy"), systemImage: "doc.on.doc") { model.copy(items, cut: false) }
+        Button(L("files.actions.copyAsPath"), systemImage: "link") { model.copyPath(items, tab: tab) }
         if single, model.fileURL(entry) != nil {
-            Button("Rename", systemImage: "character.cursor.ibeam") { model.rename = RenameRequest(entry: entry, text: entry.name) }
+            Button(L("files.actions.rename"), systemImage: "character.cursor.ibeam") { model.rename = RenameRequest(entry: entry, text: entry.name) }
         }
-        Button("Share", systemImage: "square.and.arrow.up") { model.share(items) }
+        Button(L("files.actions.share"), systemImage: "square.and.arrow.up") { model.share(items) }
         if isVirtual {
-            Button("Copy to Documents/Received", systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments(items) }
+            Button(L("files.actions.copyToReceived"), systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments(items) }
         }
         if items.allSatisfy(model.isDeletable) {
-            Button("Delete", systemImage: "trash", role: .destructive) { model.confirmDelete = items }
+            Button(L("files.actions.delete"), systemImage: "trash", role: .destructive) { model.confirmDelete = items }
         }
         Divider()
         if !tab.selection.contains(entry.id) {
-            Button("Select", systemImage: "checkmark.circle") { tab.selection.insert(entry.id) }
+            Button(L("files.actions.select"), systemImage: "checkmark.circle") { tab.selection.insert(entry.id) }
         }
-        Button("Properties", systemImage: "info.circle") { model.properties = PropertiesTarget(entries: items, folder: nil) }
+        Button(L("files.actions.properties"), systemImage: "info.circle") { model.properties = PropertiesTarget(entries: items, folder: nil) }
     }
 }
 
@@ -580,31 +581,31 @@ struct BackgroundMenu: View {
 
     var body: some View {
         @Bindable var tab = tab
-        Menu("View") {
-            Picker("Layout", selection: $tab.viewMode) {
+        Menu(L("files.actions.view")) {
+            Picker(L("files.actions.layout"), selection: $tab.viewMode) {
                 ForEach(ViewMode.allCases, id: \.self) { Text($0.title).tag($0) }
             }
         }
-        Menu("Sort by") {
+        Menu(L("files.actions.sortBy")) {
             ForEach(SortKey.allCases, id: \.self) { key in
-                Button(key.title + (tab.sortKey == key ? (tab.ascending ? "  (ascending)" : "  (descending)") : "")) {
+                Button(key.title + (tab.sortKey == key ? (tab.ascending ? L("files.folder.sortAscendingSuffix") : L("files.folder.sortDescendingSuffix")) : "")) {
                     if tab.sortKey == key { tab.ascending.toggle() } else { tab.sortKey = key; tab.ascending = true }
                     tab.recompute(showHidden: model.showHidden, showInaccessible: model.showInaccessible)
                 }
             }
         }
-        Button("Refresh", systemImage: "arrow.clockwise") { model.refresh(tab) }
+        Button(L("files.actions.refresh"), systemImage: "arrow.clockwise") { model.refresh(tab) }
         Divider()
         if model.canWrite(tab) {
-            Button("Paste", systemImage: "doc.on.clipboard") { model.paste(into: tab) }
-            Menu("New") {
-                Button("Folder", systemImage: "folder.badge.plus") { model.newFolder(in: tab) }
-                Button("Text document", systemImage: "doc.text") { model.newTextDocument(in: tab) }
-                Button("Import files", systemImage: "square.and.arrow.down") { model.importFiles(into: tab) }
+            Button(L("files.actions.paste"), systemImage: "doc.on.clipboard") { model.paste(into: tab) }
+            Menu(L("files.actions.new")) {
+                Button(L("files.actions.newFolder"), systemImage: "folder.badge.plus") { model.newFolder(in: tab) }
+                Button(L("files.actions.newTextDocument"), systemImage: "doc.text") { model.newTextDocument(in: tab) }
+                Button(L("files.actions.importFiles"), systemImage: "square.and.arrow.down") { model.importFiles(into: tab) }
             }
         }
-        Button("Select all", systemImage: "checkmark.circle") { tab.selection = Set(tab.visible.map(\.id)) }
+        Button(L("files.actions.selectAll"), systemImage: "checkmark.circle") { tab.selection = Set(tab.visible.map(\.id)) }
         Divider()
-        Button("Properties", systemImage: "info.circle") { model.properties = PropertiesTarget(entries: [], folder: tab.address) }
+        Button(L("files.actions.properties"), systemImage: "info.circle") { model.properties = PropertiesTarget(entries: [], folder: tab.address) }
     }
 }

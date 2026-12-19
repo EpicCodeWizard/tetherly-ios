@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 /// A shortcut launch: the route and the newest run id before the URL was handled.
 struct LaunchContext: Equatable {
@@ -32,12 +33,12 @@ struct LaunchBanner: View {
                     Text(StatusText.runDetails(run))
                         .foregroundStyle(.secondary)
                 }
-                Text(AppSuspender.isAvailable ? "Done closes ClipBridge. Tap anywhere else to open it."
+                Text(AppSuspender.isAvailable ? L("clipboard.launch.doneHint")
                                               : LaunchRoute.swipeBack)
                     .font(.headline)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
-                Button("Done", action: done)
+                Button(L("common.done"), action: done)
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 8)
             }

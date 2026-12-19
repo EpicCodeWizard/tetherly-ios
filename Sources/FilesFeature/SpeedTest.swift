@@ -2,6 +2,7 @@ import Foundation
 import TetherlyKit
 import Network
 import SwiftUI
+import L10n
 
 // Wireless speed test: ten ways to move data between phone and PC with no cable, on the
 // same network and across networks. The PC side is netbench.
@@ -56,7 +57,7 @@ private final class Link: @unchecked Sendable {
                 switch st {
                 case .ready: once.run { k.resume() }
                 case .failed(let e): once.run { k.resume(throwing: e) }
-                case .cancelled: once.run { k.resume(throwing: BenchError(message: "cancelled")) }
+                case .cancelled: once.run { k.resume(throwing: BenchError(message: L("files.speedTest.error.cancelled"))) }
                 default: break
                 }
             }
@@ -64,7 +65,7 @@ private final class Link: @unchecked Sendable {
             q.asyncAfter(deadline: .now() + timeout) { [c] in
                 once.run {
                     c.cancel()
-                    k.resume(throwing: BenchError(message: "could not connect (timed out)"))
+                    k.resume(throwing: BenchError(message: L("files.speedTest.error.timedOut")))
                 }
             }
         }
@@ -105,7 +106,7 @@ private final class Link: @unchecked Sendable {
                 buffer.removeSubrange(buffer.startIndex...nl)
                 return line
             }
-            guard let d = try await receive(max: 65536) else { throw BenchError(message: "the PC closed the connection") }
+            guard let d = try await receive(max: 65536) else { throw BenchError(message: L("files.speedTest.error.pcClosed")) }
             buffer.append(d)
         }
     }
@@ -131,7 +132,16 @@ private final class Link: @unchecked Sendable {
 }
 
 
-enum BenchGroup: String, Sendable { case same = "Protocols, over the PC's Mobile hotspot", different = "Ways to link without a cable" }
+enum BenchGroup: String, Sendable {
+    case same = "Protocols, over the PC's Mobile hotspot", different = "Ways to link without a cable"
+
+    var title: String {
+        switch self {
+        case .same: return L("files.speedTest.group.same")
+        case .different: return L("files.speedTest.group.different")
+        }
+    }
+}
 
 struct BenchTest: Identifiable, Sendable {
     let id: String
@@ -162,21 +172,21 @@ enum PromptAnswer: Sendable { case go, skip, stop }
 
 private enum Tests {
     // protocols, on the PC's Mobile hotspot: this Wi-Fi isolates devices
-    static let tcp = BenchTest(id: "p1", group: .same, name: "TCP, 4 streams")
-    static let quic = BenchTest(id: "p2", group: .same, name: "QUIC, 4 streams")
-    static let udp = BenchTest(id: "p3", group: .same, name: "UDP datagrams")
-    static let http = BenchTest(id: "p4", group: .same, name: "HTTP upload and download")
-    static let rudp = BenchTest(id: "p6", group: .same, name: "Reliable UDP (our own resending, no bytes lost)")
-    static let webrtc = BenchTest(id: "p5", group: .same, name: "WebRTC data channel")
+    static let tcp = BenchTest(id: "p1", group: .same, name: L("files.speedTest.test.tcp"))
+    static let quic = BenchTest(id: "p2", group: .same, name: L("files.speedTest.test.quic"))
+    static let udp = BenchTest(id: "p3", group: .same, name: L("files.speedTest.test.udp"))
+    static let http = BenchTest(id: "p4", group: .same, name: L("files.speedTest.test.http"))
+    static let rudp = BenchTest(id: "p6", group: .same, name: L("files.speedTest.test.rudp"))
+    static let webrtc = BenchTest(id: "p5", group: .same, name: L("files.speedTest.test.webrtc"))
     // links, each with TCP 4 streams (hole punching uses UDP: no TCP path)
-    static let holePunch = BenchTest(id: "l0", group: .different, name: "NAT hole punching over this Wi-Fi (how WebRTC connects)")
-    static let mobileHotspot = BenchTest(id: "l1", group: .different, name: "Windows Mobile hotspot, phone joins")
-    static let wifiDirect = BenchTest(id: "l2", group: .different, name: "Network hosted by the PC (Wi-Fi Direct), phone joins")
-    static let hotspotWifi = BenchTest(id: "l3", group: .different, name: "Phone's Personal Hotspot over Wi-Fi, PC joins")
-    static let hotspotBluetooth = BenchTest(id: "l4", group: .different, name: "Phone's Personal Hotspot over Bluetooth, PC joins")
+    static let holePunch = BenchTest(id: "l0", group: .different, name: L("files.speedTest.test.holePunch"))
+    static let mobileHotspot = BenchTest(id: "l1", group: .different, name: L("files.speedTest.test.mobileHotspot"))
+    static let wifiDirect = BenchTest(id: "l2", group: .different, name: L("files.speedTest.test.wifiDirect"))
+    static let hotspotWifi = BenchTest(id: "l3", group: .different, name: L("files.speedTest.test.hotspotWifi"))
+    static let hotspotBluetooth = BenchTest(id: "l4", group: .different, name: L("files.speedTest.test.hotspotBluetooth"))
     static let notHere = [
-        BenchTest(id: "x1", group: .different, name: "Same Wi-Fi as the PC"),
-        BenchTest(id: "x2", group: .different, name: "Internet, phone on cellular"),
+        BenchTest(id: "x1", group: .different, name: L("files.speedTest.test.sameWifi")),
+        BenchTest(id: "x2", group: .different, name: L("files.speedTest.test.cellular")),
     ]
 }
 
@@ -197,7 +207,7 @@ final class SpeedTestRunner: @unchecked Sendable {
 
     private func status(_ s: String) { onStatus?(s) }
     private func publish(_ r: BenchResult) {
-        var l = "\(r.test.group.rawValue), \(r.test.name): "
+        var l = "\(r.test.group.title), \(r.test.name): "
         if let up = r.up { l += String(format: "up %.1f MB/s ", up) }
         if let down = r.down { l += String(format: "down %.1f MB/s ", down) }
         if let lat = r.latencyMs { l += String(format: "latency %.1f ms ", lat) }
@@ -252,21 +262,21 @@ final class SpeedTestRunner: @unchecked Sendable {
 
         // 0. hole punching, on the Wi-Fi that keeps devices apart
         var punch: BenchResult?
-        if await prompt("NAT hole punching over this Wi-Fi", [
-            "Keep this phone and the PC on your normal Wi-Fi (the one that keeps devices apart). Do not join the PC's hotspot yet.",
-            "Keep the USB cable plugged in: it only carries the two setup messages. The test data goes over Wi-Fi.",
-            "netbench must be running on the PC.",
+        if await prompt(L("files.speedTest.prompt.holePunch.title"), [
+            L("files.speedTest.prompt.holePunch.step1"),
+            L("files.speedTest.prompt.holePunch.step2"),
+            L("files.speedTest.prompt.holePunch.step3"),
         ]) == .go {
             punch = await runHolePunch(record: record)
         } else if !stopped {
-            skipped(Tests.holePunch, "skipped")
+            skipped(Tests.holePunch, L("files.speedTest.note.skipped"))
         }
 
         // 1. the PC's Mobile hotspot: every protocol
-        if await prompt("Join the PC's Mobile hotspot", [
-            "The PC is hosting a Wi-Fi network (Windows Mobile hotspot). Its name and password are on the PC.",
-            "On this phone, open Settings > Wi-Fi and join it.",
-            "Come back here and tap Continue.",
+        if await prompt(L("files.speedTest.prompt.mobileHotspot.title"), [
+            L("files.speedTest.prompt.mobileHotspot.step1"),
+            L("files.speedTest.prompt.mobileHotspot.step2"),
+            L("files.speedTest.prompt.mobileHotspot.step3"),
         ]) == .go, await connect(phoneName: phoneName, typed: typed, candidates: pcNet) {
             await runStreamTest(Tests.tcp, quic: false, record: record)
             if let tcp = results.last, tcp.test.id == Tests.tcp.id {
@@ -278,10 +288,10 @@ final class SpeedTestRunner: @unchecked Sendable {
             await runUDP(record: record)
             await runReliableUDP(record: record)
             await runHTTP(record: record)
-            skipped(Tests.webrtc, "not run: needs Google's WebRTC library in the app, which is waiting for approval")
+            skipped(Tests.webrtc, L("files.speedTest.note.webrtcNotRun"))
         } else {
             for t in [Tests.tcp, Tests.quic, Tests.udp, Tests.http, Tests.webrtc, Tests.mobileHotspot] where !stopped {
-                skipped(t, stopped ? "stopped" : "skipped or could not reach the PC")
+                skipped(t, stopped ? L("files.speedTest.note.stopped") : L("files.speedTest.note.skippedOrUnreachable"))
             }
         }
 
@@ -296,65 +306,65 @@ final class SpeedTestRunner: @unchecked Sendable {
                 if p.count == 3, p[1] != "none" { wfd = (p[1], p[2]) }
             }
             if let (ssid, pass) = wfd {
-                if await prompt("Join the PC's Wi-Fi Direct network", [
-                    "The PC turned off Mobile hotspot and is starting its own network \"\(ssid)\" (Wi-Fi Direct).",
-                    "On this phone, open Settings > Wi-Fi and join \"\(ssid)\" with password \(pass).",
-                    "If it does not appear within a minute, this PC's Wi-Fi adapter cannot host one: tap Skip.",
+                if await prompt(L("files.speedTest.prompt.wifiDirect.title"), [
+                    L("files.speedTest.prompt.wifiDirect.step1", ["ssid": ssid]),
+                    L("files.speedTest.prompt.wifiDirect.step2", ["ssid": ssid, "password": pass]),
+                    L("files.speedTest.prompt.wifiDirect.step3"),
                 ]) == .go, await connect(phoneName: phoneName, typed: "", candidates: pcNet) {
                     await runStreamTest(Tests.wifiDirect, quic: false, record: record)
                     _ = try? await control?.send(Data("HOSTAPSTOP\n".utf8))  // no reply: the network goes away
                     control?.close()
                     control = nil
                 } else {
-                    skipped(Tests.wifiDirect, stopped ? "stopped" : "skipped or could not reach the PC")
+                    skipped(Tests.wifiDirect, stopped ? L("files.speedTest.note.stopped") : L("files.speedTest.note.skippedOrUnreachable"))
                 }
             } else {
-                skipped(Tests.wifiDirect, "could not reach the PC to start it")
+                skipped(Tests.wifiDirect, L("files.speedTest.note.cantStartWifiDirect"))
             }
         }
 
         // 3 and 4. the phone's Personal Hotspot (needs a cellular plan on most carriers)
         if !stopped {
-            if await prompt("Personal Hotspot over Wi-Fi (optional)", [
-                "This needs Personal Hotspot, which most carriers only allow with a working plan. If Settings has no Personal Hotspot, or it is greyed out, tap Skip.",
-                "Otherwise turn on Settings > Personal Hotspot > Allow Others to Join, with Maximize Compatibility off.",
-                "On the PC, join this phone's hotspot from the Wi-Fi menu, then tap Continue.",
+            if await prompt(L("files.speedTest.prompt.hotspotWifi.title"), [
+                L("files.speedTest.prompt.hotspotWifi.step1"),
+                L("files.speedTest.prompt.hotspotWifi.step2"),
+                L("files.speedTest.prompt.hotspotWifi.step3"),
             ]) == .go, await connect(phoneName: phoneName, typed: "", candidates: [], useBeacon: true) {
                 await runStreamTest(Tests.hotspotWifi, quic: false, record: record)
             } else {
-                skipped(Tests.hotspotWifi, stopped ? "stopped" : "skipped (Personal Hotspot unavailable or not joined)")
+                skipped(Tests.hotspotWifi, stopped ? L("files.speedTest.note.stopped") : L("files.speedTest.note.hotspotUnavailable"))
             }
         }
         if !stopped {
-            if await prompt("Personal Hotspot over Bluetooth (optional)", [
-                "Also needs Personal Hotspot; tap Skip if it is unavailable.",
-                "On the PC, leave the hotspot's Wi-Fi, pair with this phone over Bluetooth, then in Control Panel > Devices and Printers right-click this iPhone > Connect using > Access point.",
-                "Tap Continue once connected.",
+            if await prompt(L("files.speedTest.prompt.hotspotBluetooth.title"), [
+                L("files.speedTest.prompt.hotspotBluetooth.step1"),
+                L("files.speedTest.prompt.hotspotBluetooth.step2"),
+                L("files.speedTest.prompt.hotspotBluetooth.step3"),
             ]) == .go, await connect(phoneName: phoneName, typed: "", candidates: [], useBeacon: true) {
                 await runStreamTest(Tests.hotspotBluetooth, quic: false, seconds: 3, record: record)
             } else {
-                skipped(Tests.hotspotBluetooth, stopped ? "stopped" : "skipped (Personal Hotspot unavailable or not joined)")
+                skipped(Tests.hotspotBluetooth, stopped ? L("files.speedTest.note.stopped") : L("files.speedTest.note.hotspotUnavailable"))
             }
         }
         for t in Tests.notHere {
-            skipped(t, t.id == "x1" ? "not possible here: this Wi-Fi keeps devices from reaching each other"
-                                    : "not possible here: no cellular service")
+            skipped(t, t.id == "x1" ? L("files.speedTest.note.isolatedWifi")
+                                    : L("files.speedTest.note.noCellular"))
         }
 
         lines.append("")
         let measured = results.filter { $0.score != nil }
         func best(_ rs: [BenchResult]) -> String {
-            guard let b = rs.max(by: { ($0.score ?? 0) < ($1.score ?? 0) }) else { return "none measured" }
-            return String(format: "%@ (%.1f MB/s average of both directions)", b.test.name, b.score ?? 0)
+            guard let b = rs.max(by: { ($0.score ?? 0) < ($1.score ?? 0) }) else { return L("files.speedTest.summary.noneMeasured") }
+            return L("files.speedTest.summary.best", ["name": b.test.name, "rate": String(format: "%.1f", b.score ?? 0)])
         }
         // UDP has no resending: listed, not counted as the fastest way to move files
         let reliable = measured.filter { $0.test.id != Tests.udp.id && $0.test.id != Tests.holePunch.id }
         let summary = [
-            "Fastest protocol: " + best(reliable.filter { $0.test.group == .same }),
-            "Fastest link: " + best(reliable.filter { $0.test.group == .different }),
-            "Fastest overall: " + best(reliable),
-            "Hole punching: " + (punch.flatMap { p in p.score.map { String(format: "works, %.1f MB/s of raw UDP", $0) } }
-                                 ?? (punch?.note.isEmpty == false ? "did not work (\(punch!.note))" : "not run")),
+            L("files.speedTest.summary.fastestProtocol", ["result": best(reliable.filter { $0.test.group == .same })]),
+            L("files.speedTest.summary.fastestLink", ["result": best(reliable.filter { $0.test.group == .different })]),
+            L("files.speedTest.summary.fastestOverall", ["result": best(reliable)]),
+            L("files.speedTest.summary.holePunching", ["result": punch.flatMap { p in p.score.map { L("files.speedTest.summary.holePunchWorks", ["rate": String(format: "%.1f", $0)]) } }
+                                 ?? (punch?.note.isEmpty == false ? L("files.speedTest.summary.holePunchFailed", ["note": punch!.note]) : L("files.speedTest.summary.notRun"))]),
         ]
         lines += summary
         let report = lines.joined(separator: "\n")
@@ -374,35 +384,35 @@ final class SpeedTestRunner: @unchecked Sendable {
     private func runHolePunch(record: (BenchResult) -> Void) async -> BenchResult {
         var r = BenchResult(test: Tests.holePunch)
         defer { record(r) }
-        status("Hole punching: waiting for the PC over the cable")
+        status(L("files.speedTest.status.punchWaiting"))
         guard let conn = await HolePunch.waitForPC(timeout: 25) else {
-            r.note = "the PC did not connect over the cable (is netbench running and the cable plugged in?)"
+            r.note = L("files.speedTest.note.cableNoPC")
             return r
         }
         let sig = Link(connection: conn, label: "signal")
-        guard (try? await sig.open(timeout: 5)) != nil else { r.note = "the cable link failed"; return r }
+        guard (try? await sig.open(timeout: 5)) != nil else { r.note = L("files.speedTest.note.cableFailed"); return r }
         defer { sig.close() }
-        guard let sock = PunchSocket() else { r.note = "could not open a UDP socket"; return r }
-        status("Hole punching: asking a STUN server for the public address")
+        guard let sock = PunchSocket() else { r.note = L("files.speedTest.note.noUDPSocket"); return r }
+        status(L("files.speedTest.status.punchStun"))
         let mapped = await Task.detached { HolePunch.stun(sock) }.value
         let second = await Task.detached { HolePunch.stun(sock, secondServer: true) }.value
         let symmetric = mapped != nil && second != nil && mapped!.1 != second!.1
         let pcLine = (try? await sig.readLine()) ?? ""
         guard let (pubIP, pubPort) = mapped else {
             try? await sig.send(Data("CAND none no STUN answer\n".utf8))
-            r.note = "no STUN server answered the phone (UDP to the internet may be blocked)"
+            r.note = L("files.speedTest.note.noStun")
             return r
         }
         try? await sig.send(Data("CAND \(pubIP) \(pubPort) \(HolePunch.lanAddress()) \(sock.localPort)\n".utf8))
         let pc = pcLine.split(separator: " ").map(String.init)
         guard pc.count >= 5, pc[1] != "none", let pcPub = UInt16(pc[2]), let pcLan = UInt16(pc[4]) else {
-            r.note = "the PC got no public address: \(pcLine)"
+            r.note = L("files.speedTest.note.pcNoPublicAddress", ["line": pcLine])
             return r
         }
         let sameNAT = pubIP == pc[1]
         lines.append("Hole punching: phone \(pubIP):\(pubPort), PC \(pc[1]):\(pc[2]) (LAN \(pc[3]):\(pc[4]))"
                      + (sameNAT ? ", same public address" : ""))
-        status("Hole punching: both sides sending to open a path")
+        status(L("files.speedTest.status.punchOpening"))
         let targets: [(String, UInt16)] = [(pc[1], pcPub), (pc[3], pcLan)]
         let peer: (String, UInt16)? = await Task.detached {
             let start = now()
@@ -419,16 +429,16 @@ final class SpeedTestRunner: @unchecked Sendable {
         let pcSaid = (try? await sig.readLine()) ?? ""
         guard let peer else {
             r.note = symmetric
-                ? "no path: this network's NAT gives a new public port for every destination (symmetric NAT, port \(mapped!.1) vs \(second!.1)); hole punching cannot work here without a relay"
+                ? L("files.speedTest.note.symmetricNAT", ["port1": "\(mapped!.1)", "port2": "\(second!.1)"])
                 : sameNAT
-                ? "no path: both share one public address and the router does not loop traffic back (no hairpinning)"
-                : "no path opened (\(pcSaid))"
+                ? L("files.speedTest.note.noHairpin")
+                : L("files.speedTest.note.noPath", ["reason": pcSaid])
             _ = try? await sig.send(Data("BYE\n".utf8))
             return r
         }
-        r.note = peer.0 == pc[3] ? "path opened directly on the Wi-Fi" : "path opened through \(peer.0) (through the router)"
+        r.note = peer.0 == pc[3] ? L("files.speedTest.note.pathDirect") : L("files.speedTest.note.pathRouter", ["address": peer.0])
 
-        status("Hole punching: latency")
+        status(L("files.speedTest.status.punchLatency"))
         let rtts: [Double] = await Task.detached {
             var out: [Double] = []
             for i in 0..<20 {
@@ -446,7 +456,7 @@ final class SpeedTestRunner: @unchecked Sendable {
         }.value
         r.latencyMs = median(rtts)
 
-        status("Hole punching: phone to PC")
+        status(L("files.speedTest.status.punchUp"))
         let sent: Double = await Task.detached {
             let pkt = [UInt8(ascii: "u")] + [UInt8](repeating: 0, count: 1399)
             var n = 0.0
@@ -458,11 +468,11 @@ final class SpeedTestRunner: @unchecked Sendable {
             let v = up.split(separator: " ").dropFirst().compactMap { Double($0) }
             if v.count == 3 {
                 r.up = mb(v[0], v[1] / 1e6)
-                r.note += String(format: ", %.1f%% lost going up", sent > 0 ? max(0, 1 - v[2] / sent) * 100 : 0)
+                r.note += L("files.speedTest.note.lostUp", ["pct": String(format: "%.1f", sent > 0 ? max(0, 1 - v[2] / sent) * 100 : 0)])
             }
         }
 
-        status("Hole punching: PC to phone")
+        status(L("files.speedTest.status.punchDown"))
         try? await sig.send(Data("DOWN \(Int(seconds * 1000))\n".utf8))
         let got: (Double, Double, Double) = await Task.detached {
             var bytes = 0.0, packets = 0.0, first = 0.0, last = 0.0
@@ -480,7 +490,7 @@ final class SpeedTestRunner: @unchecked Sendable {
         }.value
         if let done = try? await sig.readLine(), let pcSent = Double(done.split(separator: " ").last ?? "") {
             r.down = mb(got.0, got.2)
-            r.note += String(format: ", %.1f%% lost coming down", pcSent > 0 ? max(0, 1 - got.1 / pcSent) * 100 : 0)
+            r.note += L("files.speedTest.note.lostDown", ["pct": String(format: "%.1f", pcSent > 0 ? max(0, 1 - got.1 / pcSent) * 100 : 0)])
         }
         _ = try? await sig.send(Data("BYE\n".utf8))
         return r
@@ -492,7 +502,7 @@ final class SpeedTestRunner: @unchecked Sendable {
                          useBeacon: Bool = false, quiet: Bool = false) async -> Bool {
         control?.close()
         control = nil
-        if !quiet { status("Looking for the PC") }
+        if !quiet { status(L("files.speedTest.status.lookingForPC")) }
         var targets: [NWEndpoint] = candidates.map { .hostPort(host: $0, port: NWEndpoint.Port(rawValue: BenchPort.control)!) }
         if !typed.isEmpty { targets.insert(.hostPort(host: NWEndpoint.Host(typed), port: NWEndpoint.Port(rawValue: BenchPort.control)!), at: 0) }
         let deadline = now() + 25
@@ -512,7 +522,7 @@ final class SpeedTestRunner: @unchecked Sendable {
                 tryBonjour = tryBonjour && !cellularOnly
             }
         }
-        if !quiet { status("Could not find the PC") }
+        if !quiet { status(L("files.speedTest.status.pcNotFound")) }
         return false
     }
 
@@ -536,12 +546,12 @@ final class SpeedTestRunner: @unchecked Sendable {
         if case .hostPort(let h, _)? = l.c.currentPath?.remoteEndpoint { host = h }
         if !cellularOnly { lastPCAddress = host }
         let path = l.c.currentPath
-        let via = path?.usesInterfaceType(.cellular) == true ? "cellular"
-            : path?.usesInterfaceType(.wifi) == true ? "Wi-Fi"
-            : path?.usesInterfaceType(.wiredEthernet) == true ? "Ethernet" : "network"
+        let via = path?.usesInterfaceType(.cellular) == true ? L("files.speedTest.via.cellular")
+            : path?.usesInterfaceType(.wifi) == true ? L("files.speedTest.via.wifi")
+            : path?.usesInterfaceType(.wiredEthernet) == true ? L("files.speedTest.via.ethernet") : L("files.speedTest.via.network")
         let iface = path?.availableInterfaces.first?.name ?? "?"
         lines.append("Connected to \(r.dropFirst(3)) at \(host) over \(via) (\(iface))")
-        status("Connected to \(r.dropFirst(3)) over \(via)")
+        status(L("files.speedTest.status.connected", ["pc": String(r.dropFirst(3)), "via": via]))
         return true
     }
 
@@ -558,7 +568,7 @@ final class SpeedTestRunner: @unchecked Sendable {
             }
             b.start(queue: q)
             q.asyncAfter(deadline: .now() + timeout) {
-                once.run { b.cancel(); k.resume(throwing: BenchError(message: "no PC found")) }
+                once.run { b.cancel(); k.resume(throwing: BenchError(message: L("files.speedTest.error.noPC"))) }
             }
         }
     }
@@ -591,10 +601,10 @@ final class SpeedTestRunner: @unchecked Sendable {
     }
 
     private func statLine(_ id: UInt32) async throws -> [Double] {
-        guard let control else { throw BenchError(message: "not connected") }
+        guard let control else { throw BenchError(message: L("files.speedTest.error.notConnected")) }
         let s = try await control.command("STAT \(id)")
         let p = s.split(separator: " ").dropFirst().compactMap { Double($0) }
-        guard p.count == 4 else { throw BenchError(message: "bad reply from the PC: \(s)") }
+        guard p.count == 4 else { throw BenchError(message: L("files.speedTest.error.badReply", ["reply": s])) }
         return p // bytes, micros, udp packets received, udp packets sent
     }
 
@@ -612,16 +622,16 @@ final class SpeedTestRunner: @unchecked Sendable {
     private func runStreamTest(_ test: BenchTest, quic: Bool, seconds secs: Double? = nil,
                                record: (BenchResult) -> Void) async {
         let secs = secs ?? seconds
-        status("\(test.name): phone to PC")
+        status(L("files.speedTest.status.testUp", ["name": test.name]))
         var r = BenchResult(test: test)
         do {
             r.up = try await streamUp(streams: 4, quic: quic, seconds: secs)
-            status("\(test.name): PC to phone")
+            status(L("files.speedTest.status.testDown", ["name": test.name]))
             r.down = try await streamDown(streams: 4, quic: quic, seconds: secs)
             r.latencyMs = quic ? (try? await latencyQUIC()) : await latencyTCP()
             if !quic, let up = r.up, let down = r.down, test.id == Tests.tcp.id { tcpRate = max(up, down) }
         } catch {
-            r.note = "failed: \(error.localizedDescription)"
+            r.note = L("files.speedTest.note.failed", ["error": error.localizedDescription])
         }
         record(r)
     }
@@ -638,7 +648,7 @@ final class SpeedTestRunner: @unchecked Sendable {
             try await l.send(ping)
             var got = 0
             while got < 8 {
-                guard let d = try await l.receive(max: 8 - got) else { throw BenchError(message: "echo closed") }
+                guard let d = try await l.receive(max: 8 - got) else { throw BenchError(message: L("files.speedTest.error.echoClosed")) }
                 got += d.count
             }
             samples.append(now() - t)
@@ -694,16 +704,16 @@ final class SpeedTestRunner: @unchecked Sendable {
     private func runUDP(record: (BenchResult) -> Void) async {
         var r = BenchResult(test: Tests.udp)
         do {
-            status("UDP: phone to PC")
+            status(L("files.speedTest.status.udpUp"))
             let (up, upLoss) = try await udpUp()
-            status("UDP: PC to phone")
+            status(L("files.speedTest.status.udpDown"))
             let (down, downLoss) = try await udpDown()
             r.up = up
             r.down = down
             r.latencyMs = await latencyUDP()
-            r.note = String(format: "%.1f%% lost going up, %.1f%% coming down; no resending", upLoss, downLoss)
+            r.note = L("files.speedTest.note.udpLoss", ["up": String(format: "%.1f", upLoss), "down": String(format: "%.1f", downLoss)])
         } catch {
-            r.note = "failed: \(error.localizedDescription)"
+            r.note = L("files.speedTest.note.failed", ["error": error.localizedDescription])
         }
         record(r)
     }
@@ -776,30 +786,30 @@ final class SpeedTestRunner: @unchecked Sendable {
         defer { record(r) }
         let ip = "\(host)"
         guard !ip.contains(":"), let sock = ReliableUDP.Sock(ip: ip, port: ReliableUDP.port) else {
-            r.note = "needs an IPv4 address for the PC"
+            r.note = L("files.speedTest.note.needsIPv4")
             return
         }
         let total = Int(min(256, max(32, tcpRate * seconds))) << 20
         do {
-            status("Reliable UDP: phone to PC")
+            status(L("files.speedTest.status.rudpUp"))
             let id = UInt32.random(in: 1...UInt32.max)
             guard let ok = try await control?.command("RUP \(id) \(total)"), ok == "OK" else {
-                r.note = "the PC did not take the upload"
+                r.note = L("files.speedTest.note.uploadNotTaken")
                 return
             }
             let sent = await Task.detached { ReliableUDP.send(sock, id: id, total: total) }.value
             let st = (try await control?.command("RSTAT \(id)") ?? "").split(separator: " ").dropFirst().compactMap { Double($0) }
             if sent, st.count == 3, st[2] == 1, st[0] == Double(total) { r.up = mb(st[0], st[1] / 1e6) }
-            else { r.note = "upload did not complete" }
+            else { r.note = L("files.speedTest.note.uploadIncomplete") }
 
-            status("Reliable UDP: PC to phone")
+            status(L("files.speedTest.status.rudpDown"))
             let id2 = UInt32.random(in: 1...UInt32.max)
             let (complete, secs) = await Task.detached { ReliableUDP.receive(sock, id: id2, total: total) }.value
             if complete { r.down = mb(Double(total), secs) }
-            else { r.note += r.note.isEmpty ? "download did not complete" : ", download did not complete" }
-            if r.note.isEmpty { r.note = "every byte arrived both ways" }
+            else { r.note += r.note.isEmpty ? L("files.speedTest.note.downloadIncomplete") : L("files.speedTest.note.downloadIncompleteSuffix") }
+            if r.note.isEmpty { r.note = L("files.speedTest.note.allArrived") }
         } catch {
-            r.note = "failed: \(error.localizedDescription)"
+            r.note = L("files.speedTest.note.failed", ["error": error.localizedDescription])
         }
     }
 
@@ -819,7 +829,7 @@ final class SpeedTestRunner: @unchecked Sendable {
         let session = URLSession(configuration: cfg, delegate: sink, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         do {
-            status("HTTP: phone to PC")
+            status(L("files.speedTest.status.httpUp"))
             let id = UInt32.random(in: 1...UInt32.max)
             let body = Data(count: per)
             try await withThrowingTaskGroup(of: Void.self) { g in
@@ -828,14 +838,14 @@ final class SpeedTestRunner: @unchecked Sendable {
                         var req = URLRequest(url: URL(string: "\(base)/up/\(id)")!)
                         req.httpMethod = "PUT"
                         let (_, resp) = try await session.upload(for: req, from: body)
-                        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw BenchError(message: "upload refused") }
+                        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw BenchError(message: L("files.speedTest.error.uploadRefused")) }
                     }
                 }
                 try await g.waitForAll()
             }
             let s = try await statLine(id)
             r.up = mb(s[0], s[1] / 1e6)
-            status("HTTP: PC to phone")
+            status(L("files.speedTest.status.httpDown"))
             try await withThrowingTaskGroup(of: Void.self) { g in
                 for _ in 0..<4 {
                     g.addTask { try await sink.fetch(session, URL(string: "\(base)/down/\(per)")!) }
@@ -844,7 +854,7 @@ final class SpeedTestRunner: @unchecked Sendable {
             }
             r.down = mb(sink.counter.bytes, sink.counter.span)
         } catch {
-            r.note = "failed: \(error.localizedDescription)"
+            r.note = L("files.speedTest.note.failed", ["error": error.localizedDescription])
         }
         record(r)
     }
@@ -894,7 +904,7 @@ private final class HTTPSink: NSObject, URLSessionDataDelegate, @unchecked Senda
 @MainActor
 final class SpeedTestModel: ObservableObject {
     @Published var results: [BenchResult] = []
-    @Published var status = "Start netbench on the PC, then tap Run all tests."
+    @Published var status = L("files.speedTest.status.initial")
     @Published var running = false
     @Published var report = ""
     @Published var prompt: BenchPrompt?
@@ -949,16 +959,16 @@ struct SpeedTestSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("PC address (leave blank to find it)", text: $host)
+                    TextField(L("files.speedTest.pcAddress"), text: $host)
                         .keyboardType(.numbersAndPunctuation)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button(model.running ? "Testing..." : "Run all tests") { model.start(host: host) }
+                    Button(model.running ? L("files.speedTest.testing") : L("files.speedTest.runAll")) { model.start(host: host) }
                         .disabled(model.running)
                 } footer: {
-                    Text("Compares TCP, QUIC, UDP and HTTP over the PC's Mobile hotspot, then other cable-free links. Before each step that needs you, it says what to do.")
+                    Text(L("files.speedTest.footer"))
                 }
-                Section("Status") {
+                Section(L("files.speedTest.statusSection")) {
                     HStack(alignment: .top) {
                         if model.running { ProgressView().padding(.trailing, 4) }
                         Text(model.status).font(.footnote)
@@ -967,21 +977,21 @@ struct SpeedTestSheet: View {
                 ForEach([BenchGroup.same, BenchGroup.different], id: \.rawValue) { group in
                     let rows = model.results.filter { $0.test.group == group }
                     if !rows.isEmpty {
-                        Section(group.rawValue) {
+                        Section(group.title) {
                             ForEach(rows) { r in ResultRow(r: r) }
                         }
                     }
                 }
                 if !model.report.isEmpty {
                     Section {
-                        Button("Copy results") { UIPasteboard.general.string = model.report }
+                        Button(L("files.speedTest.copyResults")) { UIPasteboard.general.string = model.report }
                     }
                 }
             }
-            .navigationTitle("Wireless speed test")
+            .navigationTitle(L("files.speedTest.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("common.done")) { dismiss() } }
             }
             .sheet(item: $model.prompt) { p in PromptSheet(p: p) { model.reply($0) } }
         }
@@ -1001,9 +1011,9 @@ private struct ResultRow: View {
     }
     private var rates: String {
         var parts: [String] = []
-        if let up = r.up { parts.append(String(format: "up %.1f MB/s", up)) }
-        if let down = r.down { parts.append(String(format: "down %.1f MB/s", down)) }
-        if let l = r.latencyMs { parts.append(String(format: "%.1f ms", l)) }
+        if let up = r.up { parts.append(L("files.speedTest.rateUp", ["rate": String(format: "%.1f", up)])) }
+        if let down = r.down { parts.append(L("files.speedTest.rateDown", ["rate": String(format: "%.1f", down)])) }
+        if let l = r.latencyMs { parts.append(L("files.speedTest.latency", ["ms": String(format: "%.1f", l)])) }
         return parts.joined(separator: ", ")
     }
 }
@@ -1014,18 +1024,18 @@ private struct PromptSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Before this test") {
+                Section(L("files.speedTest.prompt.beforeSection")) {
                     ForEach(Array(p.steps.enumerated()), id: \.offset) { i, step in
                         HStack(alignment: .top) {
-                            Text("\(i + 1).").monospacedDigit().foregroundStyle(.secondary)
+                            Text(L("files.speedTest.prompt.stepNumber", ["n": String(i + 1)])).monospacedDigit().foregroundStyle(.secondary)
                             Text(step)
                         }
                     }
                 }
                 Section {
-                    Button("Continue") { answer(.go) }.bold()
-                    Button("Skip this test") { answer(.skip) }
-                    Button("Stop testing", role: .destructive) { answer(.stop) }
+                    Button(L("common.continue")) { answer(.go) }.bold()
+                    Button(L("files.speedTest.prompt.skip")) { answer(.skip) }
+                    Button(L("files.speedTest.prompt.stop"), role: .destructive) { answer(.stop) }
                 }
             }
             .navigationTitle(p.title)

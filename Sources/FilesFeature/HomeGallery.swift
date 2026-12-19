@@ -1,6 +1,7 @@
 import Photos
 import SwiftUI
 import TetherCore
+import L10n
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
@@ -9,7 +10,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                GroupHeader(title: "Quick access", count: model.pins.items.count)
+                GroupHeader(title: L("files.home.quickAccess"), count: model.pins.items.count)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 6)], alignment: .leading, spacing: 6) {
                     ForEach(Array(model.pins.items.enumerated()), id: \.offset) { _, a in
                         Button { model.navigate(tab, to: a) } label: {
@@ -17,7 +18,7 @@ struct HomeView: View {
                                 FileIcon(kind: addressIcon(a, model: model), size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(model.book.title(a)).font(Theme.body).foregroundStyle(Theme.text).lineLimit(1)
-                                    Text(model.book.crumbs(a).dropLast().map(\.title).joined(separator: " > ").ifEmpty("Pinned"))
+                                    Text(model.book.crumbs(a).dropLast().map(\.title).joined(separator: " > ").ifEmpty(L("files.home.pinned")))
                                         .font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                                 }
                                 Spacer(minLength: 0)
@@ -28,16 +29,16 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Open in new tab", systemImage: "plus.square.on.square") { model.newTab(a) }
-                            Button("Unpin from Quick access", systemImage: "pin.slash") { model.togglePin(a) }
+                            Button(L("files.actions.openInNewTab"), systemImage: "plus.square.on.square") { model.newTab(a) }
+                            Button(L("files.actions.unpinFromQuickAccess"), systemImage: "pin.slash") { model.togglePin(a) }
                         }
                     }
                     Button { model.addLocation() } label: {
                         HStack(spacing: 10) {
                             FileIcon(kind: .drive, size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Add a location").font(Theme.body).foregroundStyle(Theme.accent)
-                                Text("On My iPhone, iCloud Drive, USB drives").font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                                Text(L("files.home.addLocation")).font(Theme.body).foregroundStyle(Theme.accent)
+                                Text(L("files.home.addLocationDetail")).font(Theme.caption).foregroundStyle(Theme.secondary).lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }
@@ -52,9 +53,9 @@ struct HomeView: View {
                     DrivesView(drives: model.cachedDrives)
                 }
 
-                GroupHeader(title: "Recent", count: model.recents.items.count)
+                GroupHeader(title: L("files.home.recent"), count: model.recents.items.count)
                 if model.recents.items.isEmpty {
-                    Text("Files you open appear here.").font(Theme.small).foregroundStyle(Theme.secondary).padding(.horizontal, 12)
+                    Text(L("files.home.recentEmpty")).font(Theme.small).foregroundStyle(Theme.secondary).padding(.horizontal, 12)
                 }
                 ForEach(Array(model.recents.items.enumerated()), id: \.offset) { _, r in
                     Button { openRecent(r) } label: {
@@ -80,7 +81,7 @@ struct HomeView: View {
         if FileManager.default.fileExists(atPath: url.path) {
             model.preview(url, among: nil)
         } else {
-            model.alert = AlertInfo(title: "Can't find \(r.name)", message: "It may have been moved or deleted.")
+            model.alert = AlertInfo(title: L("files.home.cantFind.title", ["name": r.name]), message: L("files.home.cantFind.message"))
         }
     }
 }
@@ -128,7 +129,7 @@ struct GalleryView: View {
         f.dateFormat = "LLLL yyyy"
         var out: [(String, [Int])] = []
         result.enumerateObjects { a, i, _ in
-            let key = a.creationDate.map { f.string(from: $0) } ?? "Unknown date"
+            let key = a.creationDate.map { f.string(from: $0) } ?? L("files.gallery.unknownDate")
             if out.last?.0 == key { out[out.count - 1].1.append(i) } else { out.append((key, [i])) }
         }
         assets = result
@@ -158,10 +159,10 @@ struct GalleryCell: View {
             .contentShape(Rectangle())
             .onTapGesture { open() }
             .contextMenu {
-                Button("Open", systemImage: "arrow.up.forward.square") { open() }
-                Button("Copy to Documents/Received", systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments([entry]) }
-                Button("Share", systemImage: "square.and.arrow.up") { model.share([entry]) }
-                Button("Properties", systemImage: "info.circle") { model.properties = PropertiesTarget(entries: model.photos.entries(single).filter { $0.id.hasSuffix("#0") }, folder: nil) }
+                Button(L("files.actions.open"), systemImage: "arrow.up.forward.square") { open() }
+                Button(L("files.actions.copyToReceived"), systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments([entry]) }
+                Button(L("files.actions.share"), systemImage: "square.and.arrow.up") { model.share([entry]) }
+                Button(L("files.actions.properties"), systemImage: "info.circle") { model.properties = PropertiesTarget(entries: model.photos.entries(single).filter { $0.id.hasSuffix("#0") }, folder: nil) }
             }
             .onAppear {
                 model.photos.thumbnail(asset, side: 110) { image = $0 }
@@ -173,7 +174,7 @@ struct GalleryCell: View {
     }
 
     private var entry: Entry {
-        Entry(id: asset.localIdentifier + "#0", name: "Photo", isFolder: false, target: .virtual("photos|\(asset.localIdentifier)|0"))
+        Entry(id: asset.localIdentifier + "#0", name: L("files.gallery.photoName"), isFolder: false, target: .virtual("photos|\(asset.localIdentifier)|0"))
     }
 
     private func open() {

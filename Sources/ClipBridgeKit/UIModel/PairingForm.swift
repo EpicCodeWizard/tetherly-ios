@@ -1,26 +1,27 @@
 import Foundation
+import L10n
 
 public enum PairingInputError: Error, Sendable, Equatable {
     case empty, notPairingLink, wrongVersion, missingHost, badHost, badPort, missingToken, badToken, badName
 
     public var message: String {
         switch self {
-        case .empty: return "Enter the pairing link or the fields below."
-        case .notPairingLink: return "That is not a ClipBridge pairing link."
-        case .wrongVersion: return "This pairing link is for a different version. Update both apps."
-        case .missingHost: return "Enter the PC address."
-        case .badHost: return "The PC address is not valid."
-        case .badPort: return "The port must be a number from 1 to 65535."
-        case .missingToken: return "Enter the pairing code."
-        case .badToken: return "The pairing code is not valid."
-        case .badName: return "The PC name is too long."
+        case .empty: return L("clipboard.pairingError.empty")
+        case .notPairingLink: return L("clipboard.pairingError.notPairingLink")
+        case .wrongVersion: return L("clipboard.pairingError.wrongVersion")
+        case .missingHost: return L("clipboard.pairingError.missingHost")
+        case .badHost: return L("clipboard.pairingError.badHost")
+        case .badPort: return L("clipboard.pairingError.badPort")
+        case .missingToken: return L("clipboard.pairingError.missingToken")
+        case .badToken: return L("clipboard.pairingError.badToken")
+        case .badName: return L("clipboard.pairingError.badName")
         }
     }
 }
 
 public enum PairingLink {
     public static let version = "2"
-    public static let defaultName = "PC"
+    public static var defaultName: String { L("clipboard.statusText.connection.defaultName") }
 
     public static func parse(_ text: String) -> Result<PairingRecord, PairingInputError> {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

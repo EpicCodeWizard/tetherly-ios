@@ -1,19 +1,20 @@
 import SwiftUI
 import TetherCore
+import L10n
 
 enum ViewMode: String, CaseIterable, Codable {
     case extraLarge, large, medium, small, list, details, tiles, content
 
     var title: String {
         switch self {
-        case .extraLarge: return "Extra large icons"
-        case .large: return "Large icons"
-        case .medium: return "Medium icons"
-        case .small: return "Small icons"
-        case .list: return "List"
-        case .details: return "Details"
-        case .tiles: return "Tiles"
-        case .content: return "Content"
+        case .extraLarge: return L("files.viewMode.extraLarge")
+        case .large: return L("files.viewMode.large")
+        case .medium: return L("files.viewMode.medium")
+        case .small: return L("files.viewMode.small")
+        case .list: return L("files.viewMode.list")
+        case .details: return L("files.viewMode.details")
+        case .tiles: return L("files.viewMode.tiles")
+        case .content: return L("files.viewMode.content")
         }
     }
 
@@ -39,11 +40,11 @@ enum BannerAction: Equatable {
 
     var title: String {
         switch self {
-        case .request: return "Allow access"
-        case .openSettings: return "Open Settings"
-        case .limitedPhotos: return "Select more photos"
-        case .addLocation: return "Add a location"
-        case .scan: return "Scan everything"
+        case .request: return L("files.banner.request")
+        case .openSettings: return L("files.banner.openSettings")
+        case .limitedPhotos: return L("files.banner.limitedPhotos")
+        case .addLocation: return L("files.banner.addLocation")
+        case .scan: return L("files.banner.scan")
         }
     }
 }

@@ -25,7 +25,7 @@ struct TetherFilesApp: App {
         }
         .onChange(of: phase) { _, p in
             if p == .background { model.enteredBackground() }
-            if p == .active, model.ready { model.runIncrementalProbe() }
+            if p == .active, model.ready { model.runIncrementalProbe(onForeground: true) }
         }
     }
 }

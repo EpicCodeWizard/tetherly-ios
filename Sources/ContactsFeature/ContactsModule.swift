@@ -1,6 +1,7 @@
 import Contacts
 import SwiftUI
 import TetherlyKit
+import L10n
 import UIKit
 
 /// Contacts as a portal feature: the PC keeps a searchable copy of the phone's contacts (list
@@ -10,7 +11,7 @@ public final class ContactsModule: FeatureModule {
     public static let shared = ContactsModule()
 
     public let id = "contacts"
-    public let title = "Contacts"
+    public var title: String { L("contacts.title") }
     public let systemImage = "person.crop.circle"
     public let portraitOnly = false
     public let feed = StatusFeed()
@@ -55,9 +56,9 @@ public final class ContactsModule: FeatureModule {
     public func currentStatus() -> FeatureStatus {
         if !ContactsSource.authorized {
             return CNContactStore.authorizationStatus(for: .contacts) == .notDetermined
-                ? .attention("Waiting for Contacts access") : .attention("Allow Contacts access in Settings")
+                ? .attention(L("contacts.status.waitingAccess")) : .attention(L("contacts.status.allowAccess"))
         }
-        return model.pcCount > 0 ? .connected("PC connected") : .running("Waiting for the PC")
+        return model.pcCount > 0 ? .connected(L("common.pcConnected")) : .running(L("common.waitingForPC"))
     }
 
     public func scenePhaseChanged(_ phase: ScenePhase) {
@@ -96,23 +97,21 @@ struct ContactsView: View {
                     HStack {
                         Image(systemName: model.pcCount > 0 ? "checkmark.circle.fill" : "cable.connector")
                             .foregroundStyle(model.pcCount > 0 ? .green : .secondary)
-                        Text(model.pcCount > 0 ? "PC connected" : "Waiting for the PC")
+                        Text(model.pcCount > 0 ? L("common.pcConnected") : L("common.waitingForPC"))
                     }
-                    LabeledContent("Access", value: model.authorized ? "Allowed" : "Off")
-                    LabeledContent("Contacts sent", value: "\(model.count)")
+                    LabeledContent(L("contacts.access"), value: model.authorized ? L("contacts.allowed") : L("contacts.off"))
+                    LabeledContent(L("contacts.sent"), value: "\(model.count)")
                 }
                 Section {
-                    Text("The PC keeps a searchable copy of your contacts and shows caller names. Names come first, photos after, then every change as you make it. Works over the cable, Wi-Fi and Bluetooth.")
+                    Text(L("contacts.about"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 if !model.authorized {
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
+                    Button(L("common.openSettings")) { SystemSettings.open() }
                 }
             }
-            .navigationTitle("Contacts")
+            .navigationTitle(L("contacts.title"))
             .onAppear { model.refresh() }
         }
     }

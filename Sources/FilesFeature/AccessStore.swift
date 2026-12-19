@@ -170,6 +170,9 @@ final class AccessStore: @unchecked Sendable {
         var stack = roots.map { PathUtil.standardize($0) }
         var seen = Set<String>()
         var n = 0
+        // each folder's cached entries, built once: a scan of every record per folder made the
+        // walk quadratic (a minute of full CPU on a large cache, and iOS kills the app for it)
+        let cachedKids: [String: [String]] = incremental ? childIndex() : [:]
         while let dir = stack.popLast() {
             if cancelled() { break }
             if !seen.insert(dir).inserted { continue }
@@ -187,7 +190,7 @@ final class AccessStore: @unchecked Sendable {
             if err != 0 { continue }
             if incremental {
                 let present = Set(kids.map { $0.name })
-                for stale in cache_children(dir) where !present.contains(leaf(stale, under: dir)) {
+                for stale in cachedKids[dir] ?? [] where !present.contains(leaf(stale, under: dir)) {
                     remove(stale)
                 }
             }
@@ -204,9 +207,17 @@ final class AccessStore: @unchecked Sendable {
         progress(n, n)
     }
 
-    private func cache_children(_ dir: String) -> [String] {
+    /// Every cached path under its parent folder (the same keys `AccessCache.children` finds).
+    private func childIndex() -> [String: [String]] {
         lock.lock(); defer { lock.unlock() }
-        return cache.children(of: dir)
+        var out: [String: [String]] = [:]
+        for key in cache.records.keys {
+            guard let slash = key.lastIndex(of: "/") else { continue }
+            let parent = slash == key.startIndex ? "/" : String(key[..<slash])
+            guard parent != key else { continue }
+            out[parent, default: []].append(key)
+        }
+        return out
     }
 
     private func leaf(_ path: String, under dir: String) -> String {

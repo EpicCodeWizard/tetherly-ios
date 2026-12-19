@@ -10,7 +10,7 @@ public enum PairingError: Error, Sendable, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .notPairingURL: return "This is not a ClipBridge pairing code"
+        case .notPairingURL: return "This is not a Tetherly pairing code"
         case .unsupportedVersion: return "This pairing code needs a newer version of the app"
         case .missingField: return "This pairing code is incomplete"
         case .badPort: return "This pairing code has an invalid port"

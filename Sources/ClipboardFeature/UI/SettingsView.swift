@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct SettingsView: View {
     @EnvironmentObject private var runtime: AppRuntime
@@ -28,13 +29,13 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Debug log", isOn: $runtime.debugEnabled)
-                    NavigationLink("Open debug log") { DebugLogView() }
+                    Toggle(L("clipboard.settings.debugLog"), isOn: $runtime.debugEnabled)
+                    NavigationLink(L("clipboard.settings.openDebugLog")) { DebugLogView() }
                 } footer: {
-                    Text("Keeps the last 100 requests and clipboard reads, including their content, on this phone only. Turning it off deletes them.")
+                    Text(L("clipboard.settings.debugFooter"))
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(L("clipboard.settings.navTitle"))
         }
     }
 }

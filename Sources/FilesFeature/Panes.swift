@@ -1,6 +1,7 @@
 import QuickLook
 import SwiftUI
 import TetherCore
+import L10n
 
 struct SidePane: View {
     @Environment(AppModel.self) private var model
@@ -14,12 +15,12 @@ struct SidePane: View {
                 if sel.count == 1, let p = sel[0].filePath, sel[0].denied == nil {
                     QLPreview(url: URL(fileURLWithPath: p))
                 } else {
-                    placeholder(sel.count == 1 ? "Open this item to preview it." : "Select a file to preview.")
+                    placeholder(sel.count == 1 ? L("files.panes.openToPreview") : L("files.panes.selectToPreview"))
                 }
             } else if sel.count == 1 {
                 ScrollView { DetailsSummary(entry: sel[0], tab: tab).padding(14) }
             } else if sel.count > 1 {
-                placeholder("\(sel.count) items selected")
+                placeholder(L("files.panes.itemsSelected", ["count": String(sel.count)]))
             } else {
                 VStack(spacing: 10) {
                     FileIcon(kind: addressIcon(tab.address, model: model), size: 72)
@@ -54,17 +55,17 @@ struct DetailsSummary: View {
             }
             Rectangle().fill(Theme.divider).frame(height: 1)
             PropertyRows(rows: basics(entry) + entry.details)
-            Button("Properties") { model.properties = PropertiesTarget(entries: [entry], folder: nil) }
+            Button(L("files.actions.properties")) { model.properties = PropertiesTarget(entries: [entry], folder: nil) }
                 .font(Theme.small).buttonStyle(.bordered)
         }
     }
 
     private func basics(_ e: Entry) -> [Detail] {
         var r: [Detail] = []
-        if let s = e.size { r.append(Detail("Size", ByteFormat.full(s))) }
-        if let d = e.modified { r.append(Detail("Date modified", explorerDate(d))) }
-        if let d = e.created { r.append(Detail("Date created", explorerDate(d))) }
-        if let n = e.note { r.append(Detail("Status", n)) }
+        if let s = e.size { r.append(Detail(L("files.props.size"), ByteFormat.full(s))) }
+        if let d = e.modified { r.append(Detail(L("files.props.dateModified"), explorerDate(d))) }
+        if let d = e.created { r.append(Detail(L("files.props.dateCreated"), explorerDate(d))) }
+        if let n = e.note { r.append(Detail(L("files.props.status"), n)) }
         return r
     }
 }
@@ -129,7 +130,7 @@ struct PropertiesSheet: View {
     private var title: String {
         if let e = entry { return e.name }
         if let a = target.folder { return model.book.title(a) }
-        return "\(target.entries.count) items"
+        return L("files.props.itemsCount", ["count": String(target.entries.count)])
     }
 
     var body: some View {
@@ -142,8 +143,8 @@ struct PropertiesSheet: View {
                     Spacer()
                 }
                 .padding(14)
-                Picker("Page", selection: $page) {
-                    ForEach(pages, id: \.self) { Text($0) }
+                Picker(L("files.props.page"), selection: $page) {
+                    ForEach(pages, id: \.self) { Text(pageTitle($0)) }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 14)
@@ -152,10 +153,10 @@ struct PropertiesSheet: View {
                 }
             }
             .background(Theme.content)
-            .navigationTitle("Properties")
+            .navigationTitle(L("files.actions.properties"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("common.ok")) { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -169,6 +170,14 @@ struct PropertiesSheet: View {
         return p
     }
 
+    private func pageTitle(_ page: String) -> String {
+        switch page {
+        case "Details": return L("files.props.pageDetails")
+        case "Security": return L("files.props.pageSecurity")
+        default: return L("files.props.pageGeneral")
+        }
+    }
+
     private var rows: [Detail] {
         switch page {
         case "Details": return entry?.details ?? []
@@ -178,25 +187,25 @@ struct PropertiesSheet: View {
             if let fs = fsSections.first(where: { $0.0 == "General" }) {
                 r = fs.1
             } else if let e = entry {
-                r.append(Detail("Type", e.typeName))
-                r.append(Detail("Location", model.book.text(tab.address)))
-                if let s = e.size { r.append(Detail("Size", ByteFormat.full(s))) }
-                if let d = e.created { r.append(Detail("Created", DateFormatter.longExplorer.string(from: d))) }
-                if let d = e.modified { r.append(Detail("Modified", DateFormatter.longExplorer.string(from: d))) }
+                r.append(Detail(L("files.props.type"), e.typeName))
+                r.append(Detail(L("files.props.location"), model.book.text(tab.address)))
+                if let s = e.size { r.append(Detail(L("files.props.size"), ByteFormat.full(s))) }
+                if let d = e.created { r.append(Detail(L("files.props.created"), DateFormatter.longExplorer.string(from: d))) }
+                if let d = e.modified { r.append(Detail(L("files.props.modified"), DateFormatter.longExplorer.string(from: d))) }
             } else if target.entries.count > 1 {
                 let bytes = target.entries.compactMap(\.size).reduce(0, +)
-                r.append(Detail("Contains", "\(target.entries.filter { !$0.isFolder }.count) files, \(target.entries.filter(\.isFolder).count) folders"))
-                r.append(Detail("Size of files", ByteFormat.full(bytes)))
+                r.append(Detail(L("files.props.contains"), L("files.props.filesFolders", ["files": String(target.entries.filter { !$0.isFolder }.count), "folders": String(target.entries.filter(\.isFolder).count)])))
+                r.append(Detail(L("files.props.sizeOfFiles"), ByteFormat.full(bytes)))
             } else if let a = target.folder {
-                r.append(Detail("Type", "Virtual folder"))
-                r.append(Detail("Location", model.book.text(a)))
-                r.append(Detail("Items", ByteFormat.items(tab.visible.count)))
+                r.append(Detail(L("files.props.type"), L("files.props.virtualFolder")))
+                r.append(Detail(L("files.props.location"), model.book.text(a)))
+                r.append(Detail(L("files.props.items"), ByteFormat.items(tab.visible.count)))
             }
             if let e = entry {
-                if let d = e.denied { r.append(Detail("Access", d)) }
-                if let n = e.note { r.append(Detail("Status", n)) }
+                if let d = e.denied { r.append(Detail(L("files.props.access"), d)) }
+                if let n = e.note { r.append(Detail(L("files.props.status"), n)) }
             }
-            if let totals { r.append(Detail("Contents", totals)) }
+            if let totals { r.append(Detail(L("files.props.contents"), totals)) }
             return r
         }
     }
@@ -207,10 +216,10 @@ struct PropertiesSheet: View {
         fsSections = sections
         var isDir: ObjCBool = false
         if FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue {
-            totals = "Calculating..."
+            totals = L("files.props.calculating")
             let t = await Task.detached { FileSystem.folderTotals(URL(fileURLWithPath: path), cancelled: { Task.isCancelled }) }.value
-            totals = "\(ByteFormat.full(t.bytes)), \(ByteFormat.short(t.onDisk)) on disk. \(ByteFormat.grouped(Int64(t.files))) files, \(ByteFormat.grouped(Int64(t.folders))) folders"
-                + (t.errors > 0 ? ", \(t.errors) unreadable" : "")
+            totals = L("files.props.totals", ["bytes": ByteFormat.full(t.bytes), "onDisk": ByteFormat.short(t.onDisk), "files": ByteFormat.grouped(Int64(t.files)), "folders": ByteFormat.grouped(Int64(t.folders))])
+                + (t.errors > 0 ? L("files.props.totalsUnreadable", ["count": String(t.errors)]) : "")
         }
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import L10n
 
 /// iCloud links for the two universal shortcuts. Nil means not set yet.
 public struct ShortcutLinks: Sendable, Equatable, Codable {
@@ -60,69 +61,77 @@ public enum ShortcutGuide {
         public var glyphName: String
     }
 
-    public static let send = Entry(
-        title: "Universal Send",
-        summary: "Sends your iPhone clipboard to the PC.",
-        addButton: "Add Send shortcut",
-        glyph: "square.and.arrow.up",
-        glyphName: "share")
-    public static let receive = Entry(
-        title: "Universal Receive",
-        summary: "Copies the PC clipboard to your iPhone.",
-        addButton: "Add Receive shortcut",
-        glyph: "square.and.arrow.down",
-        glyphName: "download")
+    public static var send: Entry {
+        Entry(
+            title: L("shortcuts.send.title"),
+            summary: L("shortcuts.send.summary"),
+            addButton: L("shortcuts.send.addButton"),
+            glyph: "square.and.arrow.up",
+            glyphName: L("shortcuts.send.glyphName"))
+    }
+    public static var receive: Entry {
+        Entry(
+            title: L("shortcuts.receive.title"),
+            summary: L("shortcuts.receive.summary"),
+            addButton: L("shortcuts.receive.addButton"),
+            glyph: "square.and.arrow.down",
+            glyphName: L("shortcuts.receive.glyphName"))
+    }
 
-    public static let intro = "Two shortcuts do the work. They talk to this app on your phone, so they work for anyone and hold no personal data."
-    public static let linksNotSet = "Links not set yet"
+    public static var intro: String { L("shortcuts.intro") }
+    public static var linksNotSet: String { L("shortcuts.linksNotSet") }
 
     public static func controlCenterSteps(for entry: Entry) -> [String] {
         [
-            "Swipe down from the top right corner to open Control Center.",
-            "Touch and hold an empty area, then tap Edit Control Center.",
-            "Tap Add a Control, then tap Shortcuts.",
-            "Pick \(entry.title) and choose the \(entry.glyphName) glyph.",
+            L("shortcuts.controlCenter.step1"),
+            L("shortcuts.controlCenter.step2"),
+            L("shortcuts.controlCenter.step3"),
+            L("shortcuts.controlCenter.step4", ["title": entry.title, "glyph": entry.glyphName]),
         ]
     }
 
-    public static let pasteTitle = "Paste from other apps"
-    public static let pasteSummary = "Full fidelity sends read the clipboard in the app. Allow it once so iOS stops asking."
-    public static let pasteSteps = [
-        "Open Settings and tap ClipBridge.",
-        "Tap Paste from Other Apps.",
-        "Choose Allow.",
-    ]
-    public static let pasteButton = "Open ClipBridge settings"
+    public static var pasteTitle: String { L("shortcuts.paste.title") }
+    public static var pasteSummary: String { L("shortcuts.paste.summary") }
+    public static var pasteSteps: [String] {
+        [
+            L("shortcuts.paste.step1"),
+            L("shortcuts.paste.step2"),
+            L("shortcuts.paste.step3"),
+        ]
+    }
+    public static var pasteButton: String { L("shortcuts.paste.button") }
 
     /// The shortcuts check `heartbeat.txt` in this app's folder before each run. A folder picked for the old
     /// ClipBridge app is not this app's folder, so the check fails and every run starts the app first (about 2 s).
-    public static let fasterTitle = "Start faster"
-    public static let fasterSummary = "If every run opens Tetherly first, the shortcut checks an old folder. Pick this app's folder once."
-    public static let fasterSteps = [
-        "Open the Shortcuts app, touch and hold Universal Send, then tap Edit.",
-        "Find the Get File action that reads heartbeat.txt.",
-        "Tap its folder and pick On My iPhone, then Tetherly.",
-        "Keep the path heartbeat.txt and Error If Not Found off, then tap Done.",
-        "Do the same in Universal Receive.",
-    ]
-    public static let heartbeatCurrent = "Heartbeat file is current."
-    public static let heartbeatMissing = "Heartbeat file is missing. Turn Clipboard on."
+    public static var fasterTitle: String { L("shortcuts.faster.title") }
+    public static var fasterSummary: String { L("shortcuts.faster.summary") }
+    public static var fasterSteps: [String] {
+        [
+            L("shortcuts.faster.step1"),
+            L("shortcuts.faster.step2"),
+            L("shortcuts.faster.step3"),
+            L("shortcuts.faster.step4"),
+            L("shortcuts.faster.step5"),
+        ]
+    }
+    public static var heartbeatCurrent: String { L("shortcuts.heartbeat.current") }
+    public static var heartbeatMissing: String { L("shortcuts.heartbeat.missing") }
 }
 
 public enum SettingsText {
-    public static let fullFidelityTitle = "Full fidelity"
+    public static var fullFidelityTitle: String { L("clipboard.settings.fullFidelity.title") }
     public static func fullFidelity(_ value: AppSettings.FullFidelity) -> (label: String, detail: String) {
         switch value {
-        case .auto: return ("Auto", "Sends what the shortcut passes. Fast and stays in the background.")
-        case .always: return ("Always", "Opens ClipBridge to read every format. Slower but lossless.")
+        case .auto: return (L("clipboard.settings.fullFidelity.autoLabel"), L("clipboard.settings.fullFidelity.autoDetail"))
+        case .always: return (L("clipboard.settings.fullFidelity.alwaysLabel"), L("clipboard.settings.fullFidelity.alwaysDetail"))
         }
     }
 
-    public static let keepWindowsFormatsTitle = "Keep Windows formats"
+    public static var keepWindowsFormatsTitle: String { L("clipboard.settings.keepWindowsFormats.title") }
     public static func keepWindowsFormats(_ value: AppSettings.KeepWindowsFormats) -> (label: String, detail: String) {
         switch value {
-        case .auto: return ("Auto", "Pastes the best iPhone format. Windows only formats are dropped.")
-        case .always: return ("Always", "Opens ClipBridge to keep Windows formats for pasting back on a PC.")
+        case .auto: return (L("clipboard.settings.keepWindowsFormats.autoLabel"), L("clipboard.settings.keepWindowsFormats.autoDetail"))
+        case .always: return (L("clipboard.settings.keepWindowsFormats.alwaysLabel"), L("clipboard.settings.keepWindowsFormats.alwaysDetail"))
         }
     }
 }

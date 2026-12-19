@@ -3,6 +3,7 @@ import Network
 import Photos
 import UIKit
 import TetherCore
+import L10n
 
 protocol LibraryProvider: AnyObject {
     var id: String { get }
@@ -31,7 +32,7 @@ struct ProviderError: LocalizedError {
 /// Every PHAssetResource (original, RAW, Live Photo video, edits) is its own file.
 final class PhotosProvider: LibraryProvider {
     let id = "photos"
-    let title = "Photos"
+    var title: String { L("files.libraries.photos.title") }
     let icon = IconKind.libraryPhotos
 
     static var status: PHAuthorizationStatus { PHPhotoLibrary.authorizationStatus(for: .readWrite) }
@@ -52,9 +53,9 @@ final class PhotosProvider: LibraryProvider {
     func accessBanner() -> Banner? {
         switch Self.status {
         case .authorized: return nil
-        case .limited: return Banner(text: "Limited access: only the photos you picked are shown.", action: .limitedPhotos)
-        case .notDetermined: return Banner(text: "Tether Files needs permission to show your photos.", action: .request(id))
-        default: return Banner(text: "Access to Photos is off for Tether Files.", action: .openSettings)
+        case .limited: return Banner(text: L("files.libraries.photos.limited"), action: .limitedPhotos)
+        case .notDetermined: return Banner(text: L("files.libraries.photos.needsPermission"), action: .request(id))
+        default: return Banner(text: L("files.libraries.photos.accessOff"), action: .openSettings)
         }
     }
 
@@ -74,17 +75,17 @@ final class PhotosProvider: LibraryProvider {
             let opts = PHFetchOptions()
             opts.predicate = NSPredicate(format: "favorite == YES")
             listing.entries = [
-                folder("all", "All photos and videos", PHAsset.fetchAssets(with: nil).count),
-                folder("images", "Photos", images),
-                folder("videos", "Videos", videos),
-                folder("favorites", "Favorites", PHAsset.fetchAssets(with: opts).count),
-                folder("albums", "Albums", nil),
-                folder("types", "Media types", nil),
-                folder("smart", "Smart albums", nil),
-                Entry(id: "meta", name: "Photo library metadata.json", isFolder: false, target: .virtual("photos|meta")),
+                folder("all", L("files.libraries.photos.all"), PHAsset.fetchAssets(with: nil).count),
+                folder("images", L("files.libraries.photos.images"), images),
+                folder("videos", L("files.libraries.photos.videos"), videos),
+                folder("favorites", L("files.libraries.photos.favorites"), PHAsset.fetchAssets(with: opts).count),
+                folder("albums", L("files.libraries.photos.albums"), nil),
+                folder("types", L("files.libraries.photos.mediaTypes"), nil),
+                folder("smart", L("files.libraries.photos.smartAlbums"), nil),
+                Entry(id: "meta", name: L("files.libraries.photos.metadataFileName"), isFolder: false, target: .virtual("photos|meta")),
             ]
-            listing.titles = ["all": "All photos and videos", "images": "Photos", "videos": "Videos",
-                              "favorites": "Favorites", "albums": "Albums", "smart": "Smart albums", "types": "Media types"]
+            listing.titles = ["all": L("files.libraries.photos.all"), "images": L("files.libraries.photos.images"), "videos": L("files.libraries.photos.videos"),
+                              "favorites": L("files.libraries.photos.favorites"), "albums": L("files.libraries.photos.albums"), "smart": L("files.libraries.photos.smartAlbums"), "types": L("files.libraries.photos.mediaTypes")]
         case "albums", "smart":
             let type: PHAssetCollectionType = comps[0] == "albums" ? .album : .smartAlbum
             if comps.count == 1 {
@@ -101,7 +102,7 @@ final class PhotosProvider: LibraryProvider {
                         if (count ?? PHAsset.fetchAssets(in: c, options: probe).count) == 0 { return }
                     }
                     let cid = Address.escape(c.localIdentifier)
-                    let name = c.localizedTitle ?? "Untitled album"
+                    let name = c.localizedTitle ?? L("files.libraries.photos.untitledAlbum")
                     out.append(Entry(id: cid, name: name, isFolder: true, modified: c.endDate, created: c.startDate,
                                      target: .address(.library(self.id, comps + [cid])), note: count.map { ByteFormat.items($0) }))
                     listing.titles[cid] = name
@@ -110,10 +111,10 @@ final class PhotosProvider: LibraryProvider {
             } else {
                 let lid = Address.unescape(comps[1])
                 guard let c = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [lid], options: nil).firstObject else {
-                    listing.banner = Banner(text: "This album no longer exists.")
+                    listing.banner = Banner(text: L("files.libraries.photos.albumGone"))
                     return listing
                 }
-                listing.titles[comps[1]] = c.localizedTitle ?? "Album"
+                listing.titles[comps[1]] = c.localizedTitle ?? L("files.libraries.photos.album")
                 listing.entries = entries(PHAsset.fetchAssets(in: c, options: sortedOptions()))
             }
         case "types":
@@ -138,17 +139,17 @@ final class PhotosProvider: LibraryProvider {
             o.predicate = NSPredicate(format: "favorite == YES")
             listing.entries = entries(PHAsset.fetchAssets(with: o))
         default:
-            listing.banner = Banner(text: "This folder doesn't exist.")
+            listing.banner = Banner(text: L("files.libraries.photos.folderMissing"))
         }
         return listing
     }
 
     static let subtypes: [(String, String, PHAssetMediaSubtype)] = [
-        ("screenshots", "Screenshots", .photoScreenshot), ("live", "Live Photos", .photoLive),
-        ("portrait", "Portrait", .photoDepthEffect), ("panoramas", "Panoramas", .photoPanorama),
-        ("hdr", "HDR", .photoHDR), ("slomo", "Slo-mo", .videoHighFrameRate),
-        ("timelapse", "Time-lapse", .videoTimelapse), ("cinematic", "Cinematic", .videoCinematic),
-        ("streamed", "Streamed videos", .videoStreamed),
+        ("screenshots", L("files.libraries.photos.types.screenshots"), .photoScreenshot), ("live", L("files.libraries.photos.types.live"), .photoLive),
+        ("portrait", L("files.libraries.photos.types.portrait"), .photoDepthEffect), ("panoramas", L("files.libraries.photos.types.panoramas"), .photoPanorama),
+        ("hdr", L("files.libraries.photos.types.hdr"), .photoHDR), ("slomo", L("files.libraries.photos.types.slomo"), .videoHighFrameRate),
+        ("timelapse", L("files.libraries.photos.types.timelapse"), .videoTimelapse), ("cinematic", L("files.libraries.photos.types.cinematic"), .videoCinematic),
+        ("streamed", L("files.libraries.photos.types.streamed"), .videoStreamed),
     ]
 
     static func subtypePredicate(_ key: String) -> NSPredicate {
@@ -165,20 +166,20 @@ final class PhotosProvider: LibraryProvider {
 
     static func resourceTypeName(_ t: PHAssetResourceType) -> String {
         switch t {
-        case .photo: return "Original photo"
-        case .video: return "Original video"
-        case .audio: return "Audio"
-        case .alternatePhoto: return "Alternate photo (RAW or JPEG pair)"
-        case .fullSizePhoto: return "Edited photo"
-        case .fullSizeVideo: return "Edited video"
-        case .adjustmentData: return "Adjustment data"
-        case .adjustmentBasePhoto: return "Adjustment base photo"
-        case .pairedVideo: return "Live Photo video"
-        case .fullSizePairedVideo: return "Edited Live Photo video"
-        case .adjustmentBasePairedVideo: return "Live Photo base video"
-        case .adjustmentBaseVideo: return "Adjustment base video"
-        case .photoProxy: return "Photo proxy"
-        @unknown default: return "Resource"
+        case .photo: return L("files.libraries.photos.resourceType.photo")
+        case .video: return L("files.libraries.photos.resourceType.video")
+        case .audio: return L("files.libraries.photos.resourceType.audio")
+        case .alternatePhoto: return L("files.libraries.photos.resourceType.alternatePhoto")
+        case .fullSizePhoto: return L("files.libraries.photos.resourceType.fullSizePhoto")
+        case .fullSizeVideo: return L("files.libraries.photos.resourceType.fullSizeVideo")
+        case .adjustmentData: return L("files.libraries.photos.resourceType.adjustmentData")
+        case .adjustmentBasePhoto: return L("files.libraries.photos.resourceType.adjustmentBasePhoto")
+        case .pairedVideo: return L("files.libraries.photos.resourceType.pairedVideo")
+        case .fullSizePairedVideo: return L("files.libraries.photos.resourceType.fullSizePairedVideo")
+        case .adjustmentBasePairedVideo: return L("files.libraries.photos.resourceType.adjustmentBasePairedVideo")
+        case .adjustmentBaseVideo: return L("files.libraries.photos.resourceType.adjustmentBaseVideo")
+        case .photoProxy: return L("files.libraries.photos.resourceType.photoProxy")
+        @unknown default: return L("files.libraries.photos.resourceType.other")
         }
     }
 
@@ -190,12 +191,12 @@ final class PhotosProvider: LibraryProvider {
             // cached per asset: a live lookup costs several ms each, minutes on a large library
             let resources = cache.resources(for: asset)
             var details = PhotosProvider.details(asset)
-            details.append(Detail("Resources", resources.map { "\($0.name) (\(PhotosProvider.resourceTypeName($0.kind)))" }.joined(separator: "\n")))
+            details.append(Detail(L("files.details.resources"), resources.map { "\($0.name) (\(PhotosProvider.resourceTypeName($0.kind)))" }.joined(separator: "\n")))
             for (i, r) in resources.enumerated() {
                 let primary = i == 0
                 var d = details
-                d.insert(Detail("Resource", PhotosProvider.resourceTypeName(r.kind)), at: 0)
-                d.insert(Detail("Uniform type", r.uti), at: 1)
+                d.insert(Detail(L("files.details.resource"), PhotosProvider.resourceTypeName(r.kind)), at: 0)
+                d.insert(Detail(L("files.details.uniformType"), r.uti), at: 1)
                 out.append(Entry(
                     id: asset.localIdentifier + "#\(i)", name: r.name, isFolder: false,
                     size: r.size,
@@ -211,30 +212,30 @@ final class PhotosProvider: LibraryProvider {
 
     static func details(_ a: PHAsset) -> [Detail] {
         var d: [Detail] = [
-            Detail("Media type", a.mediaType == .video ? "Video" : (a.mediaType == .image ? "Photo" : "Other")),
-            Detail("Dimensions", "\(a.pixelWidth) x \(a.pixelHeight)"),
-            Detail("Local identifier", a.localIdentifier),
-            Detail("Favorite", a.isFavorite ? "Yes" : "No"),
+            Detail(L("files.details.mediaType"), a.mediaType == .video ? L("files.libraries.photos.mediaVideo") : (a.mediaType == .image ? L("files.libraries.photos.mediaPhoto") : L("files.libraries.photos.mediaOther"))),
+            Detail(L("files.details.dimensions"), L("files.libraries.photos.dimensionsValue", ["w": String(a.pixelWidth), "h": String(a.pixelHeight)])),
+            Detail(L("files.details.localIdentifier"), a.localIdentifier),
+            Detail(L("files.details.favorite"), a.isFavorite ? L("common.yes") : L("common.no")),
         ]
-        if a.duration > 0 { d.append(Detail("Duration", String(format: "%.1f s", a.duration))) }
+        if a.duration > 0 { d.append(Detail(L("files.details.duration"), L("files.libraries.photos.secondsValue", ["value": String(format: "%.1f", a.duration)]))) }
         if let l = a.location {
-            d.append(Detail("Location", String(format: "%.6f, %.6f", l.coordinate.latitude, l.coordinate.longitude)))
-            d.append(Detail("Altitude", String(format: "%.1f m", l.altitude)))
+            d.append(Detail(L("files.details.location"), String(format: "%.6f, %.6f", l.coordinate.latitude, l.coordinate.longitude)))
+            d.append(Detail(L("files.details.altitude"), L("files.libraries.photos.metersValue", ["value": String(format: "%.1f", l.altitude)])))
         }
         var subtypes: [String] = []
         let s = a.mediaSubtypes
-        if s.contains(.photoLive) { subtypes.append("Live Photo") }
-        if s.contains(.photoHDR) { subtypes.append("HDR") }
-        if s.contains(.photoPanorama) { subtypes.append("Panorama") }
-        if s.contains(.photoScreenshot) { subtypes.append("Screenshot") }
-        if s.contains(.photoDepthEffect) { subtypes.append("Portrait") }
-        if s.contains(.videoHighFrameRate) { subtypes.append("Slo-mo") }
-        if s.contains(.videoTimelapse) { subtypes.append("Time-lapse") }
-        if s.contains(.videoCinematic) { subtypes.append("Cinematic") }
-        if !subtypes.isEmpty { d.append(Detail("Subtypes", subtypes.joined(separator: ", "))) }
-        if a.representsBurst { d.append(Detail("Burst", a.burstIdentifier ?? "Yes")) }
-        if a.hasAdjustments { d.append(Detail("Edited", "Yes")) }
-        d.append(Detail("Hidden", a.isHidden ? "Yes" : "No"))
+        if s.contains(.photoLive) { subtypes.append(L("files.libraries.photos.subtype.livePhoto")) }
+        if s.contains(.photoHDR) { subtypes.append(L("files.libraries.photos.subtype.hdr")) }
+        if s.contains(.photoPanorama) { subtypes.append(L("files.libraries.photos.subtype.panorama")) }
+        if s.contains(.photoScreenshot) { subtypes.append(L("files.libraries.photos.subtype.screenshot")) }
+        if s.contains(.photoDepthEffect) { subtypes.append(L("files.libraries.photos.subtype.portrait")) }
+        if s.contains(.videoHighFrameRate) { subtypes.append(L("files.libraries.photos.subtype.sloMo")) }
+        if s.contains(.videoTimelapse) { subtypes.append(L("files.libraries.photos.subtype.timeLapse")) }
+        if s.contains(.videoCinematic) { subtypes.append(L("files.libraries.photos.subtype.cinematic")) }
+        if !subtypes.isEmpty { d.append(Detail(L("files.details.subtypes"), subtypes.joined(separator: ", "))) }
+        if a.representsBurst { d.append(Detail(L("files.details.burst"), a.burstIdentifier ?? L("common.yes"))) }
+        if a.hasAdjustments { d.append(Detail(L("files.details.edited"), L("common.yes"))) }
+        d.append(Detail(L("files.details.hidden"), a.isHidden ? L("common.yes") : L("common.no")))
         return d
     }
 
@@ -243,10 +244,10 @@ final class PhotosProvider: LibraryProvider {
         let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
         guard parts.count == 2, let index = Int(parts[1]),
               let asset = PHAsset.fetchAssets(withLocalIdentifiers: [parts[0]], options: nil).firstObject else {
-            throw ProviderError(message: "This photo is no longer in the library.")
+            throw ProviderError(message: L("files.libraries.photos.photoGone"))
         }
         let resources = PHAssetResource.assetResources(for: asset)
-        guard index < resources.count else { throw ProviderError(message: "This resource is no longer available.") }
+        guard index < resources.count else { throw ProviderError(message: L("files.libraries.photos.resourceGone")) }
         let r = resources[index]
         let url = Exports.folder().appendingPathComponent(Exports.safe(r.originalFilename))
         let opts = PHAssetResourceRequestOptions()
@@ -272,7 +273,7 @@ final class PhotosProvider: LibraryProvider {
     }
 
     private func metadataExport() throws -> URL {
-        try Exports.write(try metadataData(), name: "Photo library metadata.json")
+        try Exports.write(try metadataData(), name: L("files.libraries.photos.metadataFileName"))
     }
 
     func leafData(_ key: String) async -> Data? {

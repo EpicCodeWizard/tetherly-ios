@@ -1,5 +1,6 @@
 import Foundation
 import TetherCore
+import L10n
 
 /// iCloud Drive for the mirror. A free Apple ID cannot sign the iCloud Documents entitlement, so
 /// the live query finds nothing; picked Locations are the working path.
@@ -8,17 +9,16 @@ enum CloudDrive {
     static var isAvailable: Bool { containerURL != nil }
 
     static let unavailableReason =
-        "iCloud Drive can't be read directly here: a free Apple ID can't sign the iCloud entitlement. "
-        + "Add iCloud Drive as a Location (the \u{201C}...\u{201D} menu) to browse it."
+        L("files.cloud.unavailableReason")
 
     static func entries(_ items: [CloudItem], under base: String) -> [Entry] {
         CloudMap.entries(items, under: base)
     }
 
     static func unavailableEntry(under base: String) -> Entry {
-        Entry(id: base + "/#icloud-unavailable", name: "iCloud Drive unavailable.txt", isFolder: false,
+        Entry(id: base + "/#icloud-unavailable", name: L("files.cloud.unavailableFileName"), isFolder: false,
               target: .virtual("note|icloud"), denied: unavailableReason, inaccessible: true,
-              details: [Detail("Why", unavailableReason)])
+              details: [Detail(L("files.cloud.why"), unavailableReason)])
     }
 
     /// Needs the iCloud entitlement (paid account); returns [] otherwise.

@@ -1,5 +1,6 @@
 import SwiftUI
 import TetherCore
+import L10n
 
 /// First launch: every permission once, the folder picker for the broad roots, then the full probe.
 struct OnboardingView: View {
@@ -12,7 +13,7 @@ struct OnboardingView: View {
             HStack(spacing: 12) {
                 FileIcon(kind: .home, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Welcome to Tether Files").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(L("files.onboarding.welcome")).font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
                     Text(subtitle).font(Theme.small).foregroundStyle(Theme.secondary)
                 }
                 Spacer()
@@ -33,26 +34,26 @@ struct OnboardingView: View {
 
     private var subtitle: String {
         switch step {
-        case 0: return "Step 1 of 3: access to your libraries"
-        case 1: return "Step 2 of 3: locations"
-        default: return "Step 3 of 3: indexing"
+        case 0: return L("files.onboarding.step1")
+        case 1: return L("files.onboarding.step2")
+        default: return L("files.onboarding.step3")
         }
     }
 
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Tether Files can show your photos, music, contacts, calendars and reminders as files. iOS asks once for each. Allow them now and the app just works afterward.")
+            Text(L("files.onboarding.permissionsIntro"))
                 .font(Theme.body).foregroundStyle(Theme.text)
-            bullet("photo.fill", "Photos", "Every photo and video, originals, metadata, export")
-            bullet("music.note", "Media and Apple Music", "Your music library as files")
-            bullet("person.crop.circle.fill", "Contacts", "Each contact as a vCard")
-            bullet("calendar", "Calendars", "Each calendar as iCalendar files")
-            bullet("checklist", "Reminders", "Each list as iCalendar files")
-            bullet("network", "Local network", "Find file servers on your Wi-Fi")
-            Text("You can change any of these later in Settings, or grant them one at a time from each section.")
+            bullet("photo.fill", L("files.onboarding.photos.title"), L("files.onboarding.photos.detail"))
+            bullet("music.note", L("files.onboarding.music.title"), L("files.onboarding.music.detail"))
+            bullet("person.crop.circle.fill", L("files.onboarding.contacts.title"), L("files.onboarding.contacts.detail"))
+            bullet("calendar", L("files.onboarding.calendars.title"), L("files.onboarding.calendars.detail"))
+            bullet("checklist", L("files.onboarding.reminders.title"), L("files.onboarding.reminders.detail"))
+            bullet("network", L("files.onboarding.localNetwork.title"), L("files.onboarding.localNetwork.detail"))
+            Text(L("files.onboarding.permissionsFooter"))
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
             HStack {
-                Button("Not now") { step = 1 }
+                Button(L("files.onboarding.notNow")) { step = 1 }
                     .buttonStyle(.bordered)
                 Spacer()
                 Button {
@@ -65,7 +66,7 @@ struct OnboardingView: View {
                 } label: {
                     HStack(spacing: 6) {
                         if working { ProgressView().controlSize(.small) }
-                        Text(working ? "Asking..." : "Allow access")
+                        Text(working ? L("files.onboarding.asking") : L("files.onboarding.allowAccess"))
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -78,16 +79,16 @@ struct OnboardingView: View {
 
     private var locations: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("iOS does not let apps open folders like On My iPhone, iCloud Drive or a connected drive on their own. You pick them once in the system dialog and Tether Files remembers each one.")
+            Text(L("files.onboarding.locationsIntro"))
                 .font(Theme.body).foregroundStyle(Theme.text)
-            Text("Tip: in the dialog, open the sidebar and pick the top of On My iPhone and iCloud Drive to grant all of each. You can add more later from the Locations pane.")
+            Text(L("files.onboarding.locationsTip"))
                 .font(Theme.small).foregroundStyle(Theme.secondary)
             Button { model.addLocation() } label: {
-                Label("Choose locations", systemImage: "externaldrive.badge.plus")
+                Label(L("files.onboarding.chooseLocations"), systemImage: "externaldrive.badge.plus")
             }
             .buttonStyle(.borderedProminent)
             if !model.locations.items.isEmpty {
-                Text("Granted").font(Theme.header).foregroundStyle(Theme.secondary).padding(.top, 4)
+                Text(L("files.onboarding.granted")).font(Theme.header).foregroundStyle(Theme.secondary).padding(.top, 4)
                 ForEach(model.locations.items) { loc in
                     HStack(spacing: 8) {
                         FileIcon(kind: .drive, size: 18)
@@ -98,9 +99,9 @@ struct OnboardingView: View {
                 }
             }
             HStack {
-                Button("Back") { step = 0 }.buttonStyle(.bordered)
+                Button(L("common.back")) { step = 0 }.buttonStyle(.bordered)
                 Spacer()
-                Button("Continue") { step = 2 }.buttonStyle(.borderedProminent)
+                Button(L("common.continue")) { step = 2 }.buttonStyle(.borderedProminent)
             }
             .padding(.top, 8)
         }
@@ -109,23 +110,23 @@ struct OnboardingView: View {
 
     private var preparing: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Indexing")
+            Text(L("files.onboarding.indexingTitle"))
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
-            Text("Tether Files is indexing the file system once and caching the result, so folders open instantly afterward with the right enabled and blocked items. This can take a little while on the first launch.")
+            Text(L("files.onboarding.indexingIntro"))
                 .font(Theme.body).foregroundStyle(Theme.secondary)
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: min(1, max(0, model.probe.fraction)))
                     .progressViewStyle(.linear)
                     .tint(Theme.accent)
                 HStack {
-                    Text("\(Int((min(1, model.probe.fraction)) * 100))%")
+                    Text(L("files.onboarding.indexingPercent", ["percent": String(Int((min(1, model.probe.fraction)) * 100))]))
                         .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
                     Spacer()
-                    Text("Indexing \(ByteFormat.grouped(Int64(model.probe.processed))) folders")
+                    Text(L("files.onboarding.indexingFolders", ["count": ByteFormat.grouped(Int64(model.probe.processed))]))
                         .font(Theme.caption).foregroundStyle(Theme.secondary)
                 }
             }
-            Text("Please keep Tether Files open until this finishes. It opens on its own when indexing is done.")
+            Text(L("files.onboarding.keepOpen"))
                 .font(Theme.caption).foregroundStyle(Theme.secondary)
             Spacer(minLength: 20)
             HStack {

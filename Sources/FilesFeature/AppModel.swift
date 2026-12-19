@@ -10,6 +10,7 @@ import MediaPlayer
 import Network
 import UniformTypeIdentifiers
 import TetherCore
+import L10n
 
 struct ProbeProgress {
     var running = false
@@ -51,7 +52,7 @@ final class AppModel {
     var incrementalProbing = false
     var showOnboarding = false
     var ready = false
-    var loadingPhase = "Starting"
+    var loadingPhase = L("files.status.starting")
     var canProceed = false
     @ObservationIgnored private var booting = false
     @ObservationIgnored private var didReady = false
@@ -127,11 +128,11 @@ final class AppModel {
         let os = ProcessInfo.processInfo.operatingSystemVersionString
         let store = access
 
-        loadingPhase = "Loading index"
+        loadingPhase = L("files.app.phase.loadingIndex")
         await Task.detached { store.load(osVersion: os) }.value
         tick("cache loaded (\(store.recordCount) records)")
 
-        loadingPhase = "Resolving locations"
+        loadingPhase = L("files.app.phase.resolvingLocations")
         let items = locations.items
         let resolvedData = await Task.detached { AppModel.resolveLocations(items) }.value
         for (id, url) in resolvedData.pairs { resolved[id] = url }
@@ -155,12 +156,12 @@ final class AppModel {
             tick("server started")
         }
 
-        loadingPhase = "Warming up"
+        loadingPhase = L("files.app.phase.warmingUp")
         await warm()
         tick("warmed")
 
         // optional phase: Proceed opens the app on the current cache
-        loadingPhase = "Updating access"
+        loadingPhase = L("files.app.phase.updatingAccess")
         canProceed = true
         let before = store.recordCount
         await incrementalProbeAwait()
@@ -298,20 +299,20 @@ final class AppModel {
     func provider(_ id: String) -> LibraryProvider? { providers.first { $0.id == id } }
 
     func rebuildBook() {
-        var titles: [String: String] = [Address.librariesID: "Tether-Libraries"]
+        var titles: [String: String] = [Address.librariesID: L("files.nav.tetherLibraries")]
         for p in providers { titles[p.id] = p.title }
         book.libraryTitles = titles
-        book.locationsTitle = "Tether-Locations"
+        book.locationsTitle = L("files.nav.tetherLocations")
         book.bookmarkNames = Dictionary(uniqueKeysWithValues: locations.items.map { ($0.id, $0.name) })
     }
 
     func rootVirtualEntries() -> [Entry] {
-        [Entry(id: "libraries", name: "Tether-Libraries", isFolder: true, typeName: "Libraries", icon: .libraries,
+        [Entry(id: "libraries", name: L("files.nav.tetherLibraries"), isFolder: true, typeName: L("files.app.type.libraries"), icon: .libraries,
                target: .address(.libraries),
-               details: [Detail("Type", "Your photos, music, contacts, calendars, reminders and clipboard, shown as files")]),
-         Entry(id: "locations", name: "Tether-Locations", isFolder: true, typeName: "Locations", icon: .drive,
+               details: [Detail(L("files.details.type"), L("files.app.librariesDescription"))]),
+         Entry(id: "locations", name: L("files.nav.tetherLocations"), isFolder: true, typeName: L("files.app.type.locations"), icon: .drive,
                target: .address(.locations),
-               details: [Detail("Type", "Folders you picked: On My iPhone, iCloud Drive, connected and network drives")])]
+               details: [Detail(L("files.details.type"), L("files.app.locationsDescription"))])]
     }
 
     func persist() {
@@ -340,10 +341,10 @@ final class AppModel {
             for url in urls {
                 _ = url.startAccessingSecurityScopedResource()
                 guard let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
-                    self.alert = AlertInfo(title: "Couldn't add location", message: "The provider didn't allow a lasting bookmark for \(url.lastPathComponent).")
+                    self.alert = AlertInfo(title: L("files.app.addLocationFailed.title"), message: L("files.app.addLocationFailed.message", ["name": url.lastPathComponent]))
                     continue
                 }
-                let item = self.locations.add(name: url.lastPathComponent.ifEmpty("Location"), bookmark: data, path: url.path)
+                let item = self.locations.add(name: url.lastPathComponent.ifEmpty(L("files.app.defaultLocationName")), bookmark: data, path: url.path)
                 self.resolved[item.id] = url
                 // the bookmark now grants this subtree: drop stale denied records so it re-probes
                 self.access.dropSubtree(PathUtil.standardize(url.resolvingSymlinksInPath().path))
@@ -493,7 +494,7 @@ final class AppModel {
             let have = Set(listing.entries.map(\.id))
             for e in rootVirtualEntries() where !have.contains(e.id) { listing.entries.append(e) }
             listing.drives = []  // drives live on Home
-            listing.banner = Banner(text: "Your iPhone's file system. Items apps can't read are hidden; turn on View > Show > Inaccessible items to see them.")
+            listing.banner = Banner(text: L("files.app.rootBanner"))
         }
         for (k, v) in listing.titles { book.componentTitles[k] = v }
         tab.listing = listing
@@ -551,12 +552,12 @@ final class AppModel {
     private func librariesRoot() -> Listing {
         var l = Listing()
         l.entries = providers.map { p in
-            Entry(id: p.id, name: p.title, isFolder: true, typeName: "Library", icon: p.icon,
-                  target: .address(.library(p.id, [])), group: "Available to apps")
+            Entry(id: p.id, name: p.title, isFolder: true, typeName: L("files.app.type.library"), icon: p.icon,
+                  target: .address(.library(p.id, [])), group: L("files.app.group.available"))
         }
         l.entries += AppModel.outOfReach.map { name, reason in
-            Entry(id: "blocked-" + name, name: name, isFolder: true, typeName: "Not available", icon: .folder,
-                  target: .address(.libraries), denied: reason, group: "Not available to any app", inaccessible: true)
+            Entry(id: "blocked-" + name, name: name, isFolder: true, typeName: L("files.app.type.notAvailable"), icon: .folder,
+                  target: .address(.libraries), denied: reason, group: L("files.app.group.notAvailable"), inaccessible: true)
         }
         return l
     }
@@ -566,17 +567,17 @@ final class AppModel {
         l.entries = locations.items.map { loc in
             // a location is a shortcut to its real path; access stays bookmark-scoped
             if let real = realPath(loc), let addr = realAddress(loc) {
-                return Entry(id: loc.id, name: loc.name, isFolder: true, typeName: "Location", icon: .drive,
+                return Entry(id: loc.id, name: loc.name, isFolder: true, typeName: L("files.app.type.location"), icon: .drive,
                              target: .address(addr), note: real,
-                             details: [Detail("Shortcut to", real), Detail("Added", explorerDate(loc.added))])
+                             details: [Detail(L("files.app.detail.shortcutTo"), real), Detail(L("files.app.detail.added"), explorerDate(loc.added))])
             }
-            return Entry(id: loc.id, name: loc.name, isFolder: true, typeName: "Location", icon: .drive,
+            return Entry(id: loc.id, name: loc.name, isFolder: true, typeName: L("files.app.type.location"), icon: .drive,
                          target: .address(.locations),
-                         denied: "This location can't be opened. Remove it and pick the folder again.",
+                         denied: L("files.app.locationUnavailable"),
                          note: loc.path,
-                         details: [Detail("Bookmarked path", loc.path), Detail("Added", explorerDate(loc.added))])
+                         details: [Detail(L("files.app.detail.bookmarkedPath"), loc.path), Detail(L("files.app.detail.added"), explorerDate(loc.added))])
         }
-        l.banner = Banner(text: "Each location is a shortcut to its real path. Pick the root of On My iPhone, iCloud Drive or a connected drive to browse all of it. Each is remembered across relaunch.", action: .addLocation)
+        l.banner = Banner(text: L("files.app.locationsBanner"), action: .addLocation)
         return l
     }
 
@@ -594,14 +595,14 @@ final class AppModel {
             guard let url = url(for: address) else {
                 var l = Listing()
                 l.banner = Banner(text: locations.item(id) == nil
-                    ? "This location was removed."
-                    : "This location can't be opened. Remove it and pick the folder again.")
+                    ? L("files.app.locationRemoved")
+                    : L("files.app.locationUnavailable"))
                 return l
             }
             var l = await Task.detached {
                 FileSystem.list(url: url, store: store, grantedRoots: granted) { address.appending($0) ?? .home }
             }.value
-            if l.banner?.text == "This folder is read-only for apps." { l.banner = nil }
+            if l.banner?.text == L("files.fs.readOnly") { l.banner = nil }
             return l
         case .library(let id, let comps):
             guard let p = provider(id) else { return Listing() }
@@ -613,16 +614,16 @@ final class AppModel {
 
     /// User data iOS gives no public read API for. Listed so the gap is visible.
     static let outOfReach: [(String, String)] = [
-        ("Voice Memos", "No public API. Share a recording to Tether Files to import it."),
-        ("Messages", "No public API reads messages or attachments."),
-        ("Mail", "No public API reads mailboxes. Share attachments to import them."),
-        ("Call history", "No public API reads call history."),
-        ("Safari history and bookmarks", "No public API reads Safari data."),
-        ("Notes", "No public API reads the Notes app."),
-        ("Health", "HealthKit needs a capability a free developer account can't sign."),
-        ("Other apps' files", "Each app's container is sandboxed (EPERM). Apps that share files appear under Add a location."),
-        ("System logs and crash reports", "Apps can read only their own log (Diagnostics) and MetricKit reports."),
-        ("Camera roll folder (DCIM)", "The raw media folder is sandboxed. Photos shows the same files through PhotoKit."),
+        (L("files.app.outOfReach.voiceMemos.name"), L("files.app.outOfReach.voiceMemos.reason")),
+        (L("files.app.outOfReach.messages.name"), L("files.app.outOfReach.messages.reason")),
+        (L("files.app.outOfReach.mail.name"), L("files.app.outOfReach.mail.reason")),
+        (L("files.app.outOfReach.callHistory.name"), L("files.app.outOfReach.callHistory.reason")),
+        (L("files.app.outOfReach.safariHistoryAndBookmarks.name"), L("files.app.outOfReach.safariHistoryAndBookmarks.reason")),
+        (L("files.app.outOfReach.notes.name"), L("files.app.outOfReach.notes.reason")),
+        (L("files.app.outOfReach.health.name"), L("files.app.outOfReach.health.reason")),
+        (L("files.app.outOfReach.otherAppsFiles.name"), L("files.app.outOfReach.otherAppsFiles.reason")),
+        (L("files.app.outOfReach.systemLogsAndCrashReports.name"), L("files.app.outOfReach.systemLogsAndCrashReports.reason")),
+        (L("files.app.outOfReach.cameraRollFolderDCIM.name"), L("files.app.outOfReach.cameraRollFolderDCIM.reason")),
     ]
 
 
@@ -635,9 +636,9 @@ final class AppModel {
             let url = URL(fileURLWithPath: p)
             if needsCoordination(url) {
                 Task {
-                    busy = "Opening \(entry.name)"
+                    busy = L("files.app.busy.opening", ["name": entry.name])
                     defer { busy = nil }
-                    do { preview(try await materialize(entry), among: nil) } catch { show(error, title: "Can't open \(entry.name)") }
+                    do { preview(try await materialize(entry), among: nil) } catch { show(error, title: L("files.app.error.cantOpen", ["name": entry.name])) }
                     recents.add(name: entry.name, parent: tab.address)
                     persist()
                 }
@@ -649,9 +650,9 @@ final class AppModel {
             persist()
         case .virtual:
             Task {
-                busy = "Opening \(entry.name)"
+                busy = L("files.app.busy.opening", ["name": entry.name])
                 defer { busy = nil }
-                do { preview(try await materialize(entry), among: nil) } catch { show(error, title: "Can't open \(entry.name)") }
+                do { preview(try await materialize(entry), among: nil) } catch { show(error, title: L("files.app.error.cantOpen", ["name": entry.name])) }
             }
         }
     }
@@ -694,7 +695,7 @@ final class AppModel {
             var readError: Error?
             NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordError) { u in
                 if !FileManager.default.isReadableFile(atPath: u.path) {
-                    readError = ProviderError(message: "The provider didn't make \(u.lastPathComponent) available.")
+                    readError = ProviderError(message: L("files.app.error.providerUnavailable", ["name": u.lastPathComponent]))
                 }
             }
             if let e = coordError ?? readError { throw e }
@@ -714,10 +715,10 @@ final class AppModel {
             return url
         case .virtual(let key):
             let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
-            guard parts.count == 2, let p = provider(parts[0]) else { throw ProviderError(message: "Unknown item.") }
+            guard parts.count == 2, let p = provider(parts[0]) else { throw ProviderError(message: L("files.libraries.unknownItem")) }
             return try await p.materialize(parts[1])
         case .address(let a):
-            guard let u = url(for: a) else { throw ProviderError(message: "\(entry.name) is a virtual folder.") }
+            guard let u = url(for: a) else { throw ProviderError(message: L("files.app.error.virtualFolder", ["name": entry.name])) }
             return u
         }
     }
@@ -734,7 +735,7 @@ final class AppModel {
                 load(tab)
             }
         case .openSettings:
-            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            SystemSettings.open()
         case .limitedPhotos:
             if let vc = topViewController() { PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: vc) }
         case .addLocation:
@@ -778,7 +779,7 @@ final class AppModel {
         guard !probe.running else { onDone?(); return }
         let flag = CancelFlag()
         probeCancel = flag
-        probe = ProbeProgress(running: true, processed: 0, discovered: 0, phase: "Indexing")
+        probe = ProbeProgress(running: true, processed: 0, discovered: 0, phase: L("files.status.indexing"))
         let store = access
         let roots = probeRoots()
         let book = self.book
@@ -798,7 +799,7 @@ final class AppModel {
                 self.warmCache[.locations] = self.locationsListing()
                 // clamp so the bar never sticks at 99%
                 let total = max(self.probe.processed, self.probe.discovered, 1)
-                self.probe = ProbeProgress(running: true, processed: total, discovered: total, phase: "Indexing")
+                self.probe = ProbeProgress(running: true, processed: total, discovered: total, phase: L("files.status.indexing"))
                 self.refreshAll()
             }
             try? await Task.sleep(nanoseconds: 350_000_000)
@@ -817,8 +818,14 @@ final class AppModel {
         Task { await warm() }
     }
 
-    func runIncrementalProbe() {
+    private var lastIncrementalProbe: Date?
+
+    /// `onForeground`: the automatic run when the app becomes active, at most every 5 minutes
+    /// (returning from Control Center to start mirroring must not rescan every time).
+    func runIncrementalProbe(onForeground: Bool = false) {
         guard !probe.running, !incrementalProbing, access.isComplete else { return }
+        if onForeground, let last = lastIncrementalProbe, Date().timeIntervalSince(last) < 300 { return }
+        lastIncrementalProbe = Date()
         incrementalProbing = true
         let flag = CancelFlag()
         probeCancel = flag
@@ -874,7 +881,7 @@ final class AppModel {
 
     func paste(into tab: ExplorerTab) {
         guard let dest = tab.listing.folderURL, tab.listing.writable else {
-            alert = AlertInfo(title: "Can't paste here", message: "This location is read-only.")
+            alert = AlertInfo(title: L("files.app.paste.cantPasteHere"), message: L("files.app.paste.readOnly"))
             return
         }
         guard let clip = clipboard else {
@@ -882,7 +889,7 @@ final class AppModel {
             return
         }
         Task {
-            busy = "Pasting \(ByteFormat.items(clip.entries.count))"
+            busy = L("files.app.busy.pasting", ["items": ByteFormat.items(clip.entries.count)])
             defer { busy = nil }
             var errors: [String] = []
             for e in clip.entries {
@@ -900,7 +907,7 @@ final class AppModel {
                 }
             }
             if clip.cut { clipboard = nil }
-            if !errors.isEmpty { alert = AlertInfo(title: "Some items weren't pasted", message: errors.joined(separator: "\n")) }
+            if !errors.isEmpty { alert = AlertInfo(title: L("files.app.paste.someFailed"), message: errors.joined(separator: "\n")) }
             refreshAll()
         }
     }
@@ -910,18 +917,18 @@ final class AppModel {
         let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: dest.path)) ?? [])
         do {
             if pb.hasImages, let img = pb.image, let data = img.pngData() {
-                try data.write(to: dest.appendingPathComponent(UniqueName.make("Pasted image", ext: "png", existing: existing)))
+                try data.write(to: dest.appendingPathComponent(UniqueName.make(L("files.app.paste.imageName"), ext: "png", existing: existing)))
             } else if pb.hasURLs, let u = pb.url {
                 let text = "[InternetShortcut]\r\nURL=\(u.absoluteString)\r\n"
-                try Data(text.utf8).write(to: dest.appendingPathComponent(UniqueName.make("Pasted link", ext: "url", existing: existing)))
+                try Data(text.utf8).write(to: dest.appendingPathComponent(UniqueName.make(L("files.app.paste.linkName"), ext: "url", existing: existing)))
             } else if pb.hasStrings, let s = pb.string {
-                try Data(s.utf8).write(to: dest.appendingPathComponent(UniqueName.make("Pasted text", ext: "txt", existing: existing)))
+                try Data(s.utf8).write(to: dest.appendingPathComponent(UniqueName.make(L("files.app.paste.textName"), ext: "txt", existing: existing)))
             } else {
-                alert = AlertInfo(title: "Nothing to paste", message: "Copy or cut items first, or copy text or an image in another app.")
+                alert = AlertInfo(title: L("files.app.paste.nothing.title"), message: L("files.app.paste.nothing.message"))
                 return
             }
         } catch {
-            show(error, title: "Can't paste")
+            show(error, title: L("files.app.paste.cantPaste"))
         }
         listingCache[tab.address] = nil
         load(tab)
@@ -946,7 +953,7 @@ final class AppModel {
                 guard let u else { continue }
                 do { try FileManager.default.removeItem(at: u) } catch { errors.append("\(e.name): \(error.localizedDescription)") }
             }
-            if !errors.isEmpty { alert = AlertInfo(title: "Some items weren't deleted", message: errors.joined(separator: "\n")) }
+            if !errors.isEmpty { alert = AlertInfo(title: L("files.app.delete.someFailed"), message: errors.joined(separator: "\n")) }
             invalidateListingCache()
             for t in tabs { load(t) }
         }
@@ -961,7 +968,7 @@ final class AppModel {
     func commitRename(_ req: RenameRequest, in tab: ExplorerTab) {
         let name = req.text.trimmingCharacters(in: .whitespaces)
         if let problem = NameRules.problem(with: name) {
-            alert = AlertInfo(title: "Can't rename", message: problem)
+            alert = AlertInfo(title: L("files.app.rename.cantRename"), message: problem)
             return
         }
         if case .address(.bookmark(let id, let comps)) = req.entry.target, comps.isEmpty {
@@ -974,12 +981,12 @@ final class AppModel {
         let dst = src.deletingLastPathComponent().appendingPathComponent(name)
         do {
             if FileManager.default.fileExists(atPath: dst.path) && dst.path.lowercased() != src.path.lowercased() {
-                throw ProviderError(message: "There is already an item named \(name) here.")
+                throw ProviderError(message: L("files.app.rename.exists", ["name": name]))
             }
             try FileManager.default.moveItem(at: src, to: dst)
             tab.selection = [dst.path]
         } catch {
-            show(error, title: "Can't rename \(req.entry.name)")
+            show(error, title: L("files.app.rename.cantRenameItem", ["name": req.entry.name]))
         }
         listingCache[tab.address] = nil
         load(tab)
@@ -988,14 +995,14 @@ final class AppModel {
     func newFolder(in tab: ExplorerTab) {
         guard let dest = tab.listing.folderURL else { return }
         let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: dest.path)) ?? [])
-        let url = dest.appendingPathComponent(UniqueName.make("New folder", existing: existing))
+        let url = dest.appendingPathComponent(UniqueName.make(L("files.app.create.newFolderName"), existing: existing))
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
             let child = tab.address.appending(url.lastPathComponent) ?? .home
             rename = RenameRequest(entry: Entry(id: url.path, name: url.lastPathComponent, isFolder: true, target: .address(child)),
                                    text: url.lastPathComponent)
         } catch {
-            show(error, title: "Can't create a folder here")
+            show(error, title: L("files.app.create.cantCreateFolder"))
         }
         listingCache[tab.address] = nil
         load(tab)
@@ -1004,13 +1011,13 @@ final class AppModel {
     func newTextDocument(in tab: ExplorerTab) {
         guard let dest = tab.listing.folderURL else { return }
         let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: dest.path)) ?? [])
-        let url = dest.appendingPathComponent(UniqueName.make("New text document", ext: "txt", existing: existing))
+        let url = dest.appendingPathComponent(UniqueName.make(L("files.app.create.newTextDocumentName"), ext: "txt", existing: existing))
         do {
             try Data().write(to: url)
             rename = RenameRequest(entry: Entry(id: url.path, name: url.lastPathComponent, isFolder: false, target: .file(url.path)),
                                    text: url.lastPathComponent)
         } catch {
-            show(error, title: "Can't create a file here")
+            show(error, title: L("files.app.create.cantCreateFile"))
         }
         listingCache[tab.address] = nil
         load(tab)
@@ -1023,7 +1030,7 @@ final class AppModel {
             for u in urls {
                 let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: dest.path)) ?? [])
                 let to = dest.appendingPathComponent(UniqueName.copy(of: u.lastPathComponent, existing: existing))
-                do { try FileManager.default.moveItem(at: u, to: to) } catch { self.show(error, title: "Can't import \(u.lastPathComponent)") }
+                do { try FileManager.default.moveItem(at: u, to: to) } catch { self.show(error, title: L("files.app.import.cantImport", ["name": u.lastPathComponent])) }
             }
             self.listingCache[tab.address] = nil
             self.load(tab)
@@ -1032,7 +1039,7 @@ final class AppModel {
 
     func share(_ entries: [Entry]) {
         Task {
-            busy = "Preparing \(ByteFormat.items(entries.count))"
+            busy = L("files.app.busy.preparing", ["items": ByteFormat.items(entries.count)])
             var urls: [URL] = []
             for e in entries {
                 if let u = try? await materialize(e) { urls.append(u) }
@@ -1062,7 +1069,7 @@ final class AppModel {
 
     func copyToDocuments(_ entries: [Entry]) {
         Task {
-            busy = "Copying to Documents"
+            busy = L("files.app.busy.copyingToDocuments")
             defer { busy = nil }
             for e in entries {
                 do {
@@ -1070,7 +1077,7 @@ final class AppModel {
                     let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: FileSystem.received.path)) ?? [])
                     try FileManager.default.copyItem(at: src, to: FileSystem.received.appendingPathComponent(UniqueName.copy(of: src.lastPathComponent, existing: existing)))
                 } catch {
-                    show(error, title: "Can't copy \(e.name)")
+                    show(error, title: L("files.app.error.cantCopy", ["name": e.name]))
                 }
             }
             refreshAll()
@@ -1094,7 +1101,7 @@ final class AppModel {
             navigate(tab, to: .app(.container, ["Documents", "Received"]))
             tab.selection = [dest.path]
         } catch {
-            show(error, title: "Couldn't receive \(url.lastPathComponent)")
+            show(error, title: L("files.app.error.cantReceive", ["name": url.lastPathComponent]))
         }
     }
 

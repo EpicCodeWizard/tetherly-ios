@@ -2,6 +2,7 @@ import BackgroundTasks
 import SwiftUI
 import TetherlyKit
 import UIKit
+import L10n
 
 /// Tether Files as a portal feature; the server starts from `AppModel.onReady()`.
 @MainActor
@@ -9,7 +10,7 @@ public final class FilesModule: FeatureModule {
     public static let shared = FilesModule()
 
     public let id = "files"
-    public let title = "Files"
+    public var title: String { L("files.title") }
     public let systemImage = "folder"
     public let portraitOnly = false
     public let feed = StatusFeed()
@@ -47,8 +48,12 @@ public final class FilesModule: FeatureModule {
         if m.ready {
             m.startTetherFS()
         } else {
-            // RootView's .task runs the same bootstrap; it is guarded against running twice.
-            Task { await m.bootstrap() }
+            // the phone has no Files screen: a first launch indexes without the onboarding view
+            // (no folder picker, so only the app's own and well-known roots are granted)
+            Task {
+                await m.bootstrap()
+                if m.showOnboarding { m.runFullProbe { m.completeOnboarding() } }
+            }
         }
         refreshStatus()
     }
@@ -61,10 +66,10 @@ public final class FilesModule: FeatureModule {
     }
 
     public func currentStatus() -> FeatureStatus {
-        guard let m = model else { return .starting("Starting") }
-        if m.showOnboarding { return .attention("Open Files to finish setup") }
+        guard let m = model else { return .starting(L("files.status.starting")) }
+        if m.showOnboarding { return .starting(L("files.status.indexing")) }
         if !m.ready { return .starting(m.loadingPhase) }
-        if !m.tetherFSRunning { return .starting("Starting the server") }
+        if !m.tetherFSRunning { return .starting(L("files.status.startingServer")) }
         let link = DriveLink.shared
         if link.channels > 0 { return .connected(link.statusText) }
         return .running(link.statusText)
@@ -73,7 +78,7 @@ public final class FilesModule: FeatureModule {
     public func scenePhaseChanged(_ phase: ScenePhase) {
         guard let m = model else { return }
         if phase == .background { m.enteredBackground() }
-        if phase == .active, m.ready { m.runIncrementalProbe() }
+        if phase == .active, m.ready { m.runIncrementalProbe(onForeground: true) }
     }
 
     public func accepts(_ url: URL) -> Bool { url.isFileURL }

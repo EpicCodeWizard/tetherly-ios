@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct HomeView: View {
     @EnvironmentObject private var runtime: AppRuntime
@@ -36,12 +37,12 @@ struct HomeView: View {
 
                 pcSection
 
-                Section("App") {
-                    LabeledContent("Shortcut server", value: StatusText.server(runtime.serverRunning))
-                    LabeledContent("Keep-alive", value: StatusText.keepAlive(runtime.keepAliveRunning))
+                Section(L("clipboard.home.appSection")) {
+                    LabeledContent(L("clipboard.home.shortcutServer"), value: StatusText.server(runtime.serverRunning))
+                    LabeledContent(L("clipboard.home.keepAlive"), value: StatusText.keepAlive(runtime.keepAliveRunning))
                 }
 
-                Section("Last run") {
+                Section(L("clipboard.home.lastRunSection")) {
                     if let run = lastRun {
                         RunRow(run: run)
                     } else {
@@ -49,29 +50,29 @@ struct HomeView: View {
                     }
                 }
             }
-            .navigationTitle("ClipBridge")
+            .navigationTitle(L("clipboard.home.navTitle"))
             .sheet(isPresented: $showPairing) { PairingView() }
-            .confirmationDialog("Forget this PC?", isPresented: $confirmForget, titleVisibility: .visible) {
-                Button("Forget PC", role: .destructive) {
+            .confirmationDialog(L("clipboard.home.forgetTitle"), isPresented: $confirmForget, titleVisibility: .visible) {
+                Button(L("clipboard.home.forgetPC"), role: .destructive) {
                     runtime.forgetPairing()
                     testResult = nil
                 }
             } message: {
-                Text("This removes every saved network. You will need to pair again to sync.")
+                Text(L("clipboard.home.forgetMessage"))
             }
         }
     }
 
     @ViewBuilder private var pcSection: some View {
         if let pairing = runtime.pairing {
-            Section("PC") {
-                LabeledContent("Name", value: pairing.pcName)
-                LabeledContent("Mode", value: StatusText.mode(runtime.cachedMode))
+            Section(L("clipboard.home.pcSection")) {
+                LabeledContent(L("clipboard.home.name"), value: pairing.pcName)
+                LabeledContent(L("clipboard.home.mode"), value: StatusText.mode(runtime.cachedMode))
                 Button {
                     runTest()
                 } label: {
                     HStack {
-                        Text("Test connection")
+                        Text(L("clipboard.home.testConnection"))
                         Spacer()
                         if testing { ProgressView() }
                     }
@@ -82,7 +83,7 @@ struct HomeView: View {
                           systemImage: testResult.reachable ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .foregroundStyle(testResult.reachable ? .green : .red)
                 }
-                Button("Forget PC", role: .destructive) { confirmForget = true }
+                Button(L("clipboard.home.forgetPC"), role: .destructive) { confirmForget = true }
             }
             networksSection
         } else {
@@ -90,12 +91,12 @@ struct HomeView: View {
                 Button {
                     showPairing = true
                 } label: {
-                    Label("Pair with PC", systemImage: "qrcode.viewfinder")
+                    Label(L("clipboard.home.pairWithPC"), systemImage: "qrcode.viewfinder")
                 }
             } header: {
-                Text("PC")
+                Text(L("clipboard.home.pcSection"))
             } footer: {
-                Text("Open ClipBridge for Windows and scan its pairing code.")
+                Text(L("clipboard.home.pairFooter"))
             }
         }
     }
@@ -121,27 +122,27 @@ struct HomeView: View {
                     }
                 }
                 .swipeActions {
-                    Button("Remove", role: .destructive) { runtime.removeProfile(profile.id) }
+                    Button(L("clipboard.home.remove"), role: .destructive) { runtime.removeProfile(profile.id) }
                 }
                 .contextMenu {
-                    Button("Rename") { beginRename(profile) }
-                    Button("Remove", role: .destructive) { runtime.removeProfile(profile.id) }
+                    Button(L("clipboard.home.rename")) { beginRename(profile) }
+                    Button(L("clipboard.home.remove"), role: .destructive) { runtime.removeProfile(profile.id) }
                 }
             }
             Button {
                 showPairing = true
             } label: {
-                Label("Add network", systemImage: "plus")
+                Label(L("clipboard.home.addNetwork"), systemImage: "plus")
             }
         } header: {
-            Text("Wi-Fi networks")
+            Text(L("clipboard.home.networksHeader"))
         } footer: {
-            Text("The clipboard reaches the PC over Tetherly's connection (cable, Wi-Fi or Bluetooth); the pairing code only proves this phone to the PC. Hold an entry to rename it.")
+            Text(L("clipboard.home.networksFooter"))
         }
-        .alert("Rename network", isPresented: $renaming) {
-            TextField("Name", text: $renameText)
-            Button("Save") { if let id = renameID { runtime.renameProfile(id, to: renameText) } }
-            Button("Cancel", role: .cancel) {}
+        .alert(L("clipboard.home.renameTitle"), isPresented: $renaming) {
+            TextField(L("clipboard.home.renamePlaceholder"), text: $renameText)
+            Button(L("common.save")) { if let id = renameID { runtime.renameProfile(id, to: renameText) } }
+            Button(L("common.cancel"), role: .cancel) {}
         }
     }
 
@@ -184,7 +185,7 @@ struct RunRow: View {
             HStack {
                 Image(systemName: symbol)
                     .foregroundStyle(StatusText.isFailure(run) ? .red : .accentColor)
-                Text("\(StatusText.kind(run.kind)): \(StatusText.runStatus(run))")
+                Text(L("clipboard.statusText.run.kindStatus", ["kind": StatusText.kind(run.kind), "status": StatusText.runStatus(run)]))
                     .font(.body.weight(.medium))
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 30)) { timeline in

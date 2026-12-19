@@ -1,5 +1,6 @@
 import SwiftUI
 import ClipBridgeKit
+import L10n
 
 struct RootView: View {
     @Binding var launch: LaunchContext?
@@ -8,13 +9,13 @@ struct RootView: View {
     var body: some View {
         TabView {
             HomeView()
-                .tabItem { Label("Home", systemImage: "arrow.left.arrow.right") }
+                .tabItem { Label(L("clipboard.tabs.home"), systemImage: "arrow.left.arrow.right") }
             ShortcutsView()
-                .tabItem { Label("Shortcuts", systemImage: "square.stack.3d.up") }
+                .tabItem { Label(L("clipboard.tabs.shortcuts"), systemImage: "square.stack.3d.up") }
             SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tabItem { Label(L("clipboard.tabs.settings"), systemImage: "gearshape") }
             DiagnosticsView()
-                .tabItem { Label("Diagnostics", systemImage: "list.bullet.rectangle") }
+                .tabItem { Label(L("clipboard.tabs.diagnostics"), systemImage: "list.bullet.rectangle") }
         }
         .overlay(alignment: .top) {
             if let options = runtime.profileChoice, options.count > 1, launch == nil {

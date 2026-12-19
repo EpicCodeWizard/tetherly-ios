@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import TetherCore
+import L10n
 
 enum FileSystem {
     static let keys: [URLResourceKey] = [
@@ -46,9 +47,9 @@ enum FileSystem {
         listing.writable = false
         if listing.entries.isEmpty {
             // shown in place with a banner, never a full-screen error
-            listing.banner = Banner(text: "iOS blocks listing this folder.\(rec.reason.map { " (\($0))" } ?? "") There is nothing here an app can see.")
+            listing.banner = Banner(text: L("files.fs.blockedEmpty", ["reason": rec.reason.map { " (\($0))" } ?? ""]))
         } else {
-            listing.banner = Banner(text: "iOS blocks listing this folder\(rec.reason.map { " (\($0))" } ?? ""). Showing the well-known items inside it; there may be more that apps can't see.")
+            listing.banner = Banner(text: L("files.fs.blockedPartial", ["reason": rec.reason.map { " (\($0))" } ?? ""]))
         }
         return listing
     }
@@ -74,7 +75,7 @@ enum FileSystem {
                 inaccessible = true
             }
         }
-        let typeName = rec.blocked ? rec.status.label : (rec.isDirectory ? (rec.isSymlink ? "Link to folder" : "File folder") : nil)
+        let typeName = rec.blocked ? rec.status.label : (rec.isDirectory ? (rec.isSymlink ? L("files.fs.linkToFolder") : L("files.fs.fileFolder")) : nil)
         return Entry(
             id: path, name: name, isFolder: isDir,
             size: rec.isDirectory ? nil : (rec.size > 0 ? rec.size : nil),
@@ -82,7 +83,7 @@ enum FileSystem {
             target: isDir ? .address(address) : .file(path),
             denied: denied, restricted: isDir ? restricted : nil,
             inaccessible: inaccessible, isSymlink: rec.isSymlink, itemCount: isDir ? itemCount : nil,
-            details: [Detail("Path", path), Detail("Probe", rec.status.label),
+            details: [Detail(L("files.details.path"), path), Detail(L("files.details.probe"), rec.status.label),
                       Detail("errno", rec.errno == 0 ? "0" : Errno.describe(rec.errno))]
         )
     }
@@ -94,8 +95,8 @@ enum FileSystem {
         let known = knownChildren(of: path)
         if !probe.isDirectory && known.isEmpty {
             listing.banner = Banner(text: probe.blocked
-                ? "iOS blocks this location for apps.\(probe.reason.map { " (\($0))" } ?? "")"
-                : "This is a file. Go up to its folder to see it.")
+                ? L("files.fs.blockedLocation", ["reason": probe.reason.map { " (\($0))" } ?? ""])
+                : L("files.fs.isFile"))
             return listing
         }
         var entries: [Entry] = []
@@ -120,18 +121,18 @@ enum FileSystem {
         }
         // nothing to fold: an empty folder with a banner; the user goes up
         if entries.isEmpty && !listable {
-            listing.banner = Banner(text: "iOS blocks listing this folder.\(probe.reason.map { " (\($0))" } ?? "") There is nothing here an app can see.")
+            listing.banner = Banner(text: L("files.fs.blockedEmpty", ["reason": probe.reason.map { " (\($0))" } ?? ""]))
             return listing
         }
         listing.entries = entries
         listing.folderURL = url
         listing.writable = PathProbe.isWritable(path)
         if !listable {
-            listing.banner = Banner(text: "iOS blocks listing this folder\(probe.reason.map { " (\($0))" } ?? ""). Showing the well-known items inside it; there may be more that apps can't see.")
+            listing.banner = Banner(text: L("files.fs.blockedPartial", ["reason": probe.reason.map { " (\($0))" } ?? ""]))
         } else if probe.status == .listOnly {
-            listing.banner = Banner(text: "You can see the names here, but iOS doesn't let apps open these files.")
+            listing.banner = Banner(text: L("files.fs.listOnly"))
         } else if !listing.writable {
-            listing.banner = Banner(text: "This folder is read-only for apps.")
+            listing.banner = Banner(text: L("files.fs.readOnly"))
         }
         return listing
     }
@@ -224,37 +225,37 @@ enum FileSystem {
     static let wellKnown = SystemPaths.known
 
     static func appFolders(book: AddressBook) -> [(String, Address)] {
-        [("Tether Files (app storage)", .app(.container, [])),
-         ("Documents", .app(.container, ["Documents"])),
-         ("Received", .app(.container, ["Documents", "Received"])),
-         ("Scans", .app(.container, ["Documents", "Scans"])),
-         ("Library", .app(.container, ["Library"])),
-         ("Application Support", .app(.container, ["Library", "Application Support"])),
-         ("Caches", .app(.container, ["Library", "Caches"])),
-         ("Preferences", .app(.container, ["Library", "Preferences"])),
+        [(L("files.fs.appFolders.appStorage"), .app(.container, [])),
+         (L("files.fs.appFolders.documents"), .app(.container, ["Documents"])),
+         (L("files.fs.appFolders.received"), .app(.container, ["Documents", "Received"])),
+         (L("files.fs.appFolders.scans"), .app(.container, ["Documents", "Scans"])),
+         (L("files.fs.appFolders.library"), .app(.container, ["Library"])),
+         (L("files.fs.appFolders.applicationSupport"), .app(.container, ["Library", "Application Support"])),
+         (L("files.fs.appFolders.caches"), .app(.container, ["Library", "Caches"])),
+         (L("files.fs.appFolders.preferences"), .app(.container, ["Library", "Preferences"])),
          ("tmp", .app(.container, ["tmp"])),
-         ("App bundle", .app(.bundle, [])),
-         ("App bundle container", book.normalize(path: Bundle.main.bundleURL.deletingLastPathComponent().path)),
-         ("Data containers (all apps)", book.normalize(path: container.deletingLastPathComponent().path))]
+         (L("files.fs.appFolders.appBundle"), .app(.bundle, [])),
+         (L("files.fs.appFolders.appBundleContainer"), book.normalize(path: Bundle.main.bundleURL.deletingLastPathComponent().path)),
+         (L("files.fs.appFolders.dataContainers"), book.normalize(path: container.deletingLastPathComponent().path))]
     }
 
     static func probeEntry(title: String, path: String, address: Address, group: String, store: AccessStore) -> Entry {
         let r = store.state(path)
-        var note = r.status == .readable ? "Readable" : (r.reason ?? r.status.label)
-        if let t = r.linkTarget { note += ", link to \(t)" }
+        var note = r.status == .readable ? L("files.fs.readable") : (r.reason ?? r.status.label)
+        if let t = r.linkTarget { note += L("files.fs.linkToSuffix", ["target": t]) }
         let blocked = r.blocked
         let isDir = r.isDirectory || (r.status != .readable && !path.contains("."))
         return Entry(
             id: group + ":" + path, name: title, isFolder: isDir,
             size: r.isDirectory || r.status == .missing ? nil : r.size,
-            typeName: blocked ? r.status.label : (r.isDirectory ? (r.isSymlink ? "Link to folder" : "File folder") : nil),
+            typeName: blocked ? r.status.label : (r.isDirectory ? (r.isSymlink ? L("files.fs.linkToFolder") : L("files.fs.fileFolder")) : nil),
             icon: isDir ? .folder : nil,
             target: r.isDirectory ? .address(address) : .file(path),
             denied: blocked ? note : nil,
             note: blocked ? nil : note,
             group: group, isSymlink: r.isSymlink,
             itemCount: r.isDirectory ? r.childCount : nil,
-            details: [Detail("Path", path), Detail("Probe", r.status.label),
+            details: [Detail(L("files.details.path"), path), Detail(L("files.details.probe"), r.status.label),
                       Detail("errno", r.errno == 0 ? "0" : Errno.describe(r.errno))]
         )
     }
@@ -282,7 +283,7 @@ enum FileSystem {
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey,
                                          .volumeAvailableCapacityForImportantUsageKey, .volumeLocalizedNameKey,
                                          .volumeLocalizedFormatDescriptionKey]
-        for (name, url) in [("iPhone storage (data volume)", container), ("System volume", URL(fileURLWithPath: "/"))] {
+        for (name, url) in [(L("files.fs.dataVolume"), container), (L("files.fs.systemVolume"), URL(fileURLWithPath: "/"))] {
             guard let v = try? url.resourceValues(forKeys: keys), let total = v.volumeTotalCapacity else { continue }
             let free = Int64(v.volumeAvailableCapacity ?? 0)
             out.append(DriveInfo(name: name + (v.volumeLocalizedName.map { " (\($0))" } ?? ""),
@@ -314,7 +315,7 @@ enum FileSystem {
             let rel = String(item.standardizedFileURL.path.dropFirst(base.count)).split(separator: "/").map(String.init)
             var e = entry(for: item, store: store, grantedRoots: grantedRoots, child: { _ in child(rel.joined(separator: "/")) })
             if e.isFolder { e.target = .address(child(rel.joined(separator: "/"))) }
-            e.note = "In " + (rel.dropLast().isEmpty ? url.lastPathComponent : rel.dropLast().joined(separator: "/"))
+            e.note = L("files.fs.inFolder", ["folder": rel.dropLast().isEmpty ? url.lastPathComponent : rel.dropLast().joined(separator: "/")])
             out.append(e)
         }
         return out
@@ -332,46 +333,46 @@ enum FileSystem {
                                                    .isUbiquitousItemKey, .isDirectoryKey, .fileSizeKey,
                                                    .creationDateKey, .contentModificationDateKey])
         let isDir = rv?.isDirectory ?? ((attrs[.type] as? FileAttributeType) == .typeDirectory)
-        general.append(Detail("Type", rv?.contentType?.localizedDescription ?? FileTypes.describe(name: url.lastPathComponent, isFolder: isDir).name))
-        general.append(Detail("Location", url.deletingLastPathComponent().path))
+        general.append(Detail(L("files.details.type"), rv?.contentType?.localizedDescription ?? FileTypes.describe(name: url.lastPathComponent, isFolder: isDir).name))
+        general.append(Detail(L("files.details.location"), url.deletingLastPathComponent().path))
         if !isDir {
-            if let s = rv?.fileSize { general.append(Detail("Size", ByteFormat.full(Int64(s)))) }
-            if let s = rv?.totalFileAllocatedSize ?? rv?.fileAllocatedSize { general.append(Detail("Size on disk", ByteFormat.full(Int64(s)))) }
+            if let s = rv?.fileSize { general.append(Detail(L("files.details.size"), ByteFormat.full(Int64(s)))) }
+            if let s = rv?.totalFileAllocatedSize ?? rv?.fileAllocatedSize { general.append(Detail(L("files.details.sizeOnDisk"), ByteFormat.full(Int64(s)))) }
         }
-        if let d = rv?.creationDate { general.append(Detail("Created", DateFormatter.longExplorer.string(from: d))) }
-        if let d = rv?.contentModificationDate { general.append(Detail("Modified", DateFormatter.longExplorer.string(from: d))) }
-        if let d = rv?.contentAccessDate { general.append(Detail("Accessed", DateFormatter.longExplorer.string(from: d))) }
+        if let d = rv?.creationDate { general.append(Detail(L("files.details.created"), DateFormatter.longExplorer.string(from: d))) }
+        if let d = rv?.contentModificationDate { general.append(Detail(L("files.details.modified"), DateFormatter.longExplorer.string(from: d))) }
+        if let d = rv?.contentAccessDate { general.append(Detail(L("files.details.accessed"), DateFormatter.longExplorer.string(from: d))) }
         let acc = PathProbe.access(path)
         var flags: [String] = []
-        if !acc.write { flags.append("Read-only") }
-        if url.lastPathComponent.hasPrefix(".") { flags.append("Hidden") }
-        if rv?.isExcludedFromBackup == true { flags.append("Excluded from backup") }
-        if rv?.isUbiquitousItem == true { flags.append("iCloud item") }
-        general.append(Detail("Attributes", flags.isEmpty ? "None" : flags.joined(separator: ", ")))
+        if !acc.write { flags.append(L("files.fs.attr.readOnly")) }
+        if url.lastPathComponent.hasPrefix(".") { flags.append(L("files.fs.attr.hidden")) }
+        if rv?.isExcludedFromBackup == true { flags.append(L("files.fs.attr.excludedFromBackup")) }
+        if rv?.isUbiquitousItem == true { flags.append(L("files.fs.attr.iCloudItem")) }
+        general.append(Detail(L("files.details.attributes"), flags.isEmpty ? L("files.fs.attr.none") : flags.joined(separator: ", ")))
 
         if let m = PathProbe.mode(path) {
-            security.append(Detail("Permissions", PathProbe.permissionString(mode: m) + String(format: " (%o)", m & 0o7777)))
+            security.append(Detail(L("files.details.permissions"), PathProbe.permissionString(mode: m) + String(format: " (%o)", m & 0o7777)))
         }
-        if let o = attrs[.ownerAccountName] as? String { security.append(Detail("Owner", o + ((attrs[.ownerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
-        if let g = attrs[.groupOwnerAccountName] as? String { security.append(Detail("Group", g + ((attrs[.groupOwnerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
-        security.append(Detail("This app can", [acc.read ? "read" : nil, acc.write ? "write" : nil, acc.execute ? (isDir ? "traverse" : "execute") : nil]
-            .compactMap { $0 }.joined(separator: ", ").ifEmpty("nothing")))
+        if let o = attrs[.ownerAccountName] as? String { security.append(Detail(L("files.details.owner"), o + ((attrs[.ownerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
+        if let g = attrs[.groupOwnerAccountName] as? String { security.append(Detail(L("files.details.group"), g + ((attrs[.groupOwnerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
+        security.append(Detail(L("files.details.thisAppCan"), [acc.read ? L("files.fs.access.read") : nil, acc.write ? L("files.fs.access.write") : nil, acc.execute ? (isDir ? L("files.fs.access.traverse") : L("files.fs.access.execute")) : nil]
+            .compactMap { $0 }.joined(separator: ", ").ifEmpty(L("files.fs.access.nothing"))))
         let probe = PathProbe.probe(path, sampleFiles: isDir ? 8 : 0)
-        security.append(Detail("Probe", probe.reason ?? probe.status.label))
-        if let p = rv?.fileProtection { security.append(Detail("Data protection", protectionName(p))) }
-        if let inode = attrs[.systemFileNumber] as? NSNumber { security.append(Detail("Inode", "\(inode)")) }
-        if let dev = attrs[.systemNumber] as? NSNumber { security.append(Detail("Device", "\(dev)")) }
-        if let links = attrs[.referenceCount] as? NSNumber { security.append(Detail("Hard links", "\(links)")) }
-        if let dest = try? fm.destinationOfSymbolicLink(atPath: path) { security.append(Detail("Link target", dest)) }
+        security.append(Detail(L("files.details.probe"), probe.reason ?? probe.status.label))
+        if let p = rv?.fileProtection { security.append(Detail(L("files.details.dataProtection"), protectionName(p))) }
+        if let inode = attrs[.systemFileNumber] as? NSNumber { security.append(Detail(L("files.details.inode"), "\(inode)")) }
+        if let dev = attrs[.systemNumber] as? NSNumber { security.append(Detail(L("files.details.device"), "\(dev)")) }
+        if let links = attrs[.referenceCount] as? NSNumber { security.append(Detail(L("files.details.hardLinks"), "\(links)")) }
+        if let dest = try? fm.destinationOfSymbolicLink(atPath: path) { security.append(Detail(L("files.details.linkTarget"), dest)) }
         return [("General", general), ("Security", security)]
     }
 
     static func protectionName(_ p: URLFileProtection) -> String {
         switch p {
-        case .complete: return "Complete"
-        case .completeUnlessOpen: return "Complete unless open"
-        case .completeUntilFirstUserAuthentication: return "Until first unlock"
-        case .none: return "None"
+        case .complete: return L("files.fs.protection.complete")
+        case .completeUnlessOpen: return L("files.fs.protection.completeUnlessOpen")
+        case .completeUntilFirstUserAuthentication: return L("files.fs.protection.untilFirstUnlock")
+        case .none: return L("files.fs.protection.none")
         default: return p.rawValue
         }
     }
@@ -417,6 +418,6 @@ enum Exports {
 
     static func safe(_ name: String) -> String {
         let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        return cleaned.trimmingCharacters(in: .whitespaces).ifEmpty("Untitled")
+        return cleaned.trimmingCharacters(in: .whitespaces).ifEmpty(L("files.fs.untitled"))
     }
 }

@@ -1,6 +1,7 @@
 import QuickLook
 import SwiftUI
 import TetherCore
+import L10n
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -81,34 +82,34 @@ struct RootView: View {
         }
         .sheet(isPresented: $model.speedTestOpen) { SpeedTestSheet() }
         .alert(model.alert?.title ?? "", isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
-            Button("OK", role: .cancel) { model.alert = nil }
+            Button(L("common.ok"), role: .cancel) { model.alert = nil }
         } message: {
             Text(model.alert?.message ?? "")
         }
-        .alert("Rename", isPresented: Binding(get: { model.rename != nil }, set: { if !$0 { model.rename = nil } })) {
-            TextField("Name", text: Binding(get: { model.rename?.text ?? "" }, set: { model.rename?.text = $0 }))
+        .alert(L("files.actions.rename"), isPresented: Binding(get: { model.rename != nil }, set: { if !$0 { model.rename = nil } })) {
+            TextField(L("files.root.renameName"), text: Binding(get: { model.rename?.text ?? "" }, set: { model.rename?.text = $0 }))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            Button("Rename") {
+            Button(L("files.actions.rename")) {
                 if let r = model.rename { model.commitRename(r, in: model.active) }
                 model.rename = nil
             }
-            Button("Cancel", role: .cancel) { model.rename = nil }
+            Button(L("common.cancel"), role: .cancel) { model.rename = nil }
         }
         .alert(deleteTitle, isPresented: Binding(get: { model.confirmDelete != nil }, set: { if !$0 { model.confirmDelete = nil } })) {
-            Button("Delete", role: .destructive) {
+            Button(L("files.actions.delete"), role: .destructive) {
                 if let items = model.confirmDelete { model.delete(items) }
                 model.confirmDelete = nil
             }
-            Button("Cancel", role: .cancel) { model.confirmDelete = nil }
+            Button(L("common.cancel"), role: .cancel) { model.confirmDelete = nil }
         } message: {
-            Text("This permanently deletes them. There is no recycle bin on iPhone. Photos asks again before deleting from your library.")
+            Text(L("files.root.deleteMessage"))
         }
     }
 
     private var deleteTitle: String {
         guard let items = model.confirmDelete else { return "" }
-        return items.count == 1 ? "Delete \(items[0].name)?" : "Delete \(items.count) items?"
+        return items.count == 1 ? L("files.root.deleteOne", ["name": items[0].name]) : L("files.root.deleteMany", ["count": String(items.count)])
     }
 }
 
@@ -123,7 +124,7 @@ struct WarmingView: View {
             Theme.content.ignoresSafeArea()
             VStack(spacing: 18) {
                 FileIcon(kind: .home, size: 72)
-                Text("Tether Files").font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(L("files.root.appName")).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.text)
                 TimelineView(.animation) { timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate
                     VStack(spacing: 18) {
@@ -139,7 +140,7 @@ struct WarmingView: View {
                 }
                 if canProceed {
                     Button(action: onProceed) {
-                        Text("Proceed").font(Theme.small.weight(.semibold))
+                        Text(L("files.root.proceed")).font(Theme.small.weight(.semibold))
                             .padding(.horizontal, 22).padding(.vertical, 8)
                     }
                     .buttonStyle(.borderedProminent)
@@ -199,7 +200,7 @@ struct TabStrip: View {
                             .frame(width: 32, height: 30)
                     }
                     .buttonStyle(ToolButtonStyle())
-                    .accessibilityLabel("New tab")
+                    .accessibilityLabel(L("files.root.newTab"))
                     .keyboardShortcut("t", modifiers: .command)
                 }
                 .padding(.horizontal, 8)
@@ -231,7 +232,7 @@ struct TabButton: View {
                         .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Close tab")
+                .accessibilityLabel(L("files.root.closeTab"))
             }
         }
         .padding(.leading, 10)
@@ -241,11 +242,11 @@ struct TabButton: View {
         .contentShape(Rectangle())
         .onTapGesture { model.activeID = tab.id }
         .contextMenu {
-            Button("New tab", systemImage: "plus") { model.newTab() }
-            Button("Duplicate tab", systemImage: "plus.square.on.square") { model.newTab(tab.address) }
+            Button(L("files.root.newTab"), systemImage: "plus") { model.newTab() }
+            Button(L("files.root.duplicateTab"), systemImage: "plus.square.on.square") { model.newTab(tab.address) }
             if model.tabs.count > 1 {
-                Button("Close tab", systemImage: "xmark") { model.closeTab(tab) }
-                Button("Close other tabs", systemImage: "xmark.square") {
+                Button(L("files.root.closeTab"), systemImage: "xmark") { model.closeTab(tab) }
+                Button(L("files.root.closeOtherTabs"), systemImage: "xmark.square") {
                     for t in model.tabs where t.id != tab.id { model.closeTab(t) }
                 }
             }
@@ -279,22 +280,22 @@ struct NavRow: View {
     var body: some View {
         HStack(spacing: 2) {
             if compact {
-                navButton("sidebar.left", "Navigation pane") {
+                navButton("sidebar.left", L("files.root.navigationPane")) {
                     withAnimation(.easeOut(duration: 0.18)) { model.navPaneOpen.toggle() }
                 }
             }
-            navButton("arrow.left", "Back", disabled: tab.back.isEmpty) { model.goBack(tab) }
+            navButton("arrow.left", L("common.back"), disabled: tab.back.isEmpty) { model.goBack(tab) }
                 .keyboardShortcut("[", modifiers: .command)
-            navButton("arrow.right", "Forward", disabled: tab.forward.isEmpty) { model.goForward(tab) }
+            navButton("arrow.right", L("files.root.forward"), disabled: tab.forward.isEmpty) { model.goForward(tab) }
                 .keyboardShortcut("]", modifiers: .command)
-            navButton("arrow.up", "Up", disabled: tab.address.parent == nil) { model.goUp(tab) }
+            navButton("arrow.up", L("files.root.up"), disabled: tab.address.parent == nil) { model.goUp(tab) }
             if !compact {
-                navButton("arrow.clockwise", "Refresh") { model.refresh(tab) }
+                navButton("arrow.clockwise", L("files.actions.refresh")) { model.refresh(tab) }
                     .keyboardShortcut("r", modifiers: .command)
             }
             if compact && searching {
                 SearchBox(tab: tab, autofocus: true)
-                Button("Cancel") {
+                Button(L("common.cancel")) {
                     tab.filter = ""
                     tab.searchResults = nil
                     tab.recompute(showHidden: model.showHidden, showInaccessible: model.showInaccessible)
@@ -305,7 +306,7 @@ struct NavRow: View {
             } else {
                 AddressBar(tab: tab, showRefresh: compact)
                 if compact {
-                    navButton("magnifyingglass", "Search") { searching = true }
+                    navButton("magnifyingglass", L("files.root.search")) { searching = true }
                 } else {
                     SearchBox(tab: tab, autofocus: false)
                         .frame(width: 220)
@@ -340,7 +341,7 @@ struct AddressBar: View {
     var body: some View {
         HStack(spacing: 4) {
             if editing {
-                TextField("Address", text: $text)
+                TextField(L("files.root.address"), text: $text)
                     .font(Theme.body)
                     .focused($focused)
                     .textInputAutocapitalization(.never)
@@ -385,7 +386,7 @@ struct AddressBar: View {
                         .frame(width: 26, height: 26)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Refresh")
+                .accessibilityLabel(L("files.actions.refresh"))
             }
         }
         .frame(height: 32)
@@ -393,8 +394,8 @@ struct AddressBar: View {
         .background(RoundedRectangle(cornerRadius: 4).fill(Theme.field))
         .overlay(RoundedRectangle(cornerRadius: 4).stroke(editing ? Theme.accent : Theme.fieldBorder, lineWidth: editing ? 1.5 : 1))
         .contextMenu {
-            Button("Edit address", systemImage: "pencil") { startEditing() }
-            Button("Copy address as text", systemImage: "doc.on.doc") { UIPasteboard.general.string = model.book.text(tab.address) }
+            Button(L("files.root.editAddress"), systemImage: "pencil") { startEditing() }
+            Button(L("files.root.copyAddressAsText"), systemImage: "doc.on.doc") { UIPasteboard.general.string = model.book.text(tab.address) }
         }
     }
 
@@ -407,7 +408,7 @@ struct AddressBar: View {
     private func go() {
         editing = false
         guard let a = model.book.parse(text) else {
-            model.alert = AlertInfo(title: "Tether Files can't find \u{201C}\(text)\u{201D}.", message: "Check the spelling and try again. Paths start with /, or begin with This iPhone, Home, Gallery, Libraries or a location name.")
+            model.alert = AlertInfo(title: L("files.root.addressNotFound.title", ["text": text]), message: L("files.root.addressNotFound.message"))
             return
         }
         model.navigate(tab, to: a)
@@ -423,7 +424,7 @@ struct SearchBox: View {
     var body: some View {
         @Bindable var tab = tab
         HStack(spacing: 4) {
-            TextField("Search \(model.book.title(tab.address))", text: $tab.filter)
+            TextField(L("files.root.searchIn", ["place": model.book.title(tab.address)]), text: $tab.filter)
                 .font(Theme.body)
                 .focused($focused)
                 .textInputAutocapitalization(.never)
@@ -485,36 +486,36 @@ struct CommandBar: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     Menu {
-                        Button("Folder", systemImage: "folder.badge.plus") { model.newFolder(in: tab) }
-                        Button("Text document", systemImage: "doc.text") { model.newTextDocument(in: tab) }
+                        Button(L("files.actions.newFolder"), systemImage: "folder.badge.plus") { model.newFolder(in: tab) }
+                        Button(L("files.actions.newTextDocument"), systemImage: "doc.text") { model.newTextDocument(in: tab) }
                         Divider()
-                        Button("Import files", systemImage: "square.and.arrow.down") { model.importFiles(into: tab) }
-                        Button("Add a location", systemImage: "externaldrive.badge.plus") { model.addLocation() }
+                        Button(L("files.actions.importFiles"), systemImage: "square.and.arrow.down") { model.importFiles(into: tab) }
+                        Button(L("files.actions.addLocation"), systemImage: "externaldrive.badge.plus") { model.addLocation() }
                     } label: {
-                        labeled("plus.circle.fill", "New", tint: Theme.accent)
+                        labeled("plus.circle.fill", L("files.actions.new"), tint: Theme.accent)
                     }
                     .disabled(!writable)
                     separator
-                    icon("scissors", "Cut", sel.isEmpty) { model.copy(sel, cut: true) }
-                    icon("doc.on.doc", "Copy", sel.isEmpty) { model.copy(sel, cut: false) }
-                    icon("doc.on.clipboard", "Paste", !writable) { model.paste(into: tab) }
-                    icon("character.cursor.ibeam", "Rename", !(sel.count == 1 && model.fileURL(sel[0]) != nil)) {
+                    icon("scissors", L("files.actions.cut"), sel.isEmpty) { model.copy(sel, cut: true) }
+                    icon("doc.on.doc", L("files.actions.copy"), sel.isEmpty) { model.copy(sel, cut: false) }
+                    icon("doc.on.clipboard", L("files.actions.paste"), !writable) { model.paste(into: tab) }
+                    icon("character.cursor.ibeam", L("files.actions.rename"), !(sel.count == 1 && model.fileURL(sel[0]) != nil)) {
                         model.rename = RenameRequest(entry: sel[0], text: sel[0].name)
                     }
-                    icon("square.and.arrow.up", "Share", sel.isEmpty) { model.share(sel) }
-                    icon("trash", "Delete", sel.isEmpty || !sel.allSatisfy(model.isDeletable)) { model.confirmDelete = sel }
+                    icon("square.and.arrow.up", L("files.actions.share"), sel.isEmpty) { model.share(sel) }
+                    icon("trash", L("files.actions.delete"), sel.isEmpty || !sel.allSatisfy(model.isDeletable)) { model.confirmDelete = sel }
                     separator
                     Menu {
-                        Picker("Sort by", selection: $tab.sortKey) {
+                        Picker(L("files.actions.sortBy"), selection: $tab.sortKey) {
                             ForEach(SortKey.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                         Divider()
-                        Picker("Order", selection: $tab.ascending) {
-                            Text("Ascending").tag(true)
-                            Text("Descending").tag(false)
+                        Picker(L("files.root.order"), selection: $tab.ascending) {
+                            Text(L("files.root.ascending")).tag(true)
+                            Text(L("files.root.descending")).tag(false)
                         }
                     } label: {
-                        labeled("arrow.up.arrow.down", compact ? nil : "Sort")
+                        labeled("arrow.up.arrow.down", compact ? nil : L("files.root.sort"))
                     }
                     .onChange(of: tab.sortKey) { _, _ in tab.recompute(showHidden: model.showHidden, showInaccessible: model.showInaccessible) }
                     .onChange(of: tab.ascending) { _, _ in tab.recompute(showHidden: model.showHidden, showInaccessible: model.showInaccessible) }
@@ -526,7 +527,7 @@ struct CommandBar: View {
             }
             if !compact {
                 Button { model.showDetailsPane.toggle() } label: {
-                    labeled("sidebar.right", "Details")
+                    labeled("sidebar.right", L("files.root.details"))
                 }
                 .buttonStyle(ToolButtonStyle(active: model.showDetailsPane))
                 .padding(.trailing, 6)
@@ -574,24 +575,24 @@ struct ViewMenu: View {
         @Bindable var model = model
         @Bindable var tab = tab
         Menu {
-            Picker("Layout", selection: $tab.viewMode) {
+            Picker(L("files.actions.layout"), selection: $tab.viewMode) {
                 ForEach(ViewMode.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
             }
             Divider()
-            Menu("Show") {
-                Toggle("Navigation pane", isOn: $model.navPaneOpen)
-                Toggle("Details pane", isOn: $model.showDetailsPane)
-                Toggle("Preview pane", isOn: $model.showPreviewPane)
-                Toggle("Item check boxes", isOn: $model.showCheckboxes)
-                Toggle("Hidden items", isOn: $model.showHidden)
-                Toggle("Inaccessible items", isOn: $model.showInaccessible)
+            Menu(L("files.root.show")) {
+                Toggle(L("files.root.navigationPane"), isOn: $model.navPaneOpen)
+                Toggle(L("files.root.detailsPane"), isOn: $model.showDetailsPane)
+                Toggle(L("files.root.previewPane"), isOn: $model.showPreviewPane)
+                Toggle(L("files.root.itemCheckBoxes"), isOn: $model.showCheckboxes)
+                Toggle(L("files.root.hiddenItems"), isOn: $model.showHidden)
+                Toggle(L("files.root.inaccessibleItems"), isOn: $model.showInaccessible)
             }
-            Toggle("Open items with a single tap", isOn: $model.singleTapOpens)
+            Toggle(L("files.root.singleTapOpens"), isOn: $model.singleTapOpens)
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: tab.viewMode.symbol).font(.system(size: 15)).foregroundStyle(Theme.text)
                 if !compact {
-                    Text("View").font(Theme.body).foregroundStyle(Theme.text)
+                    Text(L("files.actions.view")).font(Theme.body).foregroundStyle(Theme.text)
                     Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.secondary)
                 }
             }
@@ -608,40 +609,40 @@ struct MoreMenu: View {
     var body: some View {
         let sel = tab.selectedEntries
         Menu {
-            Button("Select all", systemImage: "checkmark.circle") { tab.selection = Set(tab.visible.map(\.id)) }
-            Button("Select none", systemImage: "circle") { tab.selection.removeAll() }
-            Button("Invert selection", systemImage: "circle.lefthalf.filled") {
+            Button(L("files.actions.selectAll"), systemImage: "checkmark.circle") { tab.selection = Set(tab.visible.map(\.id)) }
+            Button(L("files.root.selectNone"), systemImage: "circle") { tab.selection.removeAll() }
+            Button(L("files.root.invertSelection"), systemImage: "circle.lefthalf.filled") {
                 tab.selection = Set(tab.visible.map(\.id)).subtracting(tab.selection)
             }
             Divider()
             if tab.address.parent != nil || tab.address == .device {
-                Button(model.pins.contains(tab.address) ? "Unpin from Quick access" : "Pin to Quick access", systemImage: "pin") {
+                Button(model.pins.contains(tab.address) ? L("files.actions.unpinFromQuickAccess") : L("files.actions.pinToQuickAccess"), systemImage: "pin") {
                     model.togglePin(tab.address)
                 }
             }
-            Button("Copy path", systemImage: "link") {
+            Button(L("files.root.copyPath"), systemImage: "link") {
                 if sel.isEmpty { UIPasteboard.general.string = model.book.text(tab.address) } else { model.copyPath(sel, tab: tab) }
             }
             if sel.contains(where: { if case .virtual = $0.target { return true }; return false }) {
-                Button("Copy to Documents/Received", systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments(sel) }
+                Button(L("files.actions.copyToReceived"), systemImage: "square.and.arrow.down.on.square") { model.copyToDocuments(sel) }
             }
-            Button("Open in new tab", systemImage: "plus.square.on.square") { model.newTab(tab.address) }
+            Button(L("files.actions.openInNewTab"), systemImage: "plus.square.on.square") { model.newTab(tab.address) }
             Divider()
-            Button("Add a location", systemImage: "externaldrive.badge.plus") { model.addLocation() }
+            Button(L("files.actions.addLocation"), systemImage: "externaldrive.badge.plus") { model.addLocation() }
             Divider()
-            Button("Rescan access (new items)", systemImage: "arrow.triangle.2.circlepath") { model.runIncrementalProbe() }
-            Button("Full rescan access", systemImage: "arrow.clockwise.circle") { model.fullRescan() }
-            Button("Wireless speed test", systemImage: "wifi") { model.speedTestOpen = true }
+            Button(L("files.root.rescanAccess"), systemImage: "arrow.triangle.2.circlepath") { model.runIncrementalProbe() }
+            Button(L("files.root.fullRescanAccess"), systemImage: "arrow.clockwise.circle") { model.fullRescan() }
+            Button(L("files.root.wirelessSpeedTest"), systemImage: "wifi") { model.speedTestOpen = true }
             DriveServerMenu()
             Divider()
-            Button("Properties", systemImage: "info.circle") {
+            Button(L("files.actions.properties"), systemImage: "info.circle") {
                 model.properties = PropertiesTarget(entries: sel, folder: sel.isEmpty ? tab.address : nil)
             }
         } label: {
             Image(systemName: "ellipsis").font(.system(size: 15)).foregroundStyle(Theme.text)
                 .frame(width: 32, height: 32)
         }
-        .accessibilityLabel("See more")
+        .accessibilityLabel(L("files.root.seeMore"))
     }
 }
 
@@ -653,18 +654,18 @@ struct DriveServerMenu: View {
 
     var body: some View {
         Menu {
-            Toggle("Read ahead hint", isOn: $advise)
-            Toggle("Bypass the file cache", isOn: $noCache)
-            Picker("Socket buffers", selection: $bufferKB) {
-                Text("Default (4, 2, 1 MB)").tag(-1)
-                Text("Automatic").tag(0)
-                Text("2 MB").tag(2048)
-                Text("3 MB").tag(3072)
-                Text("6 MB").tag(6144)
+            Toggle(L("files.root.driveServer.readAhead"), isOn: $advise)
+            Toggle(L("files.root.driveServer.bypassCache"), isOn: $noCache)
+            Picker(L("files.root.driveServer.socketBuffers"), selection: $bufferKB) {
+                Text(L("files.root.driveServer.bufferDefault")).tag(-1)
+                Text(L("files.root.driveServer.bufferAutomatic")).tag(0)
+                Text(L("files.root.driveServer.buffer2MB")).tag(2048)
+                Text(L("files.root.driveServer.buffer3MB")).tag(3072)
+                Text(L("files.root.driveServer.buffer6MB")).tag(6144)
             }
             .pickerStyle(.menu)
         } label: {
-            Label("Drive server", systemImage: "externaldrive.connected.to.line.below")
+            Label(L("files.root.driveServer.title"), systemImage: "externaldrive.connected.to.line.below")
         }
         .onChange(of: advise) { TetherFSService.applyTuning() }
         .onChange(of: noCache) { TetherFSService.applyTuning() }
@@ -697,27 +698,27 @@ struct StatusBar: View {
             }
             if model.probe.running {
                 ProgressView(value: min(1, model.probe.fraction)).progressViewStyle(.linear).frame(width: 84)
-                Text("Indexing \(Int(min(1, model.probe.fraction) * 100))%, \(ByteFormat.grouped(Int64(model.probe.processed))) folders").font(Theme.caption).foregroundStyle(Theme.accent).lineLimit(1)
-                Button("Stop") { model.cancelProbe() }.font(Theme.caption)
+                Text(L("files.root.indexingStatus", ["percent": String(Int(min(1, model.probe.fraction) * 100)), "count": ByteFormat.grouped(Int64(model.probe.processed))])).font(Theme.caption).foregroundStyle(Theme.accent).lineLimit(1)
+                Button(L("files.root.stopIndexing")) { model.cancelProbe() }.font(Theme.caption)
             }
             Spacer(minLength: 0)
             if model.clipboard != nil {
                 Image(systemName: model.clipboard?.cut == true ? "scissors" : "doc.on.clipboard")
                     .font(.system(size: 11)).foregroundStyle(Theme.secondary)
-                    .accessibilityLabel("Items on the clipboard")
+                    .accessibilityLabel(L("files.root.clipboardItems"))
             }
             Button { tab.viewMode = .details } label: {
                 Image(systemName: "list.bullet.rectangle").font(.system(size: 12))
                     .foregroundStyle(tab.viewMode == .details ? Theme.accent : Theme.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Details view")
+            .accessibilityLabel(L("files.root.detailsView"))
             Button { tab.viewMode = .large } label: {
                 Image(systemName: "square.grid.2x2").font(.system(size: 12))
                     .foregroundStyle(tab.viewMode == .large ? Theme.accent : Theme.secondary)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Large icons view")
+            .accessibilityLabel(L("files.root.largeIconsView"))
         }
         .padding(.horizontal, 12)
         .frame(height: 26)
@@ -726,8 +727,8 @@ struct StatusBar: View {
 
     private var countText: String {
         switch tab.address {
-        case .home: return "\(model.pins.items.count) pinned, \(model.recents.items.count) recent"
-        case .gallery: return "Gallery"
+        case .home: return L("files.root.homeCount", ["pinned": String(model.pins.items.count), "recent": String(model.recents.items.count)])
+        case .gallery: return L("files.nav.gallery")
         default: return ByteFormat.items(tab.visible.count)
         }
     }
@@ -735,12 +736,12 @@ struct StatusBar: View {
     private var selectionText: String {
         let sel = tab.selectedEntries
         let bytes = sel.compactMap(\.size).reduce(0, +)
-        let n = sel.count == 1 ? "1 item selected" : "\(sel.count) items selected"
+        let n = sel.count == 1 ? L("files.root.oneItemSelected") : L("files.panes.itemsSelected", ["count": String(sel.count)])
         return bytes > 0 && !sel.contains(where: \.isFolder) ? "\(n)  \(ByteFormat.short(bytes))" : n
     }
 
     private var scanText: String {
-        guard let p = model.scan.progress else { return "Scanning" }
-        return "Scanning: \(ByteFormat.grouped(Int64(p.files))) files, \(ByteFormat.short(p.bytes))"
+        guard let p = model.scan.progress else { return L("files.root.scanning") }
+        return L("files.root.scanningProgress", ["files": ByteFormat.grouped(Int64(p.files)), "bytes": ByteFormat.short(p.bytes)])
     }
 }

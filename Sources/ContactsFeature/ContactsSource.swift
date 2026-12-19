@@ -23,6 +23,8 @@ final class ContactsSource: @unchecked Sendable {
 
     /// Records per `records` frame.
     private static let batch = 100
+    /// The first frame of a full list: small, so the PC shows names at once.
+    private static let firstBatch = 10
     /// Thumbnails above this are scaled down before sending (Bluetooth).
     private static let maxThumb = 16 * 1024
 
@@ -96,12 +98,14 @@ final class ContactsSource: @unchecked Sendable {
         try send(ContactsWire.json(ContactsWire.begin, ["e": before.epoch ?? "", "g": before.gen, "full": true, "n": withJournal { $0.fields.count }]))
         var digests: [String: UInt64] = [:]
         var rows: [Data] = []
+        var sent = false
         try scanFields { id, row, digest in
             digests[id] = digest
             rows.append(row)
-            if rows.count >= Self.batch {
+            if rows.count >= (sent ? Self.batch : Self.firstBatch) {
                 try send(packed(ContactsWire.records, array(rows)))
                 rows.removeAll(keepingCapacity: true)
+                sent = true
             }
         }
         if !rows.isEmpty { try send(packed(ContactsWire.records, array(rows))) }

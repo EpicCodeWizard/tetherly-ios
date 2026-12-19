@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import ClipBridgeKit
+import L10n
 
 struct ShortcutsView: View {
     @StateObject private var store = ShortcutLinksStore()
@@ -40,7 +41,7 @@ struct ShortcutsView: View {
                     Text(ShortcutGuide.pasteTitle)
                 }
             }
-            .navigationTitle("Shortcuts")
+            .navigationTitle(L("shortcuts.navTitle"))
             .task { await store.refresh() }
             .refreshable { await store.refresh() }
         }
@@ -65,7 +66,7 @@ struct ShortcutsView: View {
             if url == nil {
                 Text(ShortcutGuide.linksNotSet).font(.footnote).foregroundStyle(.secondary)
             }
-            DisclosureGroup("Add to Control Center") {
+            DisclosureGroup(L("shortcuts.addToControlCenter")) {
                 StepList(steps: ShortcutGuide.controlCenterSteps(for: entry))
             }
         }

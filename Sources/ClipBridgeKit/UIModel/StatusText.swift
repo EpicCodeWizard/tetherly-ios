@@ -1,31 +1,32 @@
 import Foundation
+import L10n
 
 /// User-facing status strings derived from runtime state. Never includes clipboard content.
 public enum StatusText {
     public static func mode(_ mode: BridgeMode?) -> String {
         switch mode {
-        case .wired: return "Wired (USB)"
-        case .wireless: return "Wireless (Wi-Fi)"
-        case nil: return "Not known yet"
+        case .wired: return L("clipboard.statusText.mode.wired")
+        case .wireless: return L("clipboard.statusText.mode.wireless")
+        case nil: return L("clipboard.statusText.mode.unknown")
         }
     }
 
     public static func kind(_ kind: RunRecord.Kind) -> String {
         switch kind {
-        case .send: return "Send"
-        case .receive: return "Receive"
-        case .status: return "Status"
+        case .send: return L("clipboard.statusText.kind.send")
+        case .receive: return L("clipboard.statusText.kind.receive")
+        case .status: return L("clipboard.statusText.kind.status")
         }
     }
 
     public static func runStatus(_ run: RunRecord) -> String {
         switch run.status {
-        case "sent": return "Sent"
-        case "sent-full-fidelity": return "Sent with full fidelity"
-        case "ready": return "Ready to paste"
-        case "done": return "Copied to clipboard"
-        case "empty": return "PC clipboard is empty"
-        case "error": return run.message.flatMap { $0.isEmpty ? nil : $0 } ?? "Failed"
+        case "sent": return L("clipboard.statusText.run.sent")
+        case "sent-full-fidelity": return L("clipboard.statusText.run.sentFullFidelity")
+        case "ready": return L("clipboard.statusText.run.ready")
+        case "done": return L("clipboard.statusText.run.done")
+        case "empty": return L("clipboard.statusText.run.empty")
+        case "error": return run.message.flatMap { $0.isEmpty ? nil : $0 } ?? L("clipboard.statusText.run.failed")
         default: return run.status.capitalizedFirst
         }
     }
@@ -44,21 +45,21 @@ public enum StatusText {
     }
 
     public static func lastRun(_ run: RunRecord?) -> String {
-        guard let run else { return "No runs yet" }
-        return "\(kind(run.kind)): \(runStatus(run))"
+        guard let run else { return L("clipboard.statusText.run.none") }
+        return L("clipboard.statusText.run.kindStatus", ["kind": kind(run.kind), "status": runStatus(run)])
     }
 
-    public static func server(_ running: Bool) -> String { running ? "Running" : "Stopped" }
+    public static func server(_ running: Bool) -> String { running ? L("clipboard.statusText.server.running") : L("clipboard.statusText.server.stopped") }
 
-    public static func keepAlive(_ running: Bool) -> String { running ? "On" : "Off" }
+    public static func keepAlive(_ running: Bool) -> String { running ? L("clipboard.statusText.keepAlive.on") : L("clipboard.statusText.keepAlive.off") }
 
     public static func connectionTest(_ result: BridgeStatusResult) -> String {
         if result.reachable {
-            let name = result.pcName.flatMap { $0.isEmpty ? nil : $0 } ?? "PC"
-            if let mode = result.mode { return "Connected to \(name), \(StatusText.mode(mode).lowercasedFirst)" }
-            return "Connected to \(name)"
+            let name = result.pcName.flatMap { $0.isEmpty ? nil : $0 } ?? L("clipboard.statusText.connection.defaultName")
+            if let mode = result.mode { return L("clipboard.statusText.connection.connectedMode", ["name": name, "mode": StatusText.mode(mode).lowercasedFirst]) }
+            return L("clipboard.statusText.connection.connected", ["name": name])
         }
-        return result.message.flatMap { $0.isEmpty ? nil : $0 } ?? "PC not reachable"
+        return result.message.flatMap { $0.isEmpty ? nil : $0 } ?? L("clipboard.statusText.connection.notReachable")
     }
 }
 
@@ -72,24 +73,24 @@ public struct AppHealth: Sendable, Equatable {
     public init(serverRunning: Bool, keepAliveRunning: Bool, paired: Bool) {
         if !serverRunning {
             state = .starting
-            headline = "Starting"
-            detail = "The shortcut server is not running yet."
+            headline = L("clipboard.health.starting.headline")
+            detail = L("clipboard.health.starting.detail")
         } else if !paired {
             state = .notPaired
-            headline = "Not paired"
-            detail = "Pair with ClipBridge for Windows to start syncing."
+            headline = L("clipboard.health.notPaired.headline")
+            detail = L("clipboard.health.notPaired.detail")
         } else if !keepAliveRunning {
             state = .keepAliveOff
-            headline = "Keep-alive is off"
-            detail = "Shortcuts may open the app first. Another app may be using audio."
+            headline = L("clipboard.health.keepAliveOff.headline")
+            detail = L("clipboard.health.keepAliveOff.detail")
         } else {
             state = .ready
-            headline = "Ready for shortcuts"
-            detail = "Leave ClipBridge running in the background."
+            headline = L("clipboard.health.ready.headline")
+            detail = L("clipboard.health.ready.detail")
         }
     }
 
-    public static let howItWorks = "Your shortcuts talk to this app on the phone, so keep it running in the background. If it was closed, the shortcut opens it once and you swipe back."
+    public static var howItWorks: String { L("clipboard.health.howItWorks") }
 }
 
 extension String {
