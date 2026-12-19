@@ -32,7 +32,21 @@ env:
   XTOOL_VERSION: '1.24.0'
 
 jobs:
+  # the host tests target Linux (README: they run without the iOS SDK); on macOS the file-access
+  # tests and the en.json lookup see a different system
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch libopus
+        run: bash scripts/fetch-opus.sh
+      - name: host tests of the platform-free cores
+        run: |
+          swift --version
+          TETHERLY_HOST_TESTS=1 swift test
+
   build-ipa:
+    needs: host-tests
     runs-on: macos-15
     timeout-minutes: 90
     outputs:
@@ -63,9 +77,6 @@ jobs:
       # libopus is not in the repo: fetched at a pinned version and checksum
       - name: fetch libopus
         run: bash scripts/fetch-opus.sh
-
-      - name: host tests of the platform-free cores
-        run: TETHERLY_HOST_TESTS=1 swift test
 
       - name: fetch xtool (SHA-256 checked)
         run: |
