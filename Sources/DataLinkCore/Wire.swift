@@ -125,6 +125,12 @@ public enum FrameType: UInt8, Sendable {
     case services = 13
     /// PC to phone: the transport's speed figure
     case link = 14
+    /// phone to PC: its own Wi-Fi, cellular, wired and Bluetooth state, on every change
+    case net = 15
+    /// PC to phone: the Bluetooth link is down; the PC asks for it on its own
+    case pairBluetooth = 16
+    /// phone to PC: how that request goes, on every step
+    case pairBluetoothState = 17
 }
 
 public struct Frame: Equatable, Sendable {
@@ -265,6 +271,61 @@ public struct LinkFigure: Codable, Equatable, Sendable {
     }
 }
 
+/// Frame 15: which of the phone's own interfaces are there. The PC runs the workflow of what
+/// changed (`wired`: the cable one, `bluetooth`, `ble`, `bleCentral` or `bleSeq`: the Bluetooth
+/// one, `wifi`, `cellular` or `wifiNet`: the Wi-Fi one), and drops its wifi transports at once
+/// when `wifi` goes false.
+public struct PhoneNet: Codable, Equatable, Sendable {
+    public var wifi: Bool
+    public var cellular: Bool
+    /// a wired network interface (Ethernet adapter); the USB cable itself is the wired transport
+    public var wired: Bool
+    /// Bluetooth powered on with the data side enabled
+    public var bluetooth: Bool
+    /// the Wi-Fi network's IPv4 subnet ("192.168.1.0/24"), so a move to another Wi-Fi is a change
+    /// too; nil without a Wi-Fi address (and left out of the frame then)
+    public var wifiNet: String?
+    /// the Bluetooth manager's state: on, off, resetting, unauthorized, unsupported, unknown
+    public var ble: String?
+    /// a PC is subscribed to the Tetherly service (coordination or data)
+    public var bleCentral: Bool?
+    /// bumped on every Bluetooth change (state, a PC subscribing or leaving), so the PC never
+    /// misses one between two reports that look alike
+    public var bleSeq: UInt64?
+    /// the app is in front (a short trip to Settings keeps it listening; see `listening`)
+    public var foreground: Bool?
+    /// the app's listeners are live; false once it is in the background past its keep-alive and
+    /// iOS suspends it: the PC holds its probe until this turns true again
+    public var listening: Bool?
+    /// the Wi-Fi network's public IPv4 (STUN over Wi-Fi): with `wifiNet` the network's identity,
+    /// since two networks often share a subnet; nil when it did not answer
+    public var wifiId: String?
+
+    public init(wifi: Bool = false, cellular: Bool = false, wired: Bool = false, bluetooth: Bool = false, wifiNet: String? = nil,
+                ble: String? = nil, bleCentral: Bool? = nil, bleSeq: UInt64? = nil, foreground: Bool? = nil, listening: Bool? = nil) {
+        self.wifi = wifi; self.cellular = cellular; self.wired = wired; self.bluetooth = bluetooth; self.wifiNet = wifiNet
+        self.ble = ble; self.bleCentral = bleCentral; self.bleSeq = bleSeq
+        self.foreground = foreground; self.listening = listening
+    }
+
+    enum CodingKeys: String, CodingKey { case wifi, cellular, wired, bluetooth, wifiNet = "wifi_net", ble, bleCentral = "ble_central", bleSeq = "ble_seq", foreground, listening, wifiId = "wifi_id" }
+
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        wifi = (try? c.decode(Bool.self, forKey: .wifi)) ?? false
+        cellular = (try? c.decode(Bool.self, forKey: .cellular)) ?? false
+        wired = (try? c.decode(Bool.self, forKey: .wired)) ?? false
+        bluetooth = (try? c.decode(Bool.self, forKey: .bluetooth)) ?? false
+        wifiNet = try? c.decodeIfPresent(String.self, forKey: .wifiNet)
+        ble = try? c.decodeIfPresent(String.self, forKey: .ble)
+        bleCentral = try? c.decodeIfPresent(Bool.self, forKey: .bleCentral)
+        bleSeq = try? c.decodeIfPresent(UInt64.self, forKey: .bleSeq)
+        foreground = try? c.decodeIfPresent(Bool.self, forKey: .foreground)
+        listening = try? c.decodeIfPresent(Bool.self, forKey: .listening)
+        wifiId = try? c.decodeIfPresent(String.self, forKey: .wifiId)
+    }
+}
+
 /// The speed of the transport under a channel: the PC's `link` figure, else this phone's own
 /// speed test of it, else the class default (the PC's guesses).
 public struct LinkSpeed: Equatable, Sendable {
@@ -288,6 +349,52 @@ public struct LinkSpeed: Equatable, Sendable {
 
     /// Seconds `bytes` take at this speed.
     public func seconds(for bytes: UInt64) -> Double { Double(bytes) / max(1, bytesPerSecond) }
+}
+
+/// Frame 16: the PC asks for the Bluetooth link, on its own while that link is down (sent over
+/// the cable or Wi-Fi, the last link that worked). Turn Bluetooth on (ask the user), then
+/// connect the Bluetooth link; pair with the PC's setup service (0xFFF0, writing `token`) only
+/// when `pair` says the PC has no bond and opened its pairing window.
+public struct PairBluetoothRequest: Codable, Equatable, Sendable {
+    public var seq: UInt64
+    public var pair: Bool
+    /// the setup service's code (32 hex digits); empty when `pair` is false
+    public var token: String
+    public var pcName: String
+
+    public init(seq: UInt64, pair: Bool = false, token: String = "", pcName: String = "") {
+        self.seq = seq; self.pair = pair; self.token = token; self.pcName = pcName
+    }
+
+    enum CodingKeys: String, CodingKey { case seq, pair, token, pcName = "pc_name" }
+
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        seq = try c.decode(UInt64.self, forKey: .seq)
+        pair = (try? c.decode(Bool.self, forKey: .pair)) ?? false
+        token = (try? c.decode(String.self, forKey: .token)) ?? ""
+        pcName = (try? c.decode(String.self, forKey: .pcName)) ?? ""
+    }
+}
+
+/// Frame 17: what the phone does about a `PairBluetoothRequest`.
+public struct PairBluetoothState: Codable, Equatable, Sendable {
+    public enum Step: String, Codable, Sendable {
+        /// Bluetooth is off: iOS's own alert asks the user to turn it on
+        case bluetoothOffPrompted = "bluetooth_off_prompted"
+        /// connecting the Bluetooth link with the bond this phone has
+        case connecting
+        /// running setup's one pairing with the PC's setup service
+        case pairing
+        case failed
+    }
+
+    public var seq: UInt64
+    public var state: Step
+    /// why it failed, in plain words for the PC's window
+    public var reason: String?
+
+    public init(seq: UInt64, state: Step, reason: String? = nil) { self.seq = seq; self.state = state; self.reason = reason }
 }
 
 public struct Bye: Codable, Equatable, Sendable {

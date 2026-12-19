@@ -29,6 +29,8 @@ final class DiffNetEngine: EngineBase {
     var cands: [String: [Cand]] = ["udp": [], "tcp": [], "quic": []]
     let rtc: RTCBridge
     var rtcOpen = Set<String>(), rtcOffer: String?
+    /// the WebRTC offer once gathered: it goes to the PC on its own, never holding the blob up
+    var onOffer: ((String) -> Void)?
     var punchWindow: Double = 60
     private var booted = false, setupDone = false
 
@@ -40,7 +42,7 @@ final class DiffNetEngine: EngineBase {
     // ---------- lifecycle
     func boot(ready: @escaping ([String: Any]) -> Void) {
         q.async {
-            if self.booted { self.waitFor(30, { self.setupDone }) { ready(self.myInfo()) }; return }
+            if self.booted { self.waitFor(30, { self.setupDone }) { ready(self.myInfo()); if let o = self.rtcOffer { self.onOffer?(o) } }; return }
             self.booted = true
             self.say("different networks, token \(self.token.prefix(8))...")
             self.ifs = interfaces()
@@ -70,11 +72,9 @@ final class DiffNetEngine: EngineBase {
             DispatchQueue.global().async {
                 self.setup()
                 self.q.async {
-                    self.waitFor(12, { self.rtcOffer != nil }) {
-                        if self.rtcOffer == nil { self.say("WebRTC offer not ready; blob goes without it") }
-                        self.setupDone = true
-                        ready(self.myInfo())
-                    }
+                    // the candidates go now: the offer follows when gathered
+                    self.setupDone = true
+                    ready(self.myInfo())
                 }
             }
         }
@@ -261,9 +261,9 @@ final class DiffNetEngine: EngineBase {
     func myInfo() -> [String: Any] {
         var o: [String: Any] = ["t": "info", "from": me, "token": token, "host": ProcessInfo.processInfo.hostName, "nat": nat,
                                 "cands": cands.mapValues { list in list.map { $0.json } }]
-        if let s = rtcOffer { o["rtc_offer"] = s }
         return o
     }
+    func setAnswer(_ sdp: String) { q.async { self.rtc.setAnswer(sdp) } }
     func setPeer(_ o: [String: Any]) {
         q.async {
             guard o["from"] as? String == self.peerName, let tok = o["token"] as? String else { self.say("different-network blob from the PC has no token"); return }
@@ -276,7 +276,7 @@ final class DiffNetEngine: EngineBase {
     // ---------- WebRTC
     func rtcEvent(_ e: [String: Any]) {
         switch e["ev"] as? String ?? "" {
-        case "offer": rtcOffer = e["sdp"] as? String
+        case "offer": rtcOffer = e["sdp"] as? String; if let s = rtcOffer { onOffer?(s) }
         case "open": if let l = e["label"] as? String { rtcOpen.insert(l); say("[webrtc] channel \(l) open") }
         case "msg": if let l = e["label"] as? String, let d = e["data"] as? String { dispatch(d, via: "datachannel:\(l)") { self.rtc.send(l, $0) } }
         case "ice": say("[webrtc] \(e["state"] ?? "")")

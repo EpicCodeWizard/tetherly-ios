@@ -189,7 +189,7 @@ struct PathInfo: Equatable {
 }
 
 /// The IPv4 subnet of the Wi-Fi interface ("192.168.1.0/24"), nil when it has none.
-func currentWifiSubnet() -> String? {
+public func currentWifiSubnet() -> String? {
     guard let w = interfaces().first(where: { $0.name == "en0" && !$0.v6 }) else { return nil }
     let s = cidrSubnet(w.addr, w.mask)
     return s.isEmpty ? nil : s

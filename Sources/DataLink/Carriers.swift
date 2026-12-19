@@ -38,10 +38,13 @@ final class NWCarrier: DataCarrier {
 }
 
 #if canImport(CoreBluetooth)
-/// One PC subscription to the data notify characteristic. Bytes come from the BLE queue and are
+/// One data connection with the PC's link service. Bytes come from the BLE queue and are
 /// moved to the hub queue; the hub only ever touches this on its queue.
 final class BLECarrier: DataCarrier {
     let kind = TransportKind.bluetooth
+    /// a few writes with response (about 0.2 s at 30 ms): a 64 KB batch took 10 s or more over
+    /// Bluetooth, and the PC's check gave up on the pong queued behind it
+    let maxBatch = 1024
     private let generation: Int
     private let q: DispatchQueue
     private var buf = Data()
@@ -73,9 +76,11 @@ final class BLECarrier: DataCarrier {
         BLEDataPipe.send([UInt8](data), generation: generation) { ok in q.async { done(ok) } }
     }
 
-    /// The peripheral cannot drop the PC; the subscription stays and its later bytes are ignored.
-    /// A new carrier starts with the PC's next subscription.
-    func close() { finish() }
+    /// Ends it on the PC too; the next carrier starts with the PC's next bytes.
+    func close() {
+        if !closed { BLEDataPipe.close(generation: generation) }
+        finish()
+    }
 
     private func finish() {
         guard !closed else { return }
@@ -87,10 +92,14 @@ final class BLECarrier: DataCarrier {
     }
 }
 
-/// Turns BLE data subscriptions into carriers for the hub. Called on the BLE queue.
+/// Turns the PC's data connections into carriers for the hub. Called on the BLE queue.
 final class BLEBridge: BLEDataSink {
     private let hub: LinkHub
     private var current: BLECarrier?
+    /// the radio's power state, for the phone's `net` report
+    var onPower: ((Bool) -> Void)?
+    /// every Bluetooth change (state word, a PC subscribed), for the phone's `net` report
+    var onState: ((String, Bool) -> Void)?
 
     init(hub: LinkHub) { self.hub = hub }
 
@@ -107,5 +116,9 @@ final class BLEBridge: BLEDataSink {
         current?.peerClosed()
         current = nil
     }
+
+    func bleDataPower(_ on: Bool) { onPower?(on) }
+
+    func bleState(_ state: String, central: Bool) { onState?(state, central) }
 }
 #endif

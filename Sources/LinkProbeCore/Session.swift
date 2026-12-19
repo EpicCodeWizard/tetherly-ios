@@ -3,8 +3,12 @@ import Foundation
 /// What the session needs from the probing engines (Network.framework on the phone, a fake in tests).
 /// Callbacks may come from any queue.
 public protocol ProbeBackend: AnyObject {
-    /// Builds this side's blob (`{"same": {...}, "diff": {...}}`); may take a while (STUN, WebRTC offer).
-    func prepare(_ done: @escaping (JSONValue) -> Void)
+    /// Boots the engines and hands over each set's details the moment that set is ready
+    /// (`{"same": {...}}`, then `{"diff": {...}}`), and each WebRTC offer once gathered. Nothing
+    /// waits for the slowest piece.
+    func prepare(part: @escaping (JSONValue) -> Void, offer: @escaping (ProbeSet, String) -> Void)
+    /// The PC's WebRTC answer for `set`.
+    func rtcAnswer(set: ProbeSet, sdp: String)
     func peerBlob(_ data: JSONValue)
     func run(id: Int, sets: [ProbeSet], secs: Int, emit: @escaping (ProbeResult) -> Void, done: @escaping () -> Void)
     func measure(method: String, set: ProbeSet?, secs: Int, done: @escaping (LinkMetrics) -> Void)
@@ -61,7 +65,11 @@ public final class ProbeSession {
     private let subnet: () -> String?
     private let send: (String) -> Void
     private let events: (SessionEvent) -> Void
-    private var blob: JSONValue?
+    /// the details sent so far (one part per set), resent to nothing: kept for a late hello
+    private var parts: [JSONValue] = []
+    private var partSets = Set<ProbeSet>()
+    /// offers gathered before their set's details went out
+    private var heldOffers: [(ProbeSet, String)] = []
     private var blobWanted = false
     private var helloDone = false
     private var okMethods = Set<String>()
@@ -77,6 +85,11 @@ public final class ProbeSession {
     private var profileStored = false
     /// any line arrived from the PC
     private var heardAny = false
+    /// when the last line from the PC arrived, or a run or measurement of this session ended
+    /// (the PC says nothing while the phone's run goes on: that is not silence)
+    private var lastHeard = Date()
+    /// runs and measurements of this session the backend has not finished (the PC waits quietly)
+    private var inFlight = 0
 
     /// `profiles`: where profiles from the PC go (nil: this session refuses them and says so).
     /// `subnet`: the Wi-Fi subnet the phone is on now, remembered with a profile.
@@ -90,6 +103,13 @@ public final class ProbeSession {
 
     /// Nothing arrived from the PC yet: the PC's held cable status connection (it says nothing).
     public var isStatusOnly: Bool { q.sync { !heardAny && !ended } }
+
+    /// Another connection may take this one's place: it ended, the PC never said hello on it, or
+    /// it went quiet (nothing from the PC for `staleAfter` seconds with no run or measurement of
+    /// its own in flight).
+    func yields(staleAfter: TimeInterval) -> Bool {
+        q.sync { ended || !helloDone || (inFlight == 0 && Date().timeIntervalSince(lastHeard) > staleAfter) }
+    }
 
     /// The PC went away. Judges the outcome if no `choose` came.
     public func connectionClosed() {
@@ -115,6 +135,7 @@ public final class ProbeSession {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty || ended { return }
         heardAny = true
+        lastHeard = Date()
         guard let msg = LinkMessage.parse(trimmed) else { out(.error("not a JSON object with \"t\"")); return }
         if !helloDone { guard case .hello = msg else { out(.error("send hello first")); return } }
         switch msg {
@@ -136,6 +157,8 @@ public final class ProbeSession {
             if side == "phone" { out(.error("blob side must be pc")); return }
             backend.peerBlob(data)
             events(.log("PC blob received"))
+        case .rtc(let set, let sdp):
+            if let s = ProbeSet(rawValue: set), !sdp.isEmpty { backend.rtcAnswer(set: s, sdp: sdp) }
         case .clock(let o):
             var obj = o.object ?? [:]
             obj["t"] = "clock"
@@ -145,18 +168,20 @@ public final class ProbeSession {
             let sets: [ProbeSet] = set == "all" ? ProbeSet.allCases : (ProbeSet(rawValue: set).map { [$0] } ?? ProbeSet.allCases)
             let window = min(max(secs, 5), 600)
             events(.phase(.probing(id: id, secs: window)))
+            inFlight += 1
             backend.run(id: id, sets: sets, secs: window, emit: { r in
                 self.q.async {
                     if r.ok { self.okMethods.insert(r.method) }
                     self.out(.result(r)); self.events(.result(r))
                 }
             }, done: {
-                self.q.async { self.runsDone += 1; self.out(.done(id: id)) }
+                self.q.async { self.inFlight = max(0, self.inFlight - 1); self.lastHeard = Date(); self.runsDone += 1; self.out(.done(id: id)) }
             })
         case .measure(let m, let set, let secs, let round):
             events(.phase(.measuring(method: m)))
+            inFlight += 1
             backend.measure(method: m, set: set, secs: min(max(secs, 1), 60), round: round) { mt in
-                self.q.async { self.metrics[mt.method] = mt; self.out(.metrics(mt)); self.events(.metrics(mt)) }
+                self.q.async { self.inFlight = max(0, self.inFlight - 1); self.lastHeard = Date(); self.metrics[mt.method] = mt; self.out(.metrics(mt)); self.events(.metrics(mt)) }
             }
         case .choose(let m, let set, let addr):
             events(.phase(.choosing))
@@ -217,22 +242,44 @@ public final class ProbeSession {
         events(.phase(.finished))
     }
 
+    /// Streams the details: each set's part the moment the backend has it, each offer once its
+    /// set's part went out (the PC answers an offer only for a set it knows).
     private func sendBlobWhenReady() {
-        if let b = blob { out(.blob(side: "phone", data: b)); return }
-        if blobWanted { return }
-        blobWanted = true
-        backend.prepare { b in
-            self.q.async {
-                self.blob = b
-                if !self.ended { self.out(.blob(side: "phone", data: b)) }
-            }
+        if blobWanted {
+            for p in parts { out(.blob(side: "phone", data: p)) }
+            return
         }
+        blobWanted = true
+        backend.prepare(part: { p in
+            self.q.async {
+                self.parts.append(p)
+                for s in ProbeSet.allCases where p[s.rawValue] != nil { self.partSets.insert(s) }
+                guard !self.ended else { return }
+                self.out(.blob(side: "phone", data: p))
+                let ready = self.heldOffers.filter { self.partSets.contains($0.0) }
+                self.heldOffers.removeAll { self.partSets.contains($0.0) }
+                for (s, sdp) in ready { self.out(.rtc(set: s.rawValue, sdp: sdp)) }
+            }
+        }, offer: { set, sdp in
+            self.q.async {
+                guard !self.ended else { return }
+                if self.partSets.contains(set) { self.out(.rtc(set: set.rawValue, sdp: sdp)) } else { self.heldOffers.append((set, sdp)) }
+            }
+        })
     }
 }
 
-/// Listens on 127.0.0.1:`port` and runs one ProbeSession per PC connection (a new connection
-/// replaces the old one).
+/// Listens on 127.0.0.1:`port` and runs one ProbeSession per PC connection. One session is the
+/// current one; a new connection takes its place only when the current one yields (closed, no
+/// hello on it yet, or quiet for a while) or when the new connection says hello itself (the PC
+/// starting again, for example on a new carrier). Otherwise the new connection waits, and takes
+/// over when the current one closes or when it says hello.
 public final class ProbeHost {
+    private typealias Peer = (conn: CoordConnection, session: ProbeSession)
+
+    /// a session silent this long (nothing from the PC, nothing of its own in flight) yields
+    static let staleAfter: TimeInterval = 30
+
     private let server: LineServer
     private let backend: ProbeBackend
     private let store: LinkStore?
@@ -240,7 +287,10 @@ public final class ProbeHost {
     private let subnet: () -> String?
     private let events: (SessionEvent) -> Void
     private let lock = NSLock()
-    private var current: (CoordConnection, ProbeSession)?
+    private var current: Peer?
+    /// a connection that came while the current session was busy with the PC (at most one; a
+    /// newer one replaces it)
+    private var standby: Peer?
     /// A PC session opened (true) or closed (false), and over which channel. Called on the
     /// connection's queue; the connectivity prompt uses it as its "wired" and Bluetooth events.
     public var onPeer: ((CoordKind, Bool) -> Void)?
@@ -261,45 +311,122 @@ public final class ProbeHost {
 
     public func stop() {
         server.stop()
-        lock.lock(); let c = current; current = nil; lock.unlock()
-        c?.0.close()
+        lock.lock(); let c = current, w = standby; current = nil; standby = nil; lock.unlock()
+        c?.conn.close()
+        w?.conn.close()
     }
 
     /// The cable listener is up (false after iOS reclaimed its socket in the background).
     public var isListening: Bool { server.isListening }
 
-    /// A PC session is open, over the cable or Bluetooth.
-    public var hasPeer: Bool { lock.lock(); defer { lock.unlock() }; return current != nil }
+    /// A PC session is open (or waiting), over the cable, Bluetooth or the data link.
+    public var hasPeer: Bool { lock.lock(); defer { lock.unlock() }; return current != nil || standby != nil }
 
     /// Tells the PC's held cable status connection that the phone's network changed (a line the
     /// PC reads as an event). Nothing is sent into a probe or profile session.
     public func notifyStatus(networkUp: Bool) {
         lock.lock(); let c = current; lock.unlock()
-        guard let (conn, session) = c, session.isStatusOnly else { return }
-        conn.send("{\"t\":\"phone_net\",\"up\":\(networkUp)}\n")
+        guard let c, c.session.isStatusOnly else { return }
+        c.conn.send("{\"t\":\"phone_net\",\"up\":\(networkUp)}\n")
     }
 
-    /// Runs a session on a connection that did not come through the TCP listener (Bluetooth LE).
-    /// A new connection replaces the old one, on either transport.
-    public func attach(_ conn: CoordConnection) { accept(conn, kind: .bluetooth) }
+    /// Runs a session on a connection that did not come through the TCP listener (Bluetooth LE,
+    /// or a data link channel with `kind` `.datalink`). It replaces the current session only as
+    /// the type comment says; else it waits.
+    public func attach(_ conn: CoordConnection, kind: CoordKind = .bluetooth) { accept(conn, kind: kind) }
 
     private func accept(_ conn: CoordConnection, kind: CoordKind) {
         let session = ProbeSession(backend: backend, store: store, profiles: profiles, subnet: subnet,
                                    send: { [weak conn] in conn?.send($0) }, events: events)
-        lock.lock(); let old = current; current = (conn, session); lock.unlock()
-        old?.0.close()
-        events(.log("PC connected"))
-        onPeer?(kind, true)
-        conn.onLine = { session.receive(line: $0) }
+        conn.onLine = { [weak self, weak conn] line in
+            guard let self, let conn else { return }
+            self.route(line, conn: conn, session: session, kind: kind)
+        }
         conn.onClose = { [weak self, weak conn] in
-            guard let self = self else { return }
+            guard let self else { return }
             self.lock.lock()
-            let mine = self.current.map { $0.0 === conn } ?? false
-            if mine { self.current = nil }
+            let mine = conn != nil && self.current?.conn === conn
+            let next = mine ? self.standby : nil
+            if mine { self.current = next; self.standby = nil }
+            else if conn != nil, self.standby?.conn === conn { self.standby = nil }
             self.lock.unlock()
             self.onPeer?(kind, false)
             if mine { session.connectionClosed() }
+            if next != nil { self.events(.log("PC connected (the waiting connection)")) }
         }
+        switch takeOver((conn, session), force: false, queue: true) {
+        case .now(let old):
+            old?.conn.close()
+            events(.log("PC connected"))
+        case .waiting(let dropped):
+            dropped?.conn.close()
+            events(.log("PC connection over \(kind.rawValue) waits: another coordination session is active"))
+        case .gone:
+            break
+        }
+        onPeer?(kind, true)
         conn.startReading()
+    }
+
+    /// A line from the PC: to its session if current. A waiting connection takes over when it
+    /// says hello (the PC starts again on it) or when the current session yielded meanwhile;
+    /// other lines on it are dropped, since its session must not drive the shared backend.
+    private func route(_ line: String, conn: CoordConnection, session: ProbeSession, kind: CoordKind) {
+        lock.lock()
+        let isCurrent = current?.conn === conn
+        let waiting = standby?.conn === conn
+        lock.unlock()
+        if isCurrent { session.receive(line: line); return }
+        guard waiting else { return }
+        switch takeOver((conn, session), force: Self.isPCHello(line), queue: false) {
+        case .now(let old):
+            old?.conn.close()
+            events(.log("PC connected over \(kind.rawValue): it takes over the coordination"))
+            session.receive(line: line)
+        case .waiting:
+            events(.log("ignored a line on the waiting \(kind.rawValue) connection: another coordination session is active"))
+        case .gone:
+            break
+        }
+    }
+
+    private enum Takeover {
+        /// `peer` is current; the session it replaced, if any
+        case now(Peer?)
+        /// `peer` waits; the waiting connection it replaced, if any
+        case waiting(Peer?)
+        /// `peer` is neither current nor waiting any more (closed or replaced)
+        case gone
+    }
+
+    /// Makes `peer` current if the current session yields, or always with `force` (the PC said
+    /// hello on it). Otherwise a new connection (`queue`) becomes the waiting one, and a waiting
+    /// one stays so.
+    private func takeOver(_ peer: Peer, force: Bool, queue: Bool) -> Takeover {
+        while true {
+            lock.lock(); let cur = current; lock.unlock()
+            if let cur, cur.conn === peer.conn { return .now(nil) }
+            // judged outside the lock: the session answers on its own queue
+            let yields = force || (cur.map { $0.session.yields(staleAfter: Self.staleAfter) } ?? true)
+            lock.lock()
+            if current?.conn !== cur?.conn { lock.unlock(); continue }   // changed while judging
+            if !queue, standby?.conn !== peer.conn { lock.unlock(); return .gone }
+            if yields {
+                current = peer
+                if standby?.conn === peer.conn { standby = nil }
+                lock.unlock()
+                return .now(cur)
+            }
+            if !queue { lock.unlock(); return .waiting(nil) }
+            let prev = standby
+            standby = peer
+            lock.unlock()
+            return .waiting(prev)
+        }
+    }
+
+    private static func isPCHello(_ line: String) -> Bool {
+        guard case .hello(_, let role, _, _)? = LinkMessage.parse(line.trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
+        return role == "pc"
     }
 }

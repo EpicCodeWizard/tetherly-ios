@@ -6,9 +6,9 @@ import Testing
 
 @Suite struct BLEFramingTests {
     @Test func uuidsAreTheDocumentedOnes() {
-        #expect(BLEWire.serviceUUID == "8B1F5A00-6C2D-4E37-9A41-7D5E0C3B2F10")
-        #expect(BLEWire.pcToPhoneUUID == "8B1F5A01-6C2D-4E37-9A41-7D5E0C3B2F10")
-        #expect(BLEWire.phoneToPCUUID == "8B1F5A02-6C2D-4E37-9A41-7D5E0C3B2F10")
+        #expect(BLEWire.serviceUUID == "FFF1")
+        #expect(BLEWire.pcToPhoneUUID == "8B1F5A31-6C2D-4E37-9A41-7D5E0C3B2F10")
+        #expect(BLEWire.phoneToPCUUID == "8B1F5A32-6C2D-4E37-9A41-7D5E0C3B2F10")
     }
 
     @Test func sameBytesAsThePCSide() {

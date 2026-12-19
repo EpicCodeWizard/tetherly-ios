@@ -17,20 +17,24 @@ final class PhoneBackend: ProbeBackend {
         diff.logLine = log
     }
 
-    func prepare(_ done: @escaping (JSONValue) -> Void) {
+    /// Each set's details go the moment that set is ready (same-network: the listeners, within
+    /// milliseconds; cross-network: after STUN and port mapping), each WebRTC offer once gathered.
+    func prepare(part: @escaping (JSONValue) -> Void, offer: @escaping (ProbeSet, String) -> Void) {
         onBoot?()
-        let g = DispatchGroup()
-        var s: [String: Any] = [:], d: [String: Any] = [:]
-        g.enter(); same.boot { s = $0; g.leave() }
-        g.enter(); diff.boot { d = $0; g.leave() }
-        g.notify(queue: .global()) {
-            let obj: [String: Any] = ["same": s, "diff": d]
-            done(JSONValue.fromFoundation(obj) ?? .object([:]))
-        }
+        same.onOffer = { offer(.same, $0) }
+        diff.onOffer = { offer(.diff, $0) }
+        same.boot { s in part(JSONValue.fromFoundation(["same": s]) ?? .object([:])) }
+        diff.boot { d in part(JSONValue.fromFoundation(["diff": d]) ?? .object([:])) }
+    }
+
+    func rtcAnswer(set: ProbeSet, sdp: String) {
+        if set == .same { same.setAnswer(sdp) } else { diff.setAnswer(sdp) }
     }
 
     func peerBlob(_ data: JSONValue) {
         func dict(_ v: JSONValue?) -> [String: Any]? { v?.foundationObject() as? [String: Any] }
+        // the PC's token for this run opens data links at once, before its profile lands
+        for v in [data["same"], data["diff"], data] { if let t = dict(v)?["token"] as? String, !t.isEmpty { LiveProbeTokens.add(t) } }
         if data["same"] != nil || data["diff"] != nil {
             if let s = dict(data["same"]) { same.setPeer(s) }
             if let d = dict(data["diff"]) { diff.setPeer(d) }
@@ -131,4 +135,21 @@ func currentNetwork(interface: String) -> NetworkIdentity {
     let wifi4 = ifs.first { $0.name == "en0" && !$0.v6 }
     return NetworkIdentity(ssid: nil, ssidNote: ssidNote, interfaceType: type.isEmpty ? "none" : type, interfaceName: name,
                            localAddress: v4?.addr ?? "", subnet: wifi4.map { cidrSubnet($0.addr, $0.mask) } ?? "")
+}
+
+/// The PC tokens of the probe runs since launch (from each run's blob): a method that works is
+/// brought up as a data link right away with its run's token, before the profile that carries it
+/// is stored (over a busy Bluetooth link that takes seconds).
+public enum LiveProbeTokens {
+    private static let lock = NSLock()
+    private static var tokens = Set<String>()
+
+    static func add(_ t: String) {
+        lock.lock(); tokens.insert(t); lock.unlock()
+    }
+
+    public static var all: Set<String> {
+        lock.lock(); defer { lock.unlock() }
+        return tokens
+    }
 }

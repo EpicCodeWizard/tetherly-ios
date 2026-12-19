@@ -250,3 +250,38 @@ final class UDPSock {
     func setMcastIfV6(_ idx: UInt32) { var i = idx; setsockopt(fd, IPPROTO_IPV6, IPV6_MULTICAST_IF, &i, 4) }
     func shutdown() { src?.cancel(); src = nil }
 }
+
+/// The Wi-Fi network's public IPv4: one STUN binding request over Wi-Fi only; nil when nothing
+/// answers within 1.5 s. Called on every Wi-Fi path change, so the PC keys its cache by network
+/// identity (subnet plus public address), not by subnet alone.
+public func wifiPublicIPv4(_ done: @escaping (String?) -> Void) {
+    let p = NWParameters.udp
+    p.requiredInterfaceType = .wifi
+    let c = NWConnection(host: "stun.l.google.com", port: 19302, using: p)
+    let tx = Data((0..<12).map { _ in UInt8.random(in: 0...255) })
+    var req = Data([0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42])
+    req.append(tx)
+    let q = DispatchQueue(label: "linkprobe.wifiid")
+    var finished = false
+    let finish: (String?) -> Void = { ip in
+        q.async {
+            if finished { return }
+            finished = true
+            c.cancel()
+            done(ip)
+        }
+    }
+    c.stateUpdateHandler = { st in
+        switch st {
+        case .ready:
+            c.send(content: req, completion: .contentProcessed { _ in })
+            c.receiveMessage { d, _, _, _ in
+                if let d, let r = stunParse(d), r.0 == tx { finish(r.1?.0) } else { finish(nil) }
+            }
+        case .failed, .cancelled: finish(nil)
+        default: break
+        }
+    }
+    c.start(queue: q)
+    q.asyncAfter(deadline: .now() + 1.5) { finish(nil) }
+}

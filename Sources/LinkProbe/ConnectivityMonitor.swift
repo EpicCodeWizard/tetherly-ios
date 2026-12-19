@@ -100,6 +100,9 @@ public final class ConnectivityMonitor {
                 case .bluetooth:
                     self.facts.bluetoothSubscribed = open
                     self.facts.bluetoothLastSeen = now
+                case .datalink:
+                    // the data link's own probe channel: no fact of the cable or Bluetooth prompt
+                    return
                 }
                 self.refresh()
             }

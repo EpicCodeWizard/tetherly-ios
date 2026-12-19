@@ -4,6 +4,8 @@ import Foundation
 public enum CoordKind: String, Sendable {
     case cable
     case bluetooth
+    /// a `_probe` channel of the data link (any of its transports, Wi-Fi included)
+    case datalink
 }
 
 /// The phone's own view for the connectivity prompt. iOS has no public API that says a USB host

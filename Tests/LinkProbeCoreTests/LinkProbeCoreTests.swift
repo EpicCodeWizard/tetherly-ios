@@ -21,7 +21,7 @@ import Glibc
     }
 
     @Test func parsesPCMessages() {
-        #expect(LinkMessage.parse("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\"}") == .hello(v: 1, role: "pc"))
+        #expect(LinkMessage.parse("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}") == .hello(v: 1, role: "pc"))
         #expect(LinkMessage.parse("{\"t\":\"run\",\"id\":3,\"set\":\"all\",\"secs\":60}") == .run(id: 3, set: "all", secs: 60))
         #expect(LinkMessage.parse("{\"t\":\"measure\",\"method\":\"udp\",\"secs\":5}") == .measure(method: "udp", set: nil, secs: 5))
         #expect(LinkMessage.parse("{\"t\":\"measure\",\"method\":\"webrtc\",\"set\":\"diff\",\"secs\":5}")
@@ -131,11 +131,13 @@ func sampleLink(method: String) -> StoredLink {
 final class FakeBackend: ProbeBackend {
     var peer: JSONValue?
     var stopped = false
-    func prepare(_ done: @escaping (JSONValue) -> Void) {
+    func prepare(part: @escaping (JSONValue) -> Void, offer: @escaping (ProbeSet, String) -> Void) {
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-            done(["same": ["t": "info", "from": "ios", "token": "aa"], "diff": ["t": "info", "from": "ios", "token": "bb"]])
+            part(["same": ["t": "info", "from": "ios", "token": "aa"]])
+            part(["diff": ["t": "info", "from": "ios", "token": "bb"]])
         }
     }
+    func rtcAnswer(set: ProbeSet, sdp: String) {}
     func peerBlob(_ data: JSONValue) { peer = data }
     func run(id: Int, sets: [ProbeSet], secs: Int, emit: @escaping (ProbeResult) -> Void, done: @escaping () -> Void) {
         DispatchQueue.global().async {
@@ -234,12 +236,14 @@ final class EventLog: @unchecked Sendable {
 
         pc.send("{\"t\":\"measure\",\"method\":\"udp\",\"secs\":5}")
         #expect(pc.next()?["t"]?.string == "error")          // hello first
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\"}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}")
         let hello = pc.next("hello")
-        #expect(hello?["role"]?.string == "phone" && hello?["v"]?.int == 1)
+        #expect(hello?["role"]?.string == "phone" && hello?["v"]?.int == 2)
+        // each set's details come on their own, the same-network ones first
         let blob = pc.next("blob")
         #expect(blob?["side"]?.string == "phone")
-        #expect(blob?["data"]?["same"]?["token"]?.string == "aa" && blob?["data"]?["diff"]?["from"]?.string == "ios")
+        #expect(blob?["data"]?["same"]?["token"]?.string == "aa" && blob?["data"]?["diff"] == nil)
+        #expect(pc.next("blob")?["data"]?["diff"]?["from"]?.string == "ios")
 
         pc.send("{\"t\":\"blob\",\"side\":\"pc\",\"data\":{\"same\":{\"t\":\"info\",\"from\":\"win\"}}}")
         pc.send("{\"t\":\"clock\",\"pc_ms\":123}")
@@ -279,7 +283,7 @@ final class EventLog: @unchecked Sendable {
         let port = try host.start()
         defer { host.stop() }
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\"}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}")
         _ = pc.next("blob")
         pc.send("{\"t\":\"choose\",\"method\":\"none\"}")
         #expect(pc.next("ack")?["ok"]?.bool == true)
@@ -299,15 +303,40 @@ final class EventLog: @unchecked Sendable {
         #expect(!log.all.contains { if case .failed = $0 { return true }; return false })
     }
 
+    @Test func aNewConnectionWaitsWhileASessionIsActiveUntilItSaysHello() throws {
+        let log = EventLog()
+        let host = ProbeHost(port: 0, backend: FakeBackend(), store: nil) { log.add($0) }
+        let port = try host.start()
+        defer { host.stop() }
+        guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
+        defer { pc.shut() }
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}")
+        #expect(pc.next("blob")?["side"]?.string == "phone")
+
+        // a second connection that has not said hello leaves the active session alone
+        guard let other = TestClient(port: port) else { Issue.record("connect 2"); return }
+        defer { other.shut() }
+        other.send("{\"t\":\"clock\",\"pc_ms\":1}")
+        Thread.sleep(forTimeInterval: 0.3)
+        pc.send("{\"t\":\"clock\",\"pc_ms\":7}")
+        #expect(pc.next("clock")?["pc_ms"]?.int == 7)
+
+        // the PC starting again on it (a new carrier): it takes over
+        other.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}")
+        #expect(other.next("hello")?["role"]?.string == "phone")
+        #expect(other.next("blob")?["side"]?.string == "phone")
+        #expect(pc.next(timeout: 1) == nil)
+    }
+
     @Test func disconnectBeforeChoosingFails() throws {
         let log = EventLog()
         let host = ProbeHost(port: 0, backend: FakeBackend(), store: nil) { log.add($0) }
         let port = try host.start()
         defer { host.stop() }
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
-        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}")
+        pc.send("{\"t\":\"hello\",\"v\":3,\"role\":\"pc\"}")
         _ = pc.next("hello")
-        #expect(pc.next("error")?["detail"]?.string?.contains("version 2") == true)
+        #expect(pc.next("error")?["detail"]?.string?.contains("version 3") == true)
         pc.shut()
         Thread.sleep(forTimeInterval: 0.5)
         #expect(log.all.contains { if case .failed = $0 { return true }; return false })

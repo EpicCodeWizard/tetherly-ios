@@ -11,6 +11,13 @@ public protocol DataCarrier: AnyObject {
     /// `done(false)`: the carrier broke
     func send(_ data: Data, done: @escaping (Bool) -> Void)
     func close()
+    /// The most bytes per send: what the carrier moves in well under the PC's 3 s check, so a
+    /// pong never waits behind a long batch.
+    var maxBatch: Int { get }
+}
+
+public extension DataCarrier {
+    var maxBatch: Int { 64 * 1024 }
 }
 
 public enum DataLinkError: Error, Equatable, Sendable {
@@ -30,6 +37,10 @@ public struct HubState: Equatable, Sendable {
     /// slower direction of the last speed test, Mbit/s, per transport kind (the best session of it)
     public var speeds: [TransportKind: Double] = [:]
     public var sessions = 0
+    /// carriers accepted whose control session is not up yet (preamble, hello)
+    public var connecting = 0
+    /// No PC session on any transport and none coming up: the phone is not connected to a PC.
+    public var unlinked: Bool { sessions == 0 && connecting == 0 }
     public init() {}
 }
 
@@ -53,17 +64,25 @@ public final class LinkHub: @unchecked Sendable {
     /// on `queue`, whenever `state` changes
     public var onState: ((HubState) -> Void)?
     public var log: ((String) -> Void)?
+    /// The PC's Bluetooth request, on `queue`, with the function that answers it (safe from
+    /// any thread; each call is one `pair_bt_state` frame to the PC).
+    public var onPairBluetooth: ((PairBluetoothRequest, @escaping @Sendable (PairBluetoothState) -> Void) -> Void)?
 
     private let lock = NSLock()
     private var services: [String: Registration] = [:]
     private var runners: [ObjectIdentifier: SessionRunner] = [:]
     private var lastState = HubState()
+    /// carriers between `accept` and their control session up (or gone), on `queue`
+    private var pending = Set<ObjectIdentifier>()
+    /// the phone's own interfaces (on `queue`); nil until the platform reported them
+    private var net: PhoneNet?
     /// a stray connection that never sends its preamble is dropped after this
     static let preambleTimeout: TimeInterval = 10
 
     public init(phoneID: String) {
         self.phoneID = phoneID
-        register(LinkHub.speedService, highBandwidth: true) { ch in await SpeedTest.run(ch) }
+        // not high bandwidth: the PC speed tests Bluetooth too, and ranks it by the result
+        register(LinkHub.speedService, highBandwidth: false) { ch in await SpeedTest.run(ch) }
     }
 
     // MARK: services
@@ -104,17 +123,28 @@ public final class LinkHub: @unchecked Sendable {
     public func accept(_ c: DataCarrier) {
         queue.async {
             c.start(queue: self.queue)
+            self.pending.insert(ObjectIdentifier(c))
+            self.publish()
             var done = false
-            let timeout = DispatchWorkItem { if !done { done = true; c.close() } }
+            let timeout = DispatchWorkItem { if !done { done = true; c.close(); self.settled(c) } }
             self.queue.asyncAfter(deadline: .now() + LinkHub.preambleTimeout, execute: timeout)
+            // whatever happened to it (an answer that could not be sent), it is not coming up now
+            self.queue.asyncAfter(deadline: .now() + 2 * LinkHub.preambleTimeout) { self.settled(c) }
             self.readPreamble(c, Data()) { p, rest in
                 if done { return }
                 done = true
                 timeout.cancel()
-                guard let p = p else { c.close(); return }
+                guard let p = p else { c.close(); self.settled(c); return }
                 self.route(c, p, rest)
+                // a control carrier settles when its session is up or ends; any other now
+                if p.kind != .control || c.kind == .wifi && !self.tokenCheck(p.token) { self.settled(c) }
             }
         }
+    }
+
+    /// `c` is no longer coming up (its session is up, or it failed). On `queue`.
+    private func settled(_ c: DataCarrier) {
+        if pending.remove(ObjectIdentifier(c)) != nil { publish() }
     }
 
     private func readPreamble(_ c: DataCarrier, _ buf: Data, _ then: @escaping (Preamble?, Data) -> Void) {
@@ -156,19 +186,68 @@ public final class LinkHub: @unchecked Sendable {
         }
     }
 
+    // MARK: the phone's own interfaces
+
+    /// The platform's view of this phone's Wi-Fi, cellular, wired and Bluetooth state, whole,
+    /// whenever any part changes. Every up session tells the PC (frame `net`), which re-checks
+    /// its links; sessions on an interface that went away end now, so the PC moves at once
+    /// instead of after three pings. Safe from any thread.
+    public func setNet(_ n: PhoneNet) {
+        queue.async {
+            let old = self.net
+            guard n != old else { return }
+            self.net = n
+            self.log?("phone network: wifi \(n.wifi) \(n.wifiNet ?? "-"), cellular \(n.cellular), wired \(n.wired), bluetooth \(n.bluetooth)")
+            let dead: (TransportKind) -> Bool = { k in
+                (k == .wifi && old?.wifi == true && !n.wifi) || (k == .bluetooth && old?.bluetooth == true && !n.bluetooth)
+            }
+            // the PC hears it first on what still works, then the dead ones go
+            for r in self.runners.values where r.isUp && !dead(r.carrier.kind) { r.announceNet(n) }
+            for r in self.runners.values where dead(r.carrier.kind) { r.end("\(r.carrier.kind.rawValue) went away on the phone", clean: false) }
+        }
+    }
+
+    /// What `setNet` last set.
+    public var phoneNet: PhoneNet? { queue.sync { net } }
+
     // MARK: runners
 
     func runnerUp(_ r: SessionRunner, _ h: Hello) {
         // the PC restarted this session on a new carrier: the old one is dead
         for o in runners.values where o !== r && o.session.session == h.session { o.end("replaced", clean: true) }
         log?("\(r.carrier.kind.rawValue): session \(h.session) up (pc \(h.pcID))")
+        pending.remove(ObjectIdentifier(r.carrier))
+        // a new session learns the phone's interfaces at once
+        if let n = net { r.announceNet(n) }
         publish()
     }
 
     func runnerEnded(_ r: SessionRunner, _ why: String) {
         runners[ObjectIdentifier(r)] = nil
+        pending.remove(ObjectIdentifier(r.carrier))
         log?("\(r.carrier.kind.rawValue): session ended (\(why))")
         publish()
+    }
+
+    /// A Bluetooth request on `r`. The answers go back on the session that asked, else on
+    /// any other session not on Bluetooth (the Bluetooth link coming up is news the PC has).
+    func pairBluetooth(_ r: SessionRunner, _ req: PairBluetoothRequest) {
+        log?("\(r.carrier.kind.rawValue): the PC asks for Bluetooth (pair \(req.pair))")
+        let asked = ObjectIdentifier(r)
+        let reply: @Sendable (PairBluetoothState) -> Void = { [weak self] s in
+            guard let self else { return }
+            self.queue.async {
+                let live: (SessionRunner) -> Bool = { $0.isUp && !$0.gone }
+                let to = self.runners[asked].flatMap { live($0) ? $0 : nil }
+                    ?? self.runners.values.first { live($0) && $0.carrier.kind != .bluetooth }
+                to?.pairBluetoothState(s)
+            }
+        }
+        guard let f = onPairBluetooth else {
+            reply(PairBluetoothState(seq: req.seq, state: .failed, reason: "Update Tetherly on the iPhone"))
+            return
+        }
+        f(req, reply)
     }
 
     func open(_ r: SessionRunner, _ ch: DataChannel) {
@@ -196,13 +275,15 @@ public final class LinkHub: @unchecked Sendable {
             s.sessions += 1
             if let m = r.mbps { bestSpeed[k] = max(bestSpeed[k] ?? 0, m) }
             guard k.bandwidthClass == .high else { continue }
-            // unmeasured wired ranks above any wifi (provisional rank); unmeasured wifi below measured
-            let score = r.mbps ?? (k == .wired ? .infinity : 0)
+            // the PC's list: the cable and wifi by speed (an untested cable first, unmeasured
+            // wifi below measured), Bluetooth last
+            let score = r.mbps ?? (k == .wired ? Double.infinity : 0)
             if activeRunner == nil || score > activeRunner!.score || (score == activeRunner!.score && k < activeRunner!.kind) {
                 activeRunner = (k, score)
             }
         }
         s.speeds = bestSpeed
+        s.connecting = pending.count
         s.active = activeRunner?.kind ?? (s.up.contains(.bluetooth) ? .bluetooth : nil)
         lock.lock()
         let regs = services.values.map(\.spec)
@@ -258,6 +339,18 @@ final class SessionRunner {
     func announceServices() {
         guard !gone else { return }
         session.servicesChanged()
+        pump()
+    }
+
+    func announceNet(_ n: PhoneNet) {
+        guard !gone else { return }
+        session.announceNet(n)
+        pump()
+    }
+
+    func pairBluetoothState(_ s: PairBluetoothState) {
+        guard !gone else { return }
+        session.pairBluetoothState(s)
         pump()
     }
 
@@ -341,6 +434,8 @@ final class SessionRunner {
         case .link(let l):
             linkFigure = l
             linkMaybeChanged()
+        case .pairBluetooth(let req):
+            hub.pairBluetooth(self, req)
         case .ended(let why, let clean):
             end(why, clean: clean)
         }
@@ -349,7 +444,8 @@ final class SessionRunner {
     func pump() {
         guard !sending, !gone else { return }
         var batch: [UInt8] = []
-        while batch.count < SessionRunner.batchBytes, let f = session.next() { f.encode(into: &batch) }
+        let limit = min(SessionRunner.batchBytes, carrier.maxBatch)
+        while batch.count < limit, let f = session.next() { f.encode(into: &batch) }
         if batch.isEmpty {
             wakeSenders()
             // our bye is out: nothing more to say on this carrier
@@ -600,11 +696,11 @@ public final class DataChannel: @unchecked Sendable {
     }
 }
 
-/// The built-in `_speed` service: count 2000 ms from the first byte and report it ("up"), discard
-/// whatever still arrives, then send for 2 s or until the PC closes; the PC reports that half
-/// ("down") in its own `speed` frame.
+/// The built-in `_speed` service: count 2500 ms from the first byte and report it ("up"), discard
+/// whatever still arrives, then send for 2.5 s or until the PC closes; the PC reports that half
+/// ("down") in its own `speed` frame. 5 s in all, on any transport (Bluetooth included).
 enum SpeedTest {
-    static let window: TimeInterval = 2
+    static let window: TimeInterval = 2.5
     static let block = Data(count: 64 * 1024)
 
     final class Meter: @unchecked Sendable {

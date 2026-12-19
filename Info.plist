@@ -29,13 +29,14 @@
          ContinuityMicrophone background capture.
          voip: Camerafy; with the iOS 18 SDK it makes isMultitaskingCameraAccessSupported true.
          processing: Tether Files "Scan everything" BGProcessingTask.
-         bluetooth-peripheral: BLE GATT peripheral for link setup (Sources/LinkProbe). -->
+         bluetooth-central: the Bluetooth link to the PC's link service stays up and reconnects in the
+         background (Sources/LinkProbe/BLELink.swift). -->
     <key>UIBackgroundModes</key>
     <array>
         <string>audio</string>
         <string>voip</string>
         <string>processing</string>
-        <string>bluetooth-peripheral</string>
+        <string>bluetooth-central</string>
     </array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>

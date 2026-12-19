@@ -1,5 +1,5 @@
 // Public API of the P2P link probe for the onboarding. Nothing runs until `start` or `reconnect`
-// is called: no listener, no Bonjour, no Local Network prompt, no Bluetooth advertising.
+// is called: no listener, no Bonjour, no Local Network prompt, no Bluetooth connection.
 // app/docs/setup-architecture.md (iOS section and "Connection profiles and reconnect") describes
 // the flow, the prompts and the UI states.
 
@@ -8,11 +8,11 @@ import Observation
 @_exported import LinkProbeCore
 
 /// How the phone offers the coordination channel to the PC. The PC chooses what it uses; this is
-/// the phone's opt-out: "Wired only" never advertises over Bluetooth.
+/// the phone's opt-out: "Wired only" never connects to the PC over Bluetooth.
 public enum LinkTransport: String, Sendable {
     /// the cable (usbmux) and Bluetooth LE, whichever the PC reaches first
     case auto
-    /// the cable only; Bluetooth is not advertised
+    /// the cable only; no Bluetooth link
     case wiredOnly
 }
 
@@ -80,6 +80,9 @@ public final class LinkProbe {
     /// Set by `ensureListening`: whenever a run ends, the light listener comes back.
     @ObservationIgnored private var keepListening = false
     @ObservationIgnored private var graceID = UUID()
+    /// bumped by every PC session that says hello: a shutdown planned after one run must not end
+    /// the next run, which may already be going on the same host
+    @ObservationIgnored private var sessionGen = 0
     @ObservationIgnored private var ble: AnyObject?
     /// Answers the PC's check of a saved link while the light listener runs.
     @ObservationIgnored private let responder = LinkResponder()
@@ -116,7 +119,7 @@ public final class LinkProbe {
     // MARK: - start and reconnect
 
     /// Starts listening on 127.0.0.1:47130 for the PC (over the USB cable) and, unless
-    /// `transport` is `.wiredOnly`, advertises the Bluetooth LE service; boots both probe
+    /// `transport` is `.wiredOnly`, connects to the PC's Bluetooth link service; boots both probe
     /// engines, which triggers the Local Network prompt on first use. `progress` is called on the
     /// main thread on every change. Returns false if already running or the port is taken.
     @discardableResult
@@ -124,7 +127,7 @@ public final class LinkProbe {
         reconnectMode = false
         guard begin(progress: progress) else { return false }
         // boot right away: Local Network permission and STUN run while the PC side gets going
-        backend?.prepare { _ in }
+        backend?.prepare(part: { _ in }, offer: { _, _ in })
         notify()
         return true
     }
@@ -146,13 +149,13 @@ public final class LinkProbe {
     }
 
     /// The light listener for the connectivity prompts: listens on 127.0.0.1:47130 for the PC
-    /// over the cable and advertises the Bluetooth service (unless `.wiredOnly`), with no probe
+    /// over the cable and connects to the PC's Bluetooth link service (unless `.wiredOnly`), with no probe
     /// engine booted and no network traffic of its own; a PC session that starts a probe boots
     /// the engines then, as with `reconnect`. Call when the app comes to the foreground. Kept
     /// until `cancel`; a run started by `start` or `reconnect` takes the port over and the light
     /// listener comes back when that run ends. Does nothing if something already listens.
     /// `fresh` (coming back to the foreground): restart the listener unless a PC is attached,
-    /// since iOS may have reclaimed its socket and Bluetooth advertising while suspended.
+    /// since iOS may have reclaimed its socket while suspended.
     public func ensureListening(fresh: Bool = false) {
         keepListening = true
         if let h = host {
@@ -166,6 +169,27 @@ public final class LinkProbe {
         outcome = .idle
         progress.message = "Waiting for the PC (cable or Bluetooth)"
         startResponder()
+    }
+
+    /// The app is back after iOS suspended it: the probe engines' sockets are gone, so the host
+    /// and its engines start fresh (a session that spanned the suspension is stale: the PC
+    /// cancelled it and starts a new one right away).
+    public func restartAfterSuspension() {
+        guard host != nil else { ensureListening(); return }
+        shutdown()
+        if outcome == .running { outcome = .idle }
+        ensureListening()
+    }
+
+    /// Runs a PC coordination session on a data link channel (service `_probe`): the probe then
+    /// works with only Wi-Fi between the PC and the phone, since 127.0.0.1:47130 is reachable over
+    /// the cable only. Starts the light listener first if nothing listens. False when no host
+    /// could start (the channel is then closed by the caller).
+    public func attachDataLink(_ conn: CoordConnection) -> Bool {
+        if host == nil { ensureListening() }
+        guard let h = host else { return false }
+        h.attach(conn, kind: .datalink)
+        return true
     }
 
     /// Sends the phone's network state on the PC's held cable status connection, if one is open.
@@ -188,7 +212,8 @@ public final class LinkProbe {
     }
 
     private func begin(progress: ((Progress) -> Void)?) -> Bool {
-        if outcome == .running { onProgress = progress ?? onProgress; return false }
+        // running with no host left (a shutdown ended it): nothing holds the port, start over
+        if outcome == .running && host != nil { onProgress = progress ?? onProgress; return false }
         // the light listener holds the port: a real run replaces it
         if host != nil { shutdown() }
         onProgress = progress
@@ -215,7 +240,7 @@ public final class LinkProbe {
     private func startBluetooth(_ host: ProbeHost) {
         #if canImport(CoreBluetooth)
         guard transport == .auto else { ble = nil; return }
-        let p = BLEPeripheral.shared
+        let p = BLELink.shared
         p.logLine = { [weak self] line in self?.post(.log(line)) }
         p.onConnection = { [weak host] c in host?.attach(c) }
         p.start()
@@ -286,6 +311,7 @@ public final class LinkProbe {
         switch e {
         case .phase(let p):
             progress.phase = p
+            if p == .exchanging { sessionGen += 1 }
             if case .reconnected = outcome { outcome = .running; graceID = UUID() }   // a probe follows the reconnect
             switch p {
             case .waitingForPC: progress.message = "Waiting for the PC on the cable"
@@ -372,10 +398,11 @@ public final class LinkProbe {
     }
 
     private func deferShutdown(seconds: Double) {
-        let h = host
+        let h = host, gen = sessionGen
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self = self, self.host === h else { return }
+                // a new PC session since (the PC probing again right away) keeps the host
+                guard let self = self, self.host === h, self.sessionGen == gen else { return }
                 self.shutdown()
                 self.resumeListening()
             }
@@ -392,7 +419,7 @@ public final class LinkProbe {
     private func shutdown() {
         responder.stop()
         #if canImport(CoreBluetooth)
-        (ble as? BLEPeripheral)?.stop()
+        (ble as? BLELink)?.stop()
         #endif
         ble = nil
         host?.stop(); host = nil

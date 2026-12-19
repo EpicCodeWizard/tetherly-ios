@@ -7,7 +7,8 @@ public enum LinkWire {
     public static let port: UInt16 = 47130
     /// phone ports of the different-network set (clear of Files' speed test, 47100-47120)
     public static let diffPorts: [String: UInt16] = ["udp": 47131, "tcp": 47132, "quic": 47133]
-    public static let version = 1
+    /// 2: each set's details go in their own `blob` once ready, WebRTC offers and answers in `rtc`.
+    public static let version = 2
     /// `profiles` capability in `hello`: the sender understands profile, profiles, profile_ack
     /// and forget_profile.
     public static let profilesVersion = 1
@@ -145,6 +146,8 @@ public enum LinkMessage: Equatable {
     /// `profiles`: the capability (0 = none); `mode` "reconnect" (PC to phone): take profiles, run no probe
     case hello(v: Int, role: String, profiles: Int = 0, mode: String? = nil)
     case blob(side: String, data: JSONValue)
+    /// a WebRTC offer (phone) or answer (PC) for one set, sent once gathered
+    case rtc(set: String, sdp: String)
     case clock(JSONValue)                               // whole object; the phone echoes it with its own time
     case run(id: Int, set: String, secs: Int)
     case result(ProbeResult)
@@ -169,6 +172,7 @@ public enum LinkMessage: Equatable {
             if let m = mode { o["mode"] = .string(m) }
             return .object(o)
         case .blob(let side, let data): return ["t": "blob", "side": .string(side), "data": data]
+        case .rtc(let set, let sdp): return ["t": "rtc", "set": .string(set), "sdp": .string(sdp)]
         case .clock(let o): return o
         case .run(let id, let set, let secs):
             return ["t": "run", "id": .number(Double(id)), "set": .string(set), "secs": .number(Double(secs))]
@@ -215,6 +219,7 @@ public enum LinkMessage: Equatable {
         case "blob":
             guard let data = v["data"] else { return .unknown(t, v) }
             return .blob(side: v["side"]?.string ?? "", data: data)
+        case "rtc": return .rtc(set: v["set"]?.string ?? "", sdp: v["sdp"]?.string ?? "")
         case "clock": return .clock(v)
         case "run": return .run(id: v["id"]?.int ?? 0, set: v["set"]?.string ?? "all", secs: v["secs"]?.int ?? 60)
         case "result":

@@ -244,6 +244,40 @@ import Testing
         #expect(FrameType.services.rawValue == 13 && FrameType.link.rawValue == 14)
     }
 
+    @Test func netFrameOnlyAfterHelloAndOnlyOnChange() {
+        var s = ControlSession(transport: .bluetooth, phoneID: "p", lookup: { _ in nil }, serviceNames: { [] })
+        let n = PhoneNet(wifi: true, cellular: true, wired: false, bluetooth: true)
+        s.announceNet(n)
+        #expect(s.next() == nil, "nothing before hello")
+        _ = s.receive(.json(.hello, Hello(pcID: "pc", transport: "bluetooth", session: 1)))
+        #expect(s.next()?.type == .helloAck)
+        s.announceNet(n)
+        let f = s.next()
+        #expect(f?.type == .net && f?.channel == 0)
+        #expect(f?.decode(PhoneNet.self) == n)
+        #expect(String(decoding: f?.payload ?? [], as: UTF8.self) == #"{"bluetooth":true,"cellular":true,"wifi":true,"wired":false}"#)
+        s.announceNet(n)
+        #expect(s.next() == nil, "no news")
+        s.announceNet(PhoneNet(wifi: false, cellular: true, wired: false, bluetooth: true))
+        #expect(s.next()?.decode(PhoneNet.self)?.wifi == false)
+        #expect(FrameType.net.rawValue == 15)
+        // a PC never sends it; one arriving is ignored
+        #expect(s.receive(.json(.net, n)) == [])
+    }
+
+    @Test func netCarriesTheWifiSubnet() {
+        let n = PhoneNet(wifi: true, cellular: false, wired: false, bluetooth: true, wifiNet: "192.168.1.0/24")
+        let f = Frame.json(.net, n)
+        #expect(String(decoding: f.payload, as: UTF8.self).contains(#""wifi_net":"#))
+        #expect(f.decode(PhoneNet.self) == n)
+        #expect(n != PhoneNet(wifi: true, cellular: false, wired: false, bluetooth: true, wifiNet: "10.0.0.0/24"), "another Wi-Fi is a change")
+    }
+
+    @Test func netDecodesMissingFieldsAsFalse() {
+        let f = Frame(.net, payload: Array(#"{"wifi":true}"#.utf8))
+        #expect(f.decode(PhoneNet.self) == PhoneNet(wifi: true))
+    }
+
     @Test func badHelloEnds() {
         var s = ControlSession(transport: .wired, phoneID: "p", lookup: { _ in nil }, serviceNames: { [] })
         #expect(s.receive(Frame(.hello, payload: Array("{".utf8))) == [.ended(reason: "bad hello", clean: false)])
@@ -336,6 +370,28 @@ func frames(_ d: Data, skip: Int) -> [Frame] {
         return c
     }
 
+    @Test func unlinkedFollowsSessionsOnAnyTransport() async {
+        let h = hub()
+        #expect(h.state.unlinked)
+        // a carrier that has not said hello yet: coming up, not unlinked
+        let c = FakeCarrier(.bluetooth)
+        h.accept(c)
+        #expect(await eventually { h.state.connecting == 1 })
+        #expect(!h.state.unlinked)
+        c.feed(Preamble(kind: .control).encoded() + Frame.json(.hello, Hello(pcID: "pc", transport: "bluetooth", session: 3)).encoded(), hub: h)
+        #expect(await eventually { h.state.sessions == 1 && h.state.connecting == 0 })
+        #expect(!h.state.unlinked)
+        // the session goes: unlinked again
+        h.queue.async { c.close() }
+        #expect(await eventually { h.state.unlinked })
+        // a refused Wi-Fi carrier does not count as coming up
+        let w = FakeCarrier(.wifi)
+        h.accept(w)
+        w.feed(Preamble(kind: .control).encoded(), hub: h)
+        #expect(await eventually { w.isClosed(hub: h) || h.state.unlinked })
+        #expect(await eventually { h.state.unlinked })
+    }
+
     @Test func helloOpenEcho() async {
         let h = hub()
         let c = await control(h, .wired)
@@ -422,6 +478,29 @@ func frames(_ d: Data, skip: Int) -> [Frame] {
         #expect(await eventually { h.state.up.isEmpty })
     }
 
+    @Test func phoneNetGoesToEveryUpSessionAndEndsLostWifi() async {
+        let h = hub()
+        let bt = await control(h, .bluetooth, session: 21)
+        let wifi = await control(h, .wifi, token: [UInt8](repeating: 9, count: 32), session: 22)
+        #expect(await eventually { h.state.sessions == 2 })
+        let both = PhoneNet(wifi: true, cellular: true, wired: false, bluetooth: true)
+        h.setNet(both)
+        let nets: (FakeCarrier) -> [PhoneNet] = { c in frames(c.written(hub: h), skip: 1).filter { $0.type == .net }.compactMap { $0.decode(PhoneNet.self) } }
+        #expect(await eventually { nets(bt) == [both] && nets(wifi) == [both] })
+        h.setNet(both)
+        // a session that comes up later hears the current state right after hello_ack
+        let wired = await control(h, .wired, session: 23)
+        #expect(await eventually { nets(wired) == [both] })
+        #expect(nets(bt) == [both], "the same report is not sent twice")
+        // Wi-Fi off: the PC hears it over what still works, and the wifi session ends at once
+        let off = PhoneNet(wifi: false, cellular: true, wired: false, bluetooth: true)
+        h.setNet(off)
+        #expect(await eventually { nets(bt) == [both, off] && nets(wired) == [both, off] })
+        #expect(await eventually { wifi.isClosed(hub: h) && h.state.up == [.bluetooth, .wired] })
+        #expect(nets(wifi) == [both])
+        #expect(h.phoneNet == off)
+    }
+
     @Test func registerAfterHelloSendsServices() async {
         let h = hub()
         let c = await control(h, .wired)
@@ -498,5 +577,33 @@ func frames(_ d: Data, skip: Int) -> [Frame] {
         s.close(1)
         #expect(s.next() == nil)
         #expect(s.channels.isEmpty)
+    }
+}
+
+@Suite struct PairBluetoothTests {
+    @Test func requestFromThePCDecodesAndReachesTheApp() {
+        var s = ControlSession(transport: .wired, phoneID: "p", lookup: { _ in nil }, serviceNames: { [] })
+        _ = s.receive(.json(.hello, Hello(pcID: "pc", transport: "wired", session: 1)))
+        while s.next() != nil {}
+        // the PC's bytes (serde): snake_case keys, no code when it only asks to reconnect
+        let pair = Frame(.pairBluetooth, payload: Array(#"{"seq":7,"pair":true,"token":"0123456789abcdef0123456789abcdef","pc_name":"DESK"}"#.utf8))
+        #expect(s.receive(pair) == [.pairBluetooth(PairBluetoothRequest(seq: 7, pair: true, token: "0123456789abcdef0123456789abcdef", pcName: "DESK"))])
+        let plain = Frame(.pairBluetooth, payload: Array(#"{"seq":8,"pair":false}"#.utf8))
+        #expect(s.receive(plain) == [.pairBluetooth(PairBluetoothRequest(seq: 8))])
+        #expect(Frame(.pairBluetooth).encoded()[0] == 16)
+    }
+
+    @Test func answersGoOutAsFrame17() {
+        var s = ControlSession(transport: .wifi, phoneID: "p", lookup: { _ in nil }, serviceNames: { [] })
+        s.pairBluetoothState(PairBluetoothState(seq: 1, state: .connecting))
+        #expect(s.next() == nil)   // not before hello
+        _ = s.receive(.json(.hello, Hello(pcID: "pc", transport: "wifi", session: 1)))
+        while s.next() != nil {}
+        s.pairBluetoothState(PairBluetoothState(seq: 3, state: .bluetoothOffPrompted))
+        let f = s.next()
+        #expect(f?.type == .pairBluetoothState)
+        #expect(f.map { String(decoding: $0.payload, as: UTF8.self) } == #"{"seq":3,"state":"bluetooth_off_prompted"}"#)
+        s.pairBluetoothState(PairBluetoothState(seq: 3, state: .failed, reason: "no"))
+        #expect(s.next()?.decode(PairBluetoothState.self) == PairBluetoothState(seq: 3, state: .failed, reason: "no"))
     }
 }

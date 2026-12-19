@@ -32,6 +32,8 @@ final class SameNetEngine: EngineBase {
     var bonjourFound: [(String, Network.NWEndpoint)] = []
     let rtc: RTCBridge
     var rtcOpen = Set<String>(), rtcOffer: String?
+    /// the WebRTC offer once gathered: it goes to the PC on its own, never holding the blob up
+    var onOffer: ((String) -> Void)?
     var mcastOK = true
     private var booted = false, bootDone = false
 
@@ -45,7 +47,7 @@ final class SameNetEngine: EngineBase {
     /// Finds the Wi-Fi interface, starts the listeners and the WebRTC offer; `ready` gets the blob.
     func boot(ready: @escaping ([String: Any]) -> Void) {
         q.async {
-            if self.booted { self.waitFor(20, { self.bootDone }) { ready(self.myInfo()) }; return }
+            if self.booted { self.waitFor(20, { self.bootDone }) { ready(self.myInfo()); if let o = self.rtcOffer { self.onOffer?(o) } }; return }
             self.booted = true
             self.say("same network, token \(self.token.prefix(8))...")
             self.findWifi()
@@ -55,11 +57,9 @@ final class SameNetEngine: EngineBase {
             self.startListeners()
             self.rtc.onEvent = { [weak self] e in self?.q.async { self?.rtcEvent(e) } }
             self.rtc.makeOffer(iceServers: [])
-            self.waitFor(12, { self.rtcOffer != nil }) {
-                if self.rtcOffer == nil { self.say("WebRTC offer not ready; blob goes without it") }
-                self.bootDone = true
-                ready(self.myInfo())
-            }
+            // the addresses, ports and token go now: the offer follows when gathered
+            self.bootDone = true
+            ready(self.myInfo())
         }
     }
 
@@ -99,9 +99,9 @@ final class SameNetEngine: EngineBase {
         var o: [String: Any] = ["t": "info", "from": me, "token": token, "host": ProcessInfo.processInfo.hostName,
                                 "ips4": ips4, "ips6": ips6, "ports": PORTS.mapValues { Int($0) },
                                 "bonjour": SameNetEngine.bonjourType]
-        if let s = rtcOffer { o["rtc_offer"] = s }
         return o
     }
+    func setAnswer(_ sdp: String) { q.async { self.rtc.setAnswer(sdp) } }
     func setPeer(_ o: [String: Any]) {
         q.async {
             guard o["from"] as? String == self.peerName, let tok = o["token"] as? String else { self.say("same-network blob from the PC has no token"); return }
@@ -280,7 +280,7 @@ final class SameNetEngine: EngineBase {
     // ---------- WebRTC events
     func rtcEvent(_ e: [String: Any]) {
         switch e["ev"] as? String ?? "" {
-        case "offer": rtcOffer = e["sdp"] as? String
+        case "offer": rtcOffer = e["sdp"] as? String; if let s = rtcOffer { onOffer?(s) }
         case "open": if let l = e["label"] as? String { rtcOpen.insert(l); say("[webrtc] channel \(l) open") }
         case "msg": if let l = e["label"] as? String, let d = e["data"] as? String { dispatch(d, via: "datachannel:\(l)") { self.rtc.send(l, $0) } }
         case "ice": say("[webrtc] \(e["state"] ?? "")")

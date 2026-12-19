@@ -2,22 +2,26 @@ import Foundation
 
 /// The Bluetooth LE byte pipe of the coordination channel. The newline JSON protocol is the same
 /// as over the cable; only the bytes travel differently. Platform-free (no CoreBluetooth) so the
-/// framing is host-tested; `Sources/LinkProbe/BLEPeripheral.swift` carries the bytes.
+/// framing is host-tested; `Sources/LinkProbe/BLELink.swift` carries the bytes.
 ///
-/// GATT layout (the phone is the peripheral, the PC the central):
-///   service         8B1F5A00-6C2D-4E37-9A41-7D5E0C3B2F10
-///   PC -> phone     8B1F5A01-...  write with response, encryption required
-///   phone -> PC     8B1F5A02-...  notify, encryption required
+/// GATT layout (the PC's link service: the PC is the peripheral, the phone the central, on the
+/// bond setup made the same way; see `bluetooth::link_gatt` on the PC):
+///   service         FFF1 (16-bit, so Windows can keep it on air discoverably)
+///   PC -> phone     8B1F5A31-...  notify, encryption required
+///   phone -> PC     8B1F5A32-...  write with response, encryption required
+/// The phone opens a connection with an empty write after subscribing; the PC ends one with an
+/// empty notification.
 ///
 /// Framing: a stream segment is `[len_hi, len_lo] + payload` (`len` 1...65535, big endian). A
 /// segment is cut into chunks of at most `ATT_MTU - 3` bytes (20 at the default MTU 23, 182 at
-/// 185); each chunk is one write or one notification. The receiver feeds every chunk to a
+/// 185); each chunk is one write or one notification (never empty: an empty one opens or ends the
+/// connection). The receiver feeds every chunk to a
 /// `BLEReassembler`, which hands back the payloads in order. A payload is any piece of the
 /// byte stream (a part of a line or several lines): the stream is rebuilt by concatenation.
 public enum BLEWire {
-    public static let serviceUUID = "8B1F5A00-6C2D-4E37-9A41-7D5E0C3B2F10"
-    public static let pcToPhoneUUID = "8B1F5A01-6C2D-4E37-9A41-7D5E0C3B2F10"
-    public static let phoneToPCUUID = "8B1F5A02-6C2D-4E37-9A41-7D5E0C3B2F10"
+    public static let serviceUUID = "FFF1"
+    public static let pcToPhoneUUID = "8B1F5A31-6C2D-4E37-9A41-7D5E0C3B2F10"
+    public static let phoneToPCUUID = "8B1F5A32-6C2D-4E37-9A41-7D5E0C3B2F10"
     /// ATT default MTU; the usable payload per write or notification is `mtu - 3`.
     public static let minMTU = 23
     public static let maxSegment = 8192
@@ -77,8 +81,7 @@ public struct BLEReassembler {
 }
 
 /// The sending side's queue: chunks go out one at a time, and a chunk the radio refuses (the
-/// transmit queue is full: `updateValue` returned false) stays at the front until the manager
-/// says it is ready again (`peripheralManagerIsReady(toUpdateSubscribers:)`).
+/// transmit queue is full) stays at the front until the sender is ready again.
 public struct BLESendQueue {
     private var queue: [[UInt8]] = []
     public private(set) var chunkSize: Int

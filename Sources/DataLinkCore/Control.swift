@@ -16,6 +16,8 @@ public enum SessionEvent: Equatable, Sendable {
     case speed(channel: UInt32, report: SpeedReport)
     /// the PC's speed figure for this transport (frame `link`)
     case link(LinkFigure)
+    /// the PC asks for the Bluetooth link (frame `pair_bt`)
+    case pairBluetooth(PairBluetoothRequest)
     case ended(reason: String, clean: Bool)
 }
 
@@ -43,6 +45,8 @@ public struct ControlSession {
     private let serviceNames: () -> [String]
     /// what the PC was last told (`hello_ack` or `services`)
     private var announced: [String]?
+    /// the last `net` this session sent
+    private var netSent: PhoneNet?
 
     public init(transport: TransportKind, phoneID: String, lookup: @escaping (String) -> ServiceSpec?, serviceNames: @escaping () -> [String]) {
         self.transport = transport
@@ -96,7 +100,10 @@ public struct ControlSession {
         case .link:
             guard let l = f.decode(LinkFigure.self) else { return [] }
             return [.link(l)]
-        case .hello, .helloAck, .pong, .openOk, .openErr, .ping, .bye, .services:
+        case .pairBluetooth:
+            guard let r = f.decode(PairBluetoothRequest.self) else { return [] }
+            return [.pairBluetooth(r)]
+        case .hello, .helloAck, .pong, .openOk, .openErr, .ping, .bye, .services, .net, .pairBluetoothState:
             // a second hello or PC-only answers: nothing to do
             return []
         }
@@ -135,6 +142,20 @@ public struct ControlSession {
         guard names != announced else { return }
         announced = names
         mux.pushControl(.json(.services, ServiceList(services: names)))
+    }
+
+    /// The phone's own interfaces: tell the PC with `net` once the session is up, and again on
+    /// every change. Nothing when the PC already has this.
+    public mutating func announceNet(_ n: PhoneNet) {
+        guard case .up = state, n != netSent else { return }
+        netSent = n
+        mux.pushControl(.json(.net, n))
+    }
+
+    /// The answer to a Bluetooth request (frame `pair_bt_state`).
+    public mutating func pairBluetoothState(_ s: PairBluetoothState) {
+        guard case .up = state else { return }
+        mux.pushControl(.json(.pairBluetoothState, s))
     }
 
     /// Data for a multiplexed channel.
