@@ -3,6 +3,7 @@ import Photos
 import SwiftUI
 import UIKit
 import TetherlyKit
+import L10n
 
 /// Photos as a portal feature: the PC browses the library, pulls thumbnails and originals, and
 /// saves files into it, over the data link's "photos" service.
@@ -11,7 +12,7 @@ public final class PhotosModule: FeatureModule {
     public static let shared = PhotosModule()
 
     public let id = "photos"
-    public let title = "Photos"
+    public var title: String { L("photos.title") }
     public let systemImage = "photo.on.rectangle"
     public let portraitOnly = false
     public let feed = StatusFeed()
@@ -55,10 +56,10 @@ public final class PhotosModule: FeatureModule {
     public func currentStatus() -> FeatureStatus {
         switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
         case .authorized, .limited: break
-        case .notDetermined: return .attention("Waiting for Photos access")
-        default: return .attention("Allow Photos access in Settings")
+        case .notDetermined: return .attention(L("photos.status.waitingAccess"))
+        default: return .attention(L("photos.status.allowAccess"))
         }
-        return model.pcCount > 0 ? .connected("PC connected") : .running("Waiting for the PC")
+        return model.pcCount > 0 ? .connected(L("common.pcConnected")) : .running(L("common.waitingForPC"))
     }
 
     public func scenePhaseChanged(_ phase: ScenePhase) {
@@ -91,31 +92,29 @@ struct PhotosView: View {
                     HStack {
                         Image(systemName: model.pcCount > 0 ? "checkmark.circle.fill" : "cable.connector")
                             .foregroundStyle(model.pcCount > 0 ? .green : .secondary)
-                        Text(model.pcCount > 0 ? "PC connected" : "Waiting for the PC")
+                        Text(model.pcCount > 0 ? L("common.pcConnected") : L("common.waitingForPC"))
                     }
-                    LabeledContent("Library access", value: accessLabel)
+                    LabeledContent(L("photos.libraryAccess"), value: accessLabel)
                 }
                 Section {
-                    Text("Browse, download and upload photos from Tetherly on the PC. Works over the cable, Wi-Fi and Bluetooth; Bluetooth is slow for full-size files.")
+                    Text(L("photos.about"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 if model.access == "denied" {
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
+                    Button(L("common.openSettings")) { SystemSettings.open() }
                 }
             }
-            .navigationTitle("Photos")
+            .navigationTitle(L("photos.title"))
         }
     }
 
     private var accessLabel: String {
         switch model.access {
-        case "full": return "All photos"
-        case "limited": return "Selected photos"
-        case "not_determined": return "Not asked yet"
-        default: return "Off"
+        case "full": return L("photos.access.all")
+        case "limited": return L("photos.access.selected")
+        case "not_determined": return L("photos.access.notAsked")
+        default: return L("photos.access.off")
         }
     }
 }

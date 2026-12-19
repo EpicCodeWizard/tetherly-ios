@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import ImageIO
 import Photos
@@ -16,12 +17,21 @@ enum Originals {
             return t.conforms(to: .heic) || t.conforms(to: .heif)
         }
 
-        func describe(_ i: Int, jpeg: Bool) -> [String: Any] {
-            let converted = jpeg && isHEIF
-            // a converted JPEG's size is known only once it is made
+        var isVideo: Bool { [.video, .fullSizeVideo, .pairedVideo, .fullSizePairedVideo].contains(resource.type) }
+
+        /// The name it is sent under: HEIC as JPEG with `jpeg`, video as H.264 MP4 with `h264`.
+        func sentName(jpeg: Bool, h264: Bool) -> String {
+            if jpeg && isHEIF { return Originals.jpegName(name) }
+            if h264 && isVideo { return Originals.mp4Name(name) }
+            return name
+        }
+
+        func describe(_ i: Int, jpeg: Bool, h264: Bool = false) -> [String: Any] {
+            let converted = (jpeg && isHEIF) || (h264 && isVideo)
+            // a converted file's size is known only once it is made
             var known: Any = NSNull()
             if !converted, let size { known = size }
-            return ["part": i, "name": converted ? Originals.jpegName(name) : name, "uti": resource.uniformTypeIdentifier,
+            return ["part": i, "name": sentName(jpeg: jpeg, h264: h264), "uti": resource.uniformTypeIdentifier,
                     "role": Originals.role(resource.type), "size": known,
                     "converted": converted]
         }
@@ -64,6 +74,137 @@ enum Originals {
     }
 
     static func jpegName(_ name: String) -> String { (name as NSString).deletingPathExtension + ".JPG" }
+
+    static func mp4Name(_ name: String) -> String { (name as NSString).deletingPathExtension + ".MP4" }
+
+    // MARK: H.264 exports
+
+    /// Exports are kept here by asset id, modification date and part, so an interrupted transfer
+    /// resumes from the same bytes and a repeat request sends at once.
+    static let exportFolder: URL = {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("PhotosH264", isDirectory: true)
+    }()
+
+    /// Unused exports are deleted after this long.
+    static let exportMaxAge: TimeInterval = 3 * 24 * 3600
+
+    private static func exportStem(_ a: PHAsset) -> String {
+        let id = a.localIdentifier.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "_" }
+        return String(id)
+    }
+
+    /// The part as H.264 MP4 (AVAssetExportPresetHighestQuality), from the cache or made now.
+    /// A video asset exports through PHImageManager; a Live Photo's video through its resource.
+    static func h264(_ a: PHAsset, _ p: Part, cancelled: @escaping () -> Bool,
+                     progress: @escaping (Double) -> Void) async throws -> URL {
+        let fm = FileManager.default
+        try fm.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let modified = Int64((a.modificationDate ?? a.creationDate ?? Date(timeIntervalSince1970: 0)).timeIntervalSince1970 * 1000)
+        let stem = exportStem(a)
+        let name = "\(stem)-\(modified)-\(p.resource.type.rawValue).mp4"
+        let url = exportFolder.appendingPathComponent(name)
+        pruneExports(asset: stem, current: "\(stem)-\(modified)-")
+        if fm.fileExists(atPath: url.path) {
+            try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: url.path)
+            return url
+        }
+        let tmp = exportFolder.appendingPathComponent("\(UUID().uuidString).tmp.mp4")
+        var source: URL?
+        defer {
+            try? fm.removeItem(at: tmp)
+            if let source { try? fm.removeItem(at: source) }
+        }
+        let session: AVAssetExportSession
+        if a.mediaType == .video {
+            session = try await videoExportSession(a, current: p.resource.type == .fullSizeVideo, progress: progress)
+        } else {
+            let file = exportFolder.appendingPathComponent("\(UUID().uuidString).src.\((p.name as NSString).pathExtension)")
+            source = file
+            try await writeResource(p.resource, to: file, progress: progress)
+            guard let s = AVAssetExportSession(asset: AVURLAsset(url: file), presetName: AVAssetExportPresetHighestQuality) else {
+                throw ExportError("this video cannot be exported as H.264")
+            }
+            session = s
+        }
+        if cancelled() { throw CancellationError() }
+        session.outputURL = tmp
+        session.outputFileType = .mp4
+        try await run(session, cancelled: cancelled)
+        if fm.fileExists(atPath: url.path) { try? fm.removeItem(at: url) }
+        try fm.moveItem(at: tmp, to: url)
+        return url
+    }
+
+    struct ExportError: LocalizedError {
+        let errorDescription: String?
+        init(_ s: String) { errorDescription = s }
+    }
+
+    private static func videoExportSession(_ a: PHAsset, current: Bool, progress: @escaping (Double) -> Void) async throws -> AVAssetExportSession {
+        let o = PHVideoRequestOptions()
+        o.isNetworkAccessAllowed = true
+        o.version = current ? .current : .original
+        o.deliveryMode = .highQualityFormat
+        o.progressHandler = { f, _, _, _ in progress(f) }
+        return try await withCheckedThrowingContinuation { (c: CheckedContinuation<AVAssetExportSession, Error>) in
+            PHImageManager.default().requestExportSession(forVideo: a, options: o, exportPreset: AVAssetExportPresetHighestQuality) { s, info in
+                if let s {
+                    c.resume(returning: s)
+                } else {
+                    let e = info?[PHImageErrorKey] as? Error ?? ExportError("this video cannot be exported as H.264")
+                    c.resume(throwing: e)
+                }
+            }
+        }
+    }
+
+    private static func writeResource(_ r: PHAssetResource, to url: URL, progress: @escaping (Double) -> Void) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            PHAssetResourceManager.default().writeData(for: r, toFile: url, options: options(progress)) { err in
+                if let err { c.resume(throwing: err) } else { c.resume() }
+            }
+        }
+    }
+
+    /// One export; a PC cancel stops it (checked every quarter second while it runs).
+    private static func run(_ s: AVAssetExportSession, cancelled: @escaping () -> Bool) async throws {
+        let box = ExportBox(s)
+        let watch = Task.detached {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                if cancelled() { box.session.cancelExport(); return }
+            }
+        }
+        defer { watch.cancel() }
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            box.session.exportAsynchronously {
+                switch box.session.status {
+                case .completed: c.resume()
+                case .cancelled: c.resume(throwing: CancellationError())
+                default: c.resume(throwing: box.session.error ?? ExportError("the H.264 export failed"))
+                }
+            }
+        }
+    }
+
+    /// Exports of an earlier version of this asset, abandoned temp files, and anything unused for
+    /// `exportMaxAge` are deleted; this version's exports stay.
+    static func pruneExports(asset: String, current: String) {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(at: exportFolder, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        let now = Date()
+        for f in files {
+            let n = f.lastPathComponent
+            let modified = (try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? now
+            let old = now.timeIntervalSince(modified) > exportMaxAge
+            // a temp file younger than an hour may belong to an export running on another channel
+            let staleTemp = (n.contains(".tmp.") || n.contains(".src.")) && now.timeIntervalSince(modified) > 3600
+            let replaced = n.hasPrefix(asset + "-") && !n.hasPrefix(current)
+            let unused = old && !n.hasPrefix(current)
+            if unused || staleTemp || replaced { try? fm.removeItem(at: f) }
+        }
+    }
 
     private static func options(_ progress: @escaping (Double) -> Void) -> PHAssetResourceRequestOptions {
         let o = PHAssetResourceRequestOptions()
@@ -124,6 +265,12 @@ enum Originals {
         CGImageDestinationAddImageFromSource(dst, src, 0, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
         return CGImageDestinationFinalize(dst) ? out as Data : nil
     }
+}
+
+/// AVAssetExportSession is not Sendable; it is only touched through this box.
+private final class ExportBox: @unchecked Sendable {
+    let session: AVAssetExportSession
+    init(_ s: AVAssetExportSession) { session = s }
 }
 
 private final class DataBox: @unchecked Sendable {

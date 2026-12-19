@@ -64,7 +64,9 @@ final class Library: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable
     }
 
     func albums() -> [[String: Any]] {
-        var out: [[String: Any]] = [["id": "", "title": "Library", "kind": "library", "count": fetch("")?.count ?? 0]]
+        var lib: [String: Any] = ["id": "", "title": "Library", "kind": "library", "count": fetch("")?.count ?? 0]
+        if let a = fetch("")?.firstObject { lib["cover"] = Library.ref(a) }
+        var out: [[String: Any]] = [lib]
         let smart: [PHAssetCollectionSubtype] = [
             .smartAlbumFavorites, .smartAlbumVideos, .smartAlbumLivePhotos, .smartAlbumSelfPortraits,
             .smartAlbumScreenshots, .smartAlbumPanoramas, .smartAlbumRAW,
@@ -86,7 +88,18 @@ final class Library: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable
     }
 
     private static func album(_ c: PHAssetCollection, _ kind: String, _ n: Int) -> [String: Any] {
-        ["id": c.localIdentifier, "title": c.localizedTitle ?? "", "kind": kind, "count": n]
+        var o: [String: Any] = ["id": c.localIdentifier, "title": c.localizedTitle ?? "", "kind": kind, "count": n]
+        // the newest item is the album's key photo on the PC
+        if n > 0 {
+            let opts = Library.sorted()
+            opts.fetchLimit = 1
+            if let a = PHAsset.fetchAssets(in: c, options: opts).firstObject { o["cover"] = ref(a) }
+        }
+        return o
+    }
+
+    static func ref(_ a: PHAsset) -> [String: Any] {
+        ["id": a.localIdentifier, "modified": ms(a.modificationDate)]
     }
 
     /// One page of `album`, newest first.

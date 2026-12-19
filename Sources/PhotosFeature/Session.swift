@@ -139,6 +139,41 @@ final class Session: @unchecked Sendable {
             }
         case "upload":
             beginUpload(rid, m)
+        case "info":
+            guard let id = m["id"] as? String else { return }
+            Task {
+                guard var o = await Details.info(id) else {
+                    self.reply(["t": "error", "rid": rid, "code": "gone", "msg": "no such asset"])
+                    return
+                }
+                o["t"] = "info"; o["rid"] = rid
+                self.reply(o)
+            }
+        case "favorite":
+            guard let id = m["id"] as? String else { return }
+            let on = m["on"] as? Bool ?? true
+            Task {
+                do {
+                    try await Details.favorite(id, on)
+                    self.reply(["t": "favorite", "rid": rid, "id": id, "fav": on])
+                } catch {
+                    self.reply(["t": "error", "rid": rid, "code": "failed", "msg": error.localizedDescription])
+                }
+            }
+        case "create_album":
+            let title = (m["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else {
+                reply(["t": "error", "rid": rid, "code": "failed", "msg": "the album needs a name"])
+                return
+            }
+            Task {
+                do {
+                    let id = try await Details.createAlbum(title)
+                    self.reply(["t": "album", "rid": rid, "id": id, "title": title])
+                } catch {
+                    self.reply(["t": "error", "rid": rid, "code": "failed", "msg": error.localizedDescription])
+                }
+            }
         default:
             reply(["t": "error", "rid": rid, "code": "unknown", "msg": "unknown op \(op)"])
         }
@@ -168,20 +203,29 @@ final class Session: @unchecked Sendable {
             if let i = Int(k), let n = (v as? NSNumber)?.int64Value { skip[i] = n }
         }
         let jpeg = m["jpeg"] as? Bool ?? false
+        // videos as H.264 MP4 for a PC that cannot play HEVC; without it the originals go untouched
+        let h264 = m["h264"] as? Bool ?? false
         let parts = Originals.parts(asset, edited: m["edited"] as? Bool ?? false, live: m["live"] as? Bool ?? true)
         guard !parts.isEmpty else {
             reply(["t": "error", "rid": rid, "code": "gone", "msg": "the asset has no data"])
             return
         }
         reply(["t": "meta", "rid": rid, "id": id, "kind": Library.kind(asset), "created": Library.ms(asset.creationDate),
-               "parts": parts.enumerated().map { i, p in p.describe(i, jpeg: jpeg) }])
+               "parts": parts.enumerated().map { i, p in p.describe(i, jpeg: jpeg, h264: h264) }])
         // the PC checks its folder before asking for bytes
         if m["meta_only"] as? Bool == true { return }
         do {
             for (i, p) in parts.enumerated() {
                 let offset = skip[i] ?? 0
                 let total: Int64
-                if jpeg && p.isHEIF {
+                if h264 && p.isVideo {
+                    let url = try await Originals.h264(asset, p, cancelled: { [weak self] in self?.isCancelled(rid) ?? true }) { [weak self] f in
+                        self?.progress(rid, i, f)
+                    }
+                    let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value ?? 0
+                    reply(["t": "part", "rid": rid, "part": i, "name": p.sentName(jpeg: jpeg, h264: h264), "size": size, "offset": offset])
+                    total = try await sendFile(url, from: min(offset, size), size: size, rid)
+                } else if jpeg && p.isHEIF {
                     let whole = try await Originals.wholeData(p.resource) { [weak self] f in self?.progress(rid, i, f) }
                     let jpg = Originals.toJPEG(whole) ?? whole
                     let name = Originals.jpegName(p.name)
@@ -216,6 +260,19 @@ final class Session: @unchecked Sendable {
             at = end
         }
         return Int64(d.count)
+    }
+
+    /// Sends a file from `from` as data frames; returns its full size.
+    private func sendFile(_ url: URL, from: Int64, size: Int64, _ rid: Int) async throws -> Int64 {
+        let fh = try FileHandle(forReadingFrom: url)
+        defer { try? fh.close() }
+        try fh.seek(toOffset: UInt64(max(0, from)))
+        while true {
+            if isCancelled(rid) { throw CancellationError() }
+            guard let d = try fh.read(upToCount: chunkSize), !d.isEmpty else { break }
+            try await send(PhotosWire.frame(PhotosWire.data, d))
+        }
+        return size
     }
 
     private var lastProgress: [Int: Double] = [:]

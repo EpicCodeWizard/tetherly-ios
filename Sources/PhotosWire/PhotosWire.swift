@@ -8,7 +8,8 @@ import Foundation
 
 public enum PhotosWire {
     public static let service = "photos"
-    public static let version = 1
+    /// 2: `info`, `favorite`, `create_album`, album covers. Older PCs never send the new ops.
+    public static let version = 2
     public static let json: UInt8 = 1
     public static let data: UInt8 = 2
     public static let headerSize = 5
