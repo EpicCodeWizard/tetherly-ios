@@ -26,7 +26,7 @@ build_here() {
   stage=$(mktemp -d)
   mkdir -p "$stage/Payload" out
   cp -R xtool/Tetherly.app "$stage/Payload/"
-  # unsigned: the PC signs every bundle with the user's certificate at install
+  # unsigned
   find "$stage/Payload" \( -name _CodeSignature -o -name embedded.mobileprovision -o -name CodeResources \) -prune -exec rm -rf {} +
   rm -f out/Tetherly.ipa
   (cd "$stage" && zip -qry -X "$OLDPWD/out/Tetherly.ipa" Payload)

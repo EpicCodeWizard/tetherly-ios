@@ -6,7 +6,7 @@ Tetherly for iPhone is the app that serves the iPhone side of Tetherly's feature
 
 ## Install
 
-You don't install this app by hand. The [Tetherly](https://github.com/EpicCodeWizard/tetherly) Windows app installs it on your iPhone during setup and signs it with your own Apple ID.
+Get the app on [TestFlight](https://testflight.apple.com/join/REPLACE_ME), then set it up from the [Tetherly](https://github.com/EpicCodeWizard/tetherly) Windows app.
 
 The app needs iOS 17 or later (iPhone XR, XS, SE 2nd generation and newer). Background camera streaming needs iOS 18.
 
@@ -63,16 +63,6 @@ On Linux or macOS, `build.sh` runs xtool in place. From Git Bash on Windows, it 
 
 The first build of a clean tree can fail once with `Failed to query serialized dependencies`. If it does, run it again.
 
-To build, sign and install on a phone attached to this machine:
-
-```sh
-xtool dev run --configuration release
-```
-
-A free Apple account allows three sideloaded apps. This one registers an App ID for the app and one for its share extension.
-
-The Windows app bundles the IPA from its `src-tauri/resources/ios` folder. If this repo is checked out next to tetherly, `pnpm build:ios` in tetherly runs this build for you.
-
 Run the host tests:
 
 ```sh
@@ -102,9 +92,7 @@ protocol/test-vectors/        vectors shared with the Windows app
 
 Releases come from `.github/workflows/build-release.yml`. It runs when you push a `v*` tag or start it by hand.
 
-The workflow runs the host tests, builds the app with xtool on macOS and packs an unsigned `Tetherly.ipa`. It stamps the IPA with a hash of the sources using the `ipa-stamp` tool from the Windows repo.
-
-The release gets `Tetherly.ipa`, `Tetherly.ipa.json` and `SHA256SUMS.txt`. Tetherly's `ios-pin.json` pins one of these releases.
+The workflow runs the host tests and builds the app with xtool on macOS. The unsigned `Tetherly.ipa` is kept as an artifact of the run, not attached to the release. Tetherly's `ios-pin.json` names the tag whose protocol vectors the Windows app tests against.
 
 ## Third-party code
 

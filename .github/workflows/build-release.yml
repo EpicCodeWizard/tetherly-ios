@@ -1,8 +1,9 @@
 name: 'build'
 
-# Builds the unsigned Tetherly.ipa with xtool, stamps it with the hash of the iOS sources and
-# publishes both as a GitHub release. The desktop app (https://github.com/EpicCodeWizard/tetherly) pins a release in
-# its ios-pin.json and signs the IPA on the PC at install time, so nothing here signs.
+# Runs the host tests and builds the unsigned Tetherly.ipa with xtool. The IPA stays an artifact of
+# the run; the GitHub release is the tag and its notes. The app itself ships on TestFlight, and the
+# desktop app (https://github.com/EpicCodeWizard/tetherly) reads this repo's protocol vectors at the
+# tag in its ios-pin.json.
 
 on:
   push:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: 'Create and publish the GitHub release. Off: build only, the IPA is attached to the run.'
+        description: 'Create and publish the GitHub release. Off: build only.'
         type: boolean
         default: false
       version:
@@ -29,7 +30,6 @@ concurrency:
 env:
   XCODE_VERSION: '16.4'
   XTOOL_VERSION: '1.24.0'
-  RUST_TOOLCHAIN: '1.97.1'
 
 jobs:
   build-ipa:
@@ -105,25 +105,8 @@ jobs:
           (cd "$stage" && zip -qry -X "$GITHUB_WORKSPACE/out/Tetherly.ipa" Payload)
           unzip -l out/Tetherly.ipa | tail -1
 
-      # the stamp tool lives in the desktop repo, so both sides hash the sources the same way
-      - uses: actions/checkout@v4
-        with:
-          repository: EpicCodeWizard/tetherly
-          path: desktop
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
-
-      - name: stamp the IPA with the iOS source hash
-        run: |
-          # the desktop workspace patches two crates with sources fetched by this script
-          bash desktop/scripts/fetch-deps.sh
-          cargo build --release --locked -p ipa-stamp --manifest-path desktop/src-tauri/Cargo.toml
-          stamp=desktop/src-tauri/target/release/ipa-stamp
-          "$stamp" write . out/Tetherly.ipa "${{ steps.v.outputs.version }}"
-          "$stamp" check . out/Tetherly.ipa
-          (cd out && shasum -a 256 Tetherly.ipa Tetherly.ipa.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: checksum
+        run: (cd out && shasum -a 256 Tetherly.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -142,19 +125,13 @@ jobs:
       VERSION: ${{ needs.build-ipa.outputs.version }}
       TAG: v${{ needs.build-ipa.outputs.version }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Tetherly-ipa
-          path: out
-
-      - name: create the draft release and upload
+      - name: create the draft release
         run: |
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "Tetherly for iPhone v${VERSION}" \
-              --notes "Unsigned Tetherly.ipa and its source stamp. Pin it in tetherly's ios-pin.json with the SHA-256 values from SHA256SUMS.txt."
+              --notes "The app is on TestFlight: see the README."
           fi
-          gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: publish the release
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
