@@ -100,9 +100,11 @@ jobs:
             swiftpm-${{ env.XTOOL_VERSION }}-${{ runner.os }}-
 
       - name: build the release app with xtool
+        timeout-minutes: 40
         run: |
+          # stdin closed: a first-run prompt fails at once instead of waiting out the job
           # the first build of a clean tree can fail once with "Failed to query serialized dependencies"
-          xtool dev build -c release || xtool dev build -c release
+          xtool dev build -c release < /dev/null || xtool dev build -c release < /dev/null
           test -f xtool/Tetherly.app/Info.plist
           ls xtool/Tetherly.app/PlugIns
 
