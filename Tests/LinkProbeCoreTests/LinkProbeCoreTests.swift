@@ -21,7 +21,7 @@ import Glibc
     }
 
     @Test func parsesPCMessages() {
-        #expect(LinkMessage.parse("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}") == .hello(v: 1, role: "pc"))
+        #expect(LinkMessage.parse("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\"}") == .hello(v: 2, role: "pc"))
         #expect(LinkMessage.parse("{\"t\":\"run\",\"id\":3,\"set\":\"all\",\"secs\":60}") == .run(id: 3, set: "all", secs: 60))
         #expect(LinkMessage.parse("{\"t\":\"measure\",\"method\":\"udp\",\"secs\":5}") == .measure(method: "udp", set: nil, secs: 5))
         #expect(LinkMessage.parse("{\"t\":\"measure\",\"method\":\"webrtc\",\"set\":\"diff\",\"secs\":5}")

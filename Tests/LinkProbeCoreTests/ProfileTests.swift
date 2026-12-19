@@ -207,7 +207,7 @@ import Testing
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
         defer { pc.shut() }
 
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\",\"profiles\":1,\"mode\":\"reconnect\"}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\",\"profiles\":1,\"mode\":\"reconnect\"}")
         let hello = pc.next("hello")
         #expect(hello?["role"]?.string == "phone" && hello?["profiles"]?.int == 1)
         pc.send("{\"t\":\"profiles\",\"active\":\"a\",\"list\":[{\"id\":\"a\",\"name\":\"Home\",\"active\":true,\"link\":null},{\"id\":\"b\",\"name\":\"Home\"}]}")
@@ -230,7 +230,7 @@ import Testing
         // the same listener then takes a normal probe session
         guard let pc2 = TestClient(port: port) else { Issue.record("connect 2"); return }
         defer { pc2.shut() }
-        pc2.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\",\"profiles\":1}")
+        pc2.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\",\"profiles\":1}")
         _ = pc2.next("hello")
         #expect(pc2.next("blob")?["side"]?.string == "phone")
     }
@@ -243,7 +243,7 @@ import Testing
         defer { host.stop() }
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
         defer { pc.shut() }
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\",\"profiles\":1}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\",\"profiles\":1}")
         _ = pc.next("blob")
         pc.send("{\"t\":\"choose\",\"method\":\"udp\",\"addr\":\"192.168.1.20:47002\"}")
         #expect(pc.next("ack")?["ok"]?.bool == true)
@@ -261,7 +261,7 @@ import Testing
         defer { host.stop() }
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
         defer { pc.shut() }
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\",\"profiles\":1,\"mode\":\"list\"}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\",\"profiles\":1,\"mode\":\"list\"}")
         _ = pc.next("hello")
         #expect(pc.next("blob")?["side"]?.string == "phone")
         pc.send("{\"t\":\"run\",\"id\":1,\"set\":\"all\",\"secs\":60}")
@@ -279,7 +279,7 @@ import Testing
         defer { host.stop() }
         guard let pc = TestClient(port: port) else { Issue.record("connect"); return }
         defer { pc.shut() }
-        pc.send("{\"t\":\"hello\",\"v\":1,\"role\":\"pc\",\"profiles\":1,\"mode\":\"reconnect\"}")
+        pc.send("{\"t\":\"hello\",\"v\":2,\"role\":\"pc\",\"profiles\":1,\"mode\":\"reconnect\"}")
         _ = pc.next("hello")
         pc.send(ProfileWireTests.pcLine)
         #expect(pc.next("profile_ack")?["ok"]?.bool == false)
