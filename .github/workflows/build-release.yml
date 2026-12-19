@@ -43,7 +43,8 @@ jobs:
       - name: host tests of the platform-free cores
         run: |
           swift --version
-          TETHERLY_HOST_TESTS=1 swift test
+          # serial: the socket tests have tight timeouts that a busy 4-core runner misses
+          TETHERLY_HOST_TESTS=1 swift test --no-parallel
 
   build-ipa:
     needs: host-tests
