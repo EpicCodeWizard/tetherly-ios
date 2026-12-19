@@ -1,51 +1,115 @@
-# Tetherly (iOS)
+# Tetherly for iPhone
 
-One iPhone app whose features talk to a Windows PC: Files, Status, Clipboard, Camera,
-Microphone, Photos and Contacts. The app has two screens: "Connect to computer" while no PC
-session is up on the data link, and "Connected" once one is. The first launch asks for every
-permission at once (`Permissions.requestAll`), then every feature starts and stays running; the
-PC manages them. There are no per-feature screens or switches on the phone. Screen mirroring
-needs no app.
+The iPhone companion app for Tetherly, built with Swift and SwiftUI.
 
-| Feature | Phone ports (127.0.0.1) |
-|---|---|
-| Files | 7200 TetherFS, 7201 TFW1 |
-| Status | 7310 JSON lines |
-| Clipboard | 47432 control API, 47431 wired, `clipbridge://` URLs, share extension "Copy to PC" |
-| Camera | 7001 video, 7002 sideband |
-| Microphone | 7101 audio, 7102 sideband |
-| Link probe (setup only, `Sources/LinkProbe`) | 47130 USB coordination; while probing also 47001-47011 on Wi-Fi and 47131-47133 |
+Tetherly for iPhone is the app that serves the iPhone side of Tetherly's features to a Windows PC. The Windows app is at [tetherly](https://github.com/EpicCodeWizard/tetherly).
 
-## Layout
+## Install
 
-One SwiftPM package (`Package.swift`, `xtool.yml`). Each feature is its own library target under
-`Sources/`; `Sources/Tetherly` is the app. `Tests/` holds the host tests of the platform-free
-cores and `protocol/test-vectors` the clipboard protocol vectors they use.
+You don't install this app by hand. The [Tetherly](https://github.com/EpicCodeWizard/tetherly) Windows app installs it on your iPhone during setup and signs it with your own Apple ID.
 
-## Build and install
+The app needs iOS 17 or later (iPhone XR, XS, SE 2nd generation and newer). Background camera streaming needs iOS 18.
 
-Built and installed with [xtool](https://github.com/xtool-org/xtool).
+To build it you need:
+
+- [xtool](https://github.com/xtool-org/xtool) 1.24 with its iOS SDK, on Linux, WSL or macOS.
+- Swift 6 for the host tests.
+- rsync and zip. On Windows these go in a WSL distro (`archlinux` by default).
+
+Clone this repo into the same folder as your tetherly checkout, so the two sit side by side.
+
+## Quick start
 
 ```sh
-# host tests of the cores
-TETHERLY_HOST_TESTS=1 swift test
+./build.sh
+```
 
-# build, sign, install (one free app slot needed, 3-app limit)
+It ends with the path of the unsigned IPA:
+
+```text
+built /home/you/build/tetherly-ios/out/Tetherly.ipa
+```
+
+From Git Bash on Windows, `build.sh` builds inside WSL and then copies the IPA to `out\Tetherly.ipa` in this folder. Run `./build.sh debug` for a debug build.
+
+## Usage
+
+On the iPhone the app has two screens:
+
+- "Connect to computer" shows while no PC is connected.
+- "Connected" shows once one is.
+
+On first launch it asks for every permission at once. After that every feature starts and keeps running, and the PC decides what to use. The phone has no per-feature screens or switches.
+
+The app serves Files, Photos, Contacts, Clipboard, Camera, Microphone and device status to the PC. Screen mirroring doesn't use the app, because the PC relies on the iPhone's built-in screen capture over the cable and AirPlay over Wi-Fi.
+
+Everything goes through one data link over the USB cable (usbmux), Wi-Fi or Bluetooth LE. The PC picks the link. The phone serves every link that is up and keeps a Bluetooth connection to the PC open in the background.
+
+| Service | Phone ports (127.0.0.1) |
+| --- | --- |
+| Data link | 47140 |
+| Link probe coordination | 47130 |
+| Files | 7200, 7201 |
+| Status | 7310 |
+| Clipboard | 47432, plus `clipbridge://` URLs and a "Copy to PC" share extension |
+| Camera | 7001 video, 7002 control |
+| Microphone | 7101 audio, 7102 control |
+
+## Development
+
+`build.sh` first runs `scripts/fetch-opus.sh`, which downloads libopus 1.6.1, checks its SHA-256 and copies the files in `scripts/opus-files.txt` into `Sources/COpus`. Run it yourself before `swift test` or `xtool` on a fresh checkout.
+
+On Linux or macOS, `build.sh` runs xtool in place. From Git Bash on Windows, it copies the tree into `~/build/tetherly-ios` inside WSL and builds there, because building on `/mnt/c` is slow and can hit a clang module cache race. Set `TETHERLY_WSL_DISTRO` to use a distro other than `archlinux`.
+
+The first build of a clean tree can fail once with `Failed to query serialized dependencies`. If it does, run it again.
+
+To build, sign and install on a phone attached to this machine:
+
+```sh
 xtool dev run --configuration release
 ```
 
-- `[Verifying] 100%` means the install worked.
-- The first build of a clean tree can fail once with `Failed to query serialized dependencies`;
-  run it again.
-- The first install registers the app and its share extension against the free team's weekly
-  App ID quota.
+A free Apple account allows three sideloaded apps. This one registers an App ID for the app and one for its share extension.
 
-## Known limits
+The Windows app bundles the IPA from its `src-tauri/resources/ios` folder. If this repo is checked out next to tetherly, `pnpm build:ios` in tetherly runs this build for you.
 
-- Keep only one of Tetherly and the standalone apps installed: they use the same ports and both
-  claim `clipbridge://`.
-- Once started, Camera and Microphone keep their USB listeners bound until the app quits;
-  switching them off stops the frames, not the listeners.
-- Camera and Microphone share one audio session. Running both at once is the first thing to
-  test on a new build.
-- Needs iOS 17 or later (iPhone XR, XS, SE 2nd generation and newer). iOS 18 adds background camera streaming; see COMPATIBILITY.md.
+Run the host tests:
+
+```sh
+TETHERLY_HOST_TESTS=1 swift test
+```
+
+They build only the platform-free cores and their tests, so they run on Linux without the iOS SDK. The cores cover the wire formats, settings, the link probe and the transfer logic.
+
+`protocol/test-vectors` holds the vectors shared with the Windows app. Its `linkxfer` tests read them from a checkout of this repo next to it.
+
+Layout:
+
+```text
+Package.swift, xtool.yml      the SwiftPM package and the xtool app definition
+Info.plist, Share-Info.plist  the app's and the share extension's Info.plist
+Sources/Tetherly/             the app: connect and connected screens, setup, QR pairing
+Sources/<Feature>Feature/     one library target per feature
+Sources/DataLink*/            the data link (cable, Wi-Fi and Bluetooth carriers)
+Sources/LinkProbe*/           the phone's half of the Wi-Fi link probe
+Sources/LinkXfer/             datagram transfer and the route model
+Sources/*Wire/, *Core/        platform-free wire formats and logic, tested on the host
+Sources/L10n/en.json          every user-facing string
+Sources/COpus/                libopus 1.6.1, fetched by scripts/fetch-opus.sh (not in git)
+Tests/                        host tests
+protocol/test-vectors/        vectors shared with the Windows app
+```
+
+Releases come from `.github/workflows/build-release.yml`. It runs when you push a `v*` tag or start it by hand.
+
+The workflow runs the host tests, builds the app with xtool on macOS and packs an unsigned `Tetherly.ipa`. It stamps the IPA with a hash of the sources using the `ipa-stamp` tool from the Windows repo.
+
+The release gets `Tetherly.ipa`, `Tetherly.ipa.json` and `SHA256SUMS.txt`. Tetherly's `ios-pin.json` pins one of these releases.
+
+## Third-party code
+
+The repo holds no third-party source. [libopus](https://opus-codec.org) 1.6.1 (BSD-3-Clause) is fetched at build time by `scripts/fetch-opus.sh`, and the Windows app builds the same version.
+
+## License
+
+AGPL-3.0. See [LICENSE](LICENSE).
