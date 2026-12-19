@@ -1,5 +1,6 @@
 import AVFoundation
 import AVKit
+import L10n
 import SwiftUI
 import UIKit
 
@@ -38,6 +39,12 @@ public final class KeepAlive: NSObject {
         super.init()
         let center = NotificationCenter.default
         let session = AVAudioSession.sharedInstance()
+        // back in the app: the PiP card has nothing to keep alive, so it goes away
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                if let pip = self?.pip, pip.isPictureInPictureActive { pip.stopPictureInPicture() }
+            }
+        })
         observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: .main) { [weak self] note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
             MainActor.assumeIsolated {
@@ -119,7 +126,17 @@ public final class KeepAlive: NSObject {
 
 
     private var engineWanted: Bool { holders.values.contains { $0.contains(.engine) } }
-    private var cardWanted: Bool { holders.values.contains { $0.contains(.card) } }
+    /// No PiP while the setup screen is up: the card is for the running app after setup.
+    private var setupShowing = false
+    private var cardWanted: Bool { !setupShowing && holders.values.contains { $0.contains(.card) } }
+
+    /// Setup's screen came up (true) or setup completed (false). Holders keep their claims; the
+    /// card starts once setup is done if one still wants it.
+    public func setSetupShowing(_ on: Bool) {
+        guard setupShowing != on else { return }
+        setupShowing = on
+        apply()
+    }
 
     private func apply() {
         let policy = AudioSessionPolicy.shared
@@ -138,8 +155,12 @@ public final class KeepAlive: NSObject {
 
     private func configureSession() {
         let session = AVAudioSession.sharedInstance()
-        // both are mixable playback; the card uses .moviePlayback
-        let mode: AVAudioSession.Mode = cardWanted ? .moviePlayback : .default
+        // Both are mixable playback; the card needs .moviePlayback, the engine runs in either.
+        // The mode only ever moves up to .moviePlayback: dropping back to .default when the card
+        // went (Files' drive channels closing and reopening) made a mode change each time, which
+        // iOS sends to an AirPlay receiver (POST /audioMode) and answers with a route change and
+        // the volume HUD.
+        let mode: AVAudioSession.Mode = cardWanted || session.mode == .moviePlayback ? .moviePlayback : .default
         // re-setting an unchanged category on every route change fought the mirror's audio capture
         var changed = false
         if session.category != .playback || session.mode != mode || session.categoryOptions != [.mixWithOthers] {
@@ -250,7 +271,7 @@ public final class KeepAlive: NSObject {
 
     private var cardLine: String {
         let lines = statuses.keys.sorted().compactMap { statuses[$0] }
-        return lines.isEmpty ? "Waiting for the PC" : lines.joined(separator: ", ")
+        return lines.isEmpty ? L("app.keepAliveCard.waiting") : lines.joined(separator: ", ")
     }
 
     private func renderCard() {
