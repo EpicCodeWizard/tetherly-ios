@@ -181,8 +181,17 @@ let book = AddressBook(
         return u
     }
 
-    @Test func readableRootAndMissing() {
-        let root = PathProbe.probe("/")
+    // a folder of our own: "/" can hold unreadable files (/swapfile on CI runners)
+    func readableDir() throws -> URL {
+        let dir = try tempDir()
+        try Data("hi".utf8).write(to: dir.appendingPathComponent("a.txt"))
+        return dir
+    }
+
+    @Test func readableRootAndMissing() throws {
+        let dir = try readableDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let root = PathProbe.probe(dir.path)
         #expect(root.status == .readable)
         #expect(root.isDirectory)
         #expect((root.childCount ?? 0) > 0)
@@ -219,10 +228,12 @@ let book = AddressBook(
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let link = dir.appendingPathComponent("link")
-        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "/")
+        let target = try readableDir()
+        defer { try? FileManager.default.removeItem(at: target) }
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: target.path)
         let r = PathProbe.probe(link.path)
         #expect(r.isSymlink)
-        #expect(r.linkTarget == "/")
+        #expect(r.linkTarget == target.path)
         #expect(r.isDirectory)
         #expect(r.status == .readable)
     }
