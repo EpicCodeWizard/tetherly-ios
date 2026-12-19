@@ -1,0 +1,160 @@
+name: 'build'
+
+# Builds the unsigned Tetherly.ipa with xtool, stamps it with the hash of the iOS sources and
+# publishes both as a GitHub release. The desktop app (https://github.com/EpicCodeWizard/tetherly) pins a release in
+# its ios-pin.json and signs the IPA on the PC at install time, so nothing here signs.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Create and publish the GitHub release. Off: build only, the IPA is attached to the run.'
+        type: boolean
+        default: false
+      version:
+        description: 'Release version without the v (needed to publish from a manual run)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  XCODE_VERSION: '16.4'
+  XTOOL_VERSION: '1.24.0'
+  RUST_TOOLCHAIN: '1.97.1'
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: version
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            v=${GITHUB_REF_NAME#v}
+          else
+            v="${{ inputs.version }}"
+          fi
+          if [ -z "$v" ] && [ "${{ github.event_name == 'push' || inputs.publish }}" = "true" ]; then
+            echo "::error::a published release needs a version (push a v* tag or fill in the version input)"
+            exit 1
+          fi
+          echo "version=${v:-0.0.0-dev}" >> "$GITHUB_OUTPUT"
+
+      - name: pin Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          swift --version
+
+      # libopus is not in the repo: fetched at a pinned version and checksum
+      - name: fetch libopus
+        run: bash scripts/fetch-opus.sh
+
+      - name: host tests of the platform-free cores
+        run: TETHERLY_HOST_TESTS=1 swift test
+
+      - name: fetch xtool (SHA-256 checked)
+        run: |
+          bash .github/scripts/fetch-verified.sh xtool "$RUNNER_TEMP/dl/xtool.app.zip"
+          unzip -q -o "$RUNNER_TEMP/dl/xtool.app.zip" -d "$RUNNER_TEMP/xtool"
+          bin=$(find "$RUNNER_TEMP/xtool" -path '*Contents/MacOS/*' -type f -perm -u+x | head -1)
+          test -n "$bin" || { echo "::error::no xtool binary in xtool.app.zip"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/bin" && ln -sf "$bin" "$RUNNER_TEMP/bin/xtool"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+            .build
+          key: swiftpm-${{ env.XTOOL_VERSION }}-${{ runner.os }}-${{ hashFiles('Package.swift', 'xtool.yml') }}
+          restore-keys: |
+            swiftpm-${{ env.XTOOL_VERSION }}-${{ runner.os }}-
+
+      - name: build the release app with xtool
+        run: |
+          # the first build of a clean tree can fail once with "Failed to query serialized dependencies"
+          xtool dev build -c release || xtool dev build -c release
+          test -f xtool/Tetherly.app/Info.plist
+          ls xtool/Tetherly.app/PlugIns
+
+      - name: pack Payload/Tetherly.app into Tetherly.ipa (unsigned)
+        run: |
+          set -e
+          stage="$RUNNER_TEMP/ipa"
+          rm -rf "$stage" && mkdir -p "$stage/Payload" out
+          cp -R xtool/Tetherly.app "$stage/Payload/"
+          # the PC signs every bundle fresh with the user's certificate
+          find "$stage/Payload" \( -name _CodeSignature -o -name embedded.mobileprovision -o -name CodeResources \) -prune -exec rm -rf {} +
+          (cd "$stage" && zip -qry -X "$GITHUB_WORKSPACE/out/Tetherly.ipa" Payload)
+          unzip -l out/Tetherly.ipa | tail -1
+
+      # the stamp tool lives in the desktop repo, so both sides hash the sources the same way
+      - uses: actions/checkout@v4
+        with:
+          repository: EpicCodeWizard/tetherly
+          path: desktop
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - name: stamp the IPA with the iOS source hash
+        run: |
+          # the desktop workspace patches two crates with sources fetched by this script
+          bash desktop/scripts/fetch-deps.sh
+          cargo build --release --locked -p ipa-stamp --manifest-path desktop/src-tauri/Cargo.toml
+          stamp=desktop/src-tauri/target/release/ipa-stamp
+          "$stamp" write . out/Tetherly.ipa "${{ steps.v.outputs.version }}"
+          "$stamp" check . out/Tetherly.ipa
+          (cd out && shasum -a 256 Tetherly.ipa Tetherly.ipa.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tetherly-ipa
+          if-no-files-found: error
+          path: out/*
+
+  finalize-release:
+    needs: build-ipa
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.build-ipa.outputs.version }}
+      TAG: v${{ needs.build-ipa.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tetherly-ipa
+          path: out
+
+      - name: create the draft release and upload
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Tetherly for iPhone v${VERSION}" \
+              --notes "Unsigned Tetherly.ipa and its source stamp. Pin it in tetherly's ios-pin.json with the SHA-256 values from SHA256SUMS.txt."
+          fi
+          gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: publish the release
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
