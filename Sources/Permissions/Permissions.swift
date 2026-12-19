@@ -172,9 +172,11 @@ public enum Permissions {
         return PermissionsReport(results: results)
     }
 
-    /// Opens this app's page in the Settings app (the only place a denied item can be changed).
+    /// Opens the main Settings app through the private `App-Prefs:` scheme (sideloaded, so that is
+    /// fine), else this app's page when iOS refuses it.
     @discardableResult
     public static func openSettings() async -> Bool {
+        if let root = URL(string: "App-Prefs:"), await UIApplication.shared.open(root) { return true }
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return false }
         return await UIApplication.shared.open(url)
     }

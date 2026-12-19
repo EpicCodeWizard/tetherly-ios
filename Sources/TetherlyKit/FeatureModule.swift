@@ -1,4 +1,5 @@
 import Combine
+import L10n
 import SwiftUI
 import UIKit
 
@@ -13,7 +14,7 @@ public enum FeatureStatus: Equatable, Sendable {
 
     public var text: String {
         switch self {
-        case .stopped: return "Stopped"
+        case .stopped: return L("app.featureStatus.stopped")
         case .starting(let s), .running(let s), .connected(let s), .attention(let s), .error(let s): return s
         }
     }

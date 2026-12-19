@@ -12,7 +12,7 @@ public enum PermissionInventory {
     ]
 
     /// UIBackgroundModes in Info.plist.
-    public static let backgroundModes: [String] = ["audio", "voip", "processing", "bluetooth-peripheral"]
+    public static let backgroundModes: [String] = ["audio", "voip", "processing", "bluetooth-central"]
 
     /// The order `requestAll` asks in: the cable features first (camera, microphone), then the network, then
     /// Bluetooth, then the library permissions from the most to the least used, notifications last.
@@ -92,9 +92,9 @@ public enum PermissionInventory {
              fallback: "Every Wi-Fi path fails; the cable (loopback over usbmux) still works",
              notes: "Loopback (127.0.0.1) never prompts, so the cable features and the share extension do not need it. Setup triggers it with a short advertise and browse of _tetherly-link._tcp."),
         make(.bluetooth, "Bluetooth", .required, .triggerByUse,
-             keys: ["NSBluetoothAlwaysUsageDescription"], modes: ["bluetooth-peripheral"],
+             keys: ["NSBluetoothAlwaysUsageDescription"], modes: ["bluetooth-central"],
              api: "CBCentralManager or CBPeripheralManager creation; CBManager.authorization reads it", min: "13.1",
-             feature: "Link setup over Bluetooth: BLE GATT peripheral, service 8B1F5A00-6C2D-4E37-9A41-7D5E0C3B2F10 (LinkProbe)",
+             feature: "Setup pairing and the Bluetooth link: BLE central to the PC's link service FFF1 (LinkProbe)",
              fallback: "Link setup over Bluetooth is unavailable; the cable and Wi-Fi paths still work",
              notes: "NSBluetoothAlwaysUsageDescription is the only key on iOS 13 and later; NSBluetoothPeripheralUsageDescription is the pre iOS 13 key. CBManager.authorization (class property) is iOS 13.1."),
         make(.notifications, "Notifications", .optional, .requestAPI,
@@ -116,7 +116,7 @@ public enum PermissionInventory {
         make(.backgroundModes, "Background modes", .required, .configuration,
              keys: ["UIBackgroundModes", "BGTaskSchedulerPermittedIdentifiers"], modes: backgroundModes,
              api: "Info.plist only", min: "4.0 (processing: 13.0)",
-             feature: "audio: keep-alive, PiP, microphone; voip: background camera; processing: Files scan; bluetooth-peripheral: BLE link setup",
+             feature: "audio: keep-alive, PiP, microphone; voip: background camera; processing: Files scan; bluetooth-central: the Bluetooth link to the PC",
              fallback: "Features stop when the app is not in front",
              notes: "voip is only used to unlock multitasking camera access (iOS 18 SDK link); there is no CallKit or PushKit. No entitlement is involved."),
         make(.backgroundRefresh, "Background app refresh", .optional, .settingsToggle,

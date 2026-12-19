@@ -1,9 +1,11 @@
 # Tetherly (iOS)
 
-One iPhone app with five features that talk to a Windows PC: Files, Status, Clipboard, Camera
-and Microphone. The home screen lists them, each with a switch and a live status line; tapping a
-row opens that feature's screens. On a fresh install every switch is off and nothing listens on
-any port. Screen mirroring needs no app.
+One iPhone app whose features talk to a Windows PC: Files, Status, Clipboard, Camera,
+Microphone, Photos and Contacts. The app has two screens: "Connect to computer" while no PC
+session is up on the data link, and "Connected" once one is. The first launch asks for every
+permission at once (`Permissions.requestAll`), then every feature starts and stays running; the
+PC manages them. There are no per-feature screens or switches on the phone. Screen mirroring
+needs no app.
 
 | Feature | Phone ports (127.0.0.1) |
 |---|---|
