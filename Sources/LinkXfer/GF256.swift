@@ -1,4 +1,4 @@
-// GF(256) and the systematic Cauchy Reed-Solomon erasure code. Twin of crates/linkxfer/src/gf.rs.
+// GF(256) and the systematic Cauchy Reed-Solomon erasure code. Twin of tetherly's src-tauri/crates/linkxfer/src/gf.rs.
 // A block has k <= 128 source symbols (index 0..k-1); repair j (0..127) has wire index 128 + j and
 // is the sum of c(j, i) * source_i with c(j, i) = 1 / (j xor (255 - i)). Any k distinct symbols of a
 // block rebuild it.

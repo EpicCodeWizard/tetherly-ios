@@ -1,4 +1,4 @@
-// A deterministic network simulator for the host tests (twin of crates/linkxfer/src/sim.rs):
+// A deterministic network simulator for the host tests (twin of tetherly's src-tauri/crates/linkxfer/src/sim.rs):
 // capacity, a drop-tail queue, delay and jitter, random and Gilbert-Elliott loss, reordering, loss
 // above a knee, blackouts and a lossy ack path.
 

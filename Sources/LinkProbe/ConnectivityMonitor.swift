@@ -1,5 +1,4 @@
-// The phone half of the connectivity prompts (app/docs/setup-architecture.md, "Connectivity
-// watcher and prompts"). iOS shows only the hard prompt; the soft ones are the desktop's.
+// The phone half of the connectivity prompts. iOS shows only the hard prompt; the soft ones are the desktop's.
 // Event driven: app becoming active, NWPathMonitor path updates, the Bluetooth state, and PC
 // coordination sessions opening or closing, the battery state. No timer re-tests anything.
 // Cable and Bluetooth changes apply at once; only a path change (or the app opening) re-pings

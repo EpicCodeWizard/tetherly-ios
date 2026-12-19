@@ -1,6 +1,6 @@
 // Bulk transfer over a datagram path: selective ARQ with SACK ranges, systematic Cauchy
 // Reed-Solomon repair per chunk, BBR-style pacing, BLAKE3 chunk hashes, selective refetch and
-// resume. Sans-IO twin of crates/linkxfer/src/bulk.rs: the caller moves datagrams and the clock.
+// resume. Sans-IO twin of tetherly's src-tauri/crates/linkxfer/src/bulk.rs: the caller moves datagrams and the clock.
 
 import Foundation
 

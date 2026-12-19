@@ -2,7 +2,6 @@ import Foundation
 
 /// The USB coordination protocol (phone side). The phone listens on 127.0.0.1:47130; usbmux
 /// forwards the PC's connections there. One JSON object per line, `t` names the message.
-/// app/docs/setup-architecture.md holds the contract; this file is the phone's reading of it.
 public enum LinkWire {
     public static let port: UInt16 = 47130
     /// phone ports of the different-network set (clear of Files' speed test, 47100-47120)

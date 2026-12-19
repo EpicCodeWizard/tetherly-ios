@@ -60,7 +60,7 @@ let cores: [Target] = [
     .target(name: "LinkXfer", swiftSettings: swift5),
     // permission inventory and result types (no Apple frameworks); host tests check them against Info.plist
     .target(name: "PermissionsCore", swiftSettings: swift5),
-    // data link (app/docs/datalink.md): frames, preamble, control session, mux, keepalive and the
+    // data link: frames, preamble, control session, mux, keepalive and the
     // carrier-agnostic hub; Network.framework and CoreBluetooth live in DataLink
     .target(name: "DataLinkCore", swiftSettings: swift5),
     // the "photos" service's framing and thumbnail queue order

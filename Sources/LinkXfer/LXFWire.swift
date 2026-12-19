@@ -1,5 +1,5 @@
-// LXF1 datagram wire format (big endian). Twin of crates/linkxfer/src/wire.rs; the byte layouts are
-// in app/docs/setup-architecture.md, "Route model and transport".
+// LXF1 datagram wire format (big endian). Twin of tetherly's
+// src-tauri/crates/linkxfer/src/wire.rs.
 
 import Foundation
 

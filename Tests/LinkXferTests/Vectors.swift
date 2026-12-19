@@ -1,6 +1,6 @@
 import Foundation
 
-/// Locates ios-app/protocol/test-vectors from this file's path and reads the shared JSON.
+/// Locates protocol/test-vectors from this file's path and reads the shared JSON.
 enum Vectors {
     static let dir: URL = {
         var u = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

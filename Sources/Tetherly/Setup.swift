@@ -10,7 +10,7 @@ import L10n
 import TetherlyKit
 import os
 
-/// One row of the PC's setup checklist (`app/src-tauri/src/pairflow.rs`).
+/// One row of the PC's setup checklist (tetherly's `src-tauri/src/pairflow.rs`).
 struct SetupStep: Identifiable, Equatable {
     let id: String
     let title: String

@@ -1,7 +1,6 @@
 // The route model: a path model per method, an expected utility per traffic class, a plan.
-// Twin of crates/linkxfer/src/{model,measured,plan}.rs; both must give the same numbers
-// (shared vectors in protocol/test-vectors/linkplan). The math is documented in
-// app/docs/setup-architecture.md, "Route model and transport".
+// Twin of tetherly's src-tauri/crates/linkxfer/src/{model,measured,plan}.rs; both must give the same numbers
+// (shared vectors in protocol/test-vectors/linkplan).
 
 import Foundation
 

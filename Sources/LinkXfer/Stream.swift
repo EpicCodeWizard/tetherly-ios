@@ -1,5 +1,5 @@
 // Chunk-hash integrity over a reliable byte stream (TCP, QUIC stream, WebSocket) and the stale-frame
-// queue for live media on a stream. Twin of crates/linkxfer/src/stream.rs.
+// queue for live media on a stream. Twin of tetherly's src-tauri/crates/linkxfer/src/stream.rs.
 // Frame: u8 type, u32 length, body (big endian).
 
 import Foundation

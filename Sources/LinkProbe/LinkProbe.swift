@@ -1,7 +1,5 @@
 // Public API of the P2P link probe for the onboarding. Nothing runs until `start` or `reconnect`
 // is called: no listener, no Bonjour, no Local Network prompt, no Bluetooth connection.
-// app/docs/setup-architecture.md (iOS section and "Connection profiles and reconnect") describes
-// the flow, the prompts and the UI states.
 
 import Foundation
 import Observation

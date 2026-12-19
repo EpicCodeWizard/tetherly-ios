@@ -1,5 +1,5 @@
 // RTT estimator (RFC 6298), BBR-style rate control with a queueing-delay governor, Gilbert-Elliott
-// loss estimator, FEC sizing, GCC-style media rate control. Twin of crates/linkxfer/src/cc.rs.
+// loss estimator, FEC sizing, GCC-style media rate control. Twin of tetherly's src-tauri/crates/linkxfer/src/cc.rs.
 // Time is seconds as Double (sans-IO).
 
 import Foundation

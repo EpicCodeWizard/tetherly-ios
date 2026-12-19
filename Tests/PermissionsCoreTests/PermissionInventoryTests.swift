@@ -4,7 +4,7 @@ import Testing
 
 /// Checks the inventory against Info.plist, Share-Info.plist and the sources (a grep, not a parse).
 private enum Pkg {
-    /// ios-app/, found from this file: Tests/PermissionsCoreTests/<file>
+    /// the package root, found from this file: Tests/PermissionsCoreTests/<file>
     static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 

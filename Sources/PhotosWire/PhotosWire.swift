@@ -1,7 +1,7 @@
 import Foundation
 
 // The "photos" service's bytes inside a data link channel. The Rust crate `photos-windows`
-// (app/src-tauri/crates/photos/windows/src/wire.rs) is the other end.
+// (tetherly's src-tauri/crates/photos/windows/src/wire.rs) is the other end.
 //
 // Frame: type u8, length u32 BE, payload. Type 1 is one JSON object, type 2 is raw bytes that
 // belong to the JSON message before it (a thumbnail, or a chunk of the part being streamed).

@@ -1,6 +1,6 @@
 import Foundation
 
-// app/docs/datalink.md is the contract; the Rust crate `datalink` is the other end.
+// The Rust crate `datalink` in tetherly is the other end.
 
 public enum DataLinkWire {
     /// the phone's data port: 127.0.0.1 for wired (usbmux), the Wi-Fi interface for wifi

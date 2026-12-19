@@ -1,4 +1,4 @@
-// Live media over a datagram path: deadline-aware delivery. Twin of crates/linkxfer/src/live.rs.
+// Live media over a datagram path: deadline-aware delivery. Twin of tetherly's src-tauri/crates/linkxfer/src/live.rs.
 // One frame is one FEC block; NACK only when a repair can still make the deadline; stale frames
 // are dropped; unrecoverable loss raises a keyframe request; the receiver recommends a bitrate and
 // a repair ratio that the sender hands to the encoder.

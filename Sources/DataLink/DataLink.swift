@@ -1,4 +1,4 @@
-// The phone half of the data layer (app/docs/datalink.md). The PC picks the active transport;
+// The phone half of the data layer. The PC picks the active transport;
 // the phone serves every transport that is up: wired on 127.0.0.1:47140 (usbmux), wifi on the
 // Wi-Fi interface at 47140 (one session per probe method the PC brings up), and Bluetooth on the
 // data characteristics of the link service. Features register a service and get a channel per

@@ -2,8 +2,8 @@ import Foundation
 
 /// The whole inventory. Static data; the platform code is in the `Permissions` target.
 ///
-/// Source of truth for what Info.plist must contain (a host test checks `Info.plist` against it) and for
-/// the table in `app/docs/setup-architecture.md`. Minimum iOS versions come from Apple's documentation.
+/// Source of truth for what Info.plist must contain (a host test checks `Info.plist` against it).
+/// Minimum iOS versions come from Apple's documentation.
 public enum PermissionInventory {
     /// Every Bonjour type the app browses or advertises. Must equal `NSBonjourServices` in Info.plist.
     public static let bonjourServices: [String] = [

@@ -1,8 +1,8 @@
 import Foundation
 
 // Measurement v2 on the phone: what the receiver of a sweep step reports, the sender's rate planner
-// and the round data the PC reads (the Rust `RoundData`). Twin of crates/linkxfer/src/sweep.rs
-// (next_rate) and crates/linkprobe/src/{engine,measure}.rs.
+// and the round data the PC reads (the Rust `RoundData`). Twin of tetherly's src-tauri/crates/linkxfer/src/sweep.rs
+// (next_rate) and tetherly's src-tauri/crates/linkprobe/src/{engine,measure}.rs.
 //
 // One round, in this order, the same for every method (TCP included): idle echoes (sparse small
 // messages), audio-rate frames with echoes, saturation (a datagram path climbs the rate sweep, a
