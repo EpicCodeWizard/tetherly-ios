@@ -141,7 +141,8 @@ final class BackgroundCamera: NSObject {
             // speaker unless turned off: play-and-record otherwise routes sound to the earpiece
             if settings.bool("app.audioDefaultToSpeaker") != false { options.insert(.defaultToSpeaker) }
             if settings.bool("app.audioAllowBluetoothA2DP") == true { options.insert(.allowBluetoothA2DP) }
-            if settings.bool("app.audioAllowBluetoothHFP") == true { options.insert(.allowBluetoothHFP) }
+            // allowBluetooth, renamed allowBluetoothHFP in the iOS 26 SDK
+            if settings.bool("app.audioAllowBluetoothHFP") == true { options.insert(AVAudioSession.CategoryOptions(rawValue: 0x4)) }
         }
         do {
             try s.setCategory(category, mode: mode, options: options)

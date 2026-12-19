@@ -128,7 +128,16 @@ final class MusicProvider: LibraryProvider {
             throw ProviderError(message: L("files.libraries.music.cantExport"))
         }
         let out = Exports.folder().appendingPathComponent(Exports.safe(base + ".m4a"))
-        try await session.export(to: out, as: .m4a)
+        if #available(iOS 18, *) {
+            try await session.export(to: out, as: .m4a)
+        } else {
+            session.outputURL = out
+            session.outputFileType = .m4a
+            await session.export()
+            guard session.status == .completed else {
+                throw session.error ?? ProviderError(message: L("files.libraries.music.cantExport"))
+            }
+        }
         return out
     }
 }

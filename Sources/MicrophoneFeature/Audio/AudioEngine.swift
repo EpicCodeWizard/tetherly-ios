@@ -276,7 +276,8 @@ final class AudioEngine: @unchecked Sendable {
         opt("sess.mixWithOthers", .mixWithOthers)
         opt("sess.duckOthers", .duckOthers)
         opt("sess.interruptSpokenAudioAndMix", .interruptSpokenAudioAndMixWithOthers)
-        opt("sess.allowBluetoothHFP", .allowBluetoothHFP)
+        // allowBluetooth, renamed allowBluetoothHFP in the iOS 26 SDK
+        opt("sess.allowBluetoothHFP", AVAudioSession.CategoryOptions(rawValue: 0x4))
         opt("sess.allowBluetoothA2DP", .allowBluetoothA2DP)
         opt("sess.allowAirPlay", .allowAirPlay)
         opt("sess.defaultToSpeaker", .defaultToSpeaker)
