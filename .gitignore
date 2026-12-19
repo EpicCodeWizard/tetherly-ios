@@ -1,24 +1,35 @@
+# libopus, fetched by scripts/fetch-opus.sh
+/Sources/COpus/
+
+# build output
 /.build
+/.swiftpm
 /Packages
 /xtool
+/out
 xcuserdata/
 DerivedData/
-*.p8
+*.ipa
 *.log
 
-# hidden files
+# signing material never belongs here
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+
+# hidden files, except the ones the build needs
 .*
 !.gitignore
 !.gitattributes
+!.github/
 
-# notes
+# local notes and assistant files: README.md is the only tracked Markdown
 *.md
 !README.md
-!LICENSE.md
-!CHANGELOG.md
+CLAUDE.md
+.claude/
+docs/
 
-# Windows Subsystem for Linux build and install helpers (local only)
-/tools/bind-wsl.ps1
-/tools/unbind-win.ps1
-/tools/build.sh
-/tools/xtool-install.sh
+# local WSL build and install helpers
+/tools/
