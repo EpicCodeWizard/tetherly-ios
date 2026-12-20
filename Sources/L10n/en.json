@@ -1571,42 +1571,40 @@
   "shortcuts": {
     "navTitle": "Shortcuts",
     "addToControlCenter": "Add to Control Center",
-    "intro": "Two shortcuts do the work. They talk to this app on your phone, so they work for anyone and hold no personal data.",
-    "linksNotSet": "Links not set yet",
+    "intro": "Two shortcuts sync the clipboard with your PC: Send Clipboard sends the iPhone clipboard to the PC, and Get Clipboard copies the PC clipboard to the iPhone. Install both, then add them to Control Center.",
+    "setup": {
+      "button": "Setup Clipboard Sync",
+      "title": "Setup Clipboard Sync",
+      "installTitle": "Install the shortcuts",
+      "installFooter": "Each button opens the shortcut in Shortcuts. Tap Add Shortcut. If it asks for a folder, pick On My iPhone, then Tetherly.",
+      "linksLoading": "Loading the shortcut links",
+      "linksFailed": "Couldn't load the shortcut links. Check the internet connection and try again.",
+      "retry": "Try again"
+    },
     "send": {
-      "title": "Universal Send",
+      "title": "Send Clipboard",
       "summary": "Sends your iPhone clipboard to the PC.",
-      "addButton": "Add Send shortcut",
-      "glyphName": "share"
+      "addButton": "Add Send shortcut"
     },
     "receive": {
-      "title": "Universal Receive",
+      "title": "Get Clipboard",
       "summary": "Copies the PC clipboard to your iPhone.",
-      "addButton": "Add Receive shortcut",
-      "glyphName": "download"
+      "addButton": "Add Receive shortcut"
     },
     "controlCenter": {
       "step1": "Swipe down from the top right corner to open Control Center.",
       "step2": "Touch and hold an empty area, then tap Edit Control Center.",
       "step3": "Tap Add a Control, then tap Shortcuts.",
-      "step4": "Pick {title} and choose the {glyph} glyph."
-    },
-    "paste": {
-      "title": "Paste from other apps",
-      "summary": "Full fidelity sends read the clipboard in the app. Allow it once so iOS stops asking.",
-      "step1": "Open Settings and tap Tetherly.",
-      "step2": "Tap Paste from Other Apps.",
-      "step3": "Choose Allow.",
-      "button": "Open Tetherly settings"
+      "step4": "Pick {title}."
     },
     "faster": {
       "title": "Start faster",
       "summary": "If every run opens Tetherly first, the shortcut checks an old folder. Pick this app's folder once.",
-      "step1": "Open the Shortcuts app, touch and hold Universal Send, then tap Edit.",
+      "step1": "Open the Shortcuts app, touch and hold Send Clipboard, then tap Edit.",
       "step2": "Find the Get File action that reads heartbeat.txt.",
       "step3": "Tap its folder and pick On My iPhone, then Tetherly.",
       "step4": "Keep the path heartbeat.txt and Error If Not Found off, then tap Done.",
-      "step5": "Do the same in Universal Receive."
+      "step5": "Do the same in Get Clipboard."
     },
     "heartbeat": {
       "current": "Heartbeat file is current.",

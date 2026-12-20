@@ -135,43 +135,34 @@ import Testing
 
 @Suite struct UIModelShortcutLinksTests {
     @Test func decodes() throws {
-        let data = Data(#"{"sendURL":"https://www.icloud.com/shortcuts/abc","receiveURL":""}"#.utf8)
-        let links = try #require(ShortcutLinks.decode(data))
-        #expect(links.sendURL?.absoluteString == "https://www.icloud.com/shortcuts/abc")
-        #expect(links.receiveURL == nil)
+        let url = "https://www.icloud.com/shortcuts/fb2d05bfc3cb47d5be94aa833d75efa4"
+        let links = try #require(ShortcutLinks.decode(Data(#"{"set":"\#(url)","get":"\#(url)"}"#.utf8)))
+        #expect(links.url(for: .set)?.absoluteString == url)
+        #expect(links.url(for: .get)?.absoluteString == url)
         #expect(ShortcutLinks.decode(links.encoded()) == links)
     }
 
     @Test func rejectsUnusable() {
         #expect(ShortcutLinks.decode(Data("nope".utf8)) == nil)
-        #expect(ShortcutLinks.decode(Data(#"{"sendURL":"","receiveURL":""}"#.utf8)) == nil)
-        #expect(ShortcutLinks.decode(Data(#"{"sendURL":"http://x.com/a","receiveURL":"javascript:1"}"#.utf8)) == nil)
+        #expect(ShortcutLinks.decode(Data(#"{"set":"","get":""}"#.utf8)) == nil)
+        #expect(ShortcutLinks.decode(Data(#"{"set":"http://x.com/a","get":"javascript:1"}"#.utf8)) == nil)
         #expect(ShortcutLinks.decode(Data("{}".utf8)) == nil)
     }
 
-    @Test func resolveOrder() {
-        let a = ShortcutLinks(sendURL: URL(string: "https://a.com/1"))
-        let b = ShortcutLinks(receiveURL: URL(string: "https://b.com/2"))
-        let empty = ShortcutLinks()
-        #expect(ShortcutLinks.resolve(remote: a, cached: b, bundled: empty) == a)
-        #expect(ShortcutLinks.resolve(remote: nil, cached: b, bundled: empty) == b)
-        #expect(ShortcutLinks.resolve(remote: empty, cached: nil, bundled: a) == a)
-        #expect(ShortcutLinks.resolve(remote: nil, cached: nil, bundled: empty) == empty)
-    }
-
-    @Test func configPlaceholder() {
-        #expect(ShortcutLinksConfig.remoteURL.isEmpty)
-        #expect(ShortcutLinksConfig.remoteEndpoint == nil)
-        #expect(!ShortcutLinksConfig.bundled.hasAny)
+    @Test func keys() {
+        // send (iPhone to PC) is "set" with the share icon, receive is "get" with the download icon
+        #expect(ShortcutGuide.send.key == .set)
+        #expect(ShortcutGuide.receive.key == .get)
+        #expect(ShortcutLinksConfig.remoteURL.absoluteString == "https://tetherly.tools/shortcuts.json")
     }
 }
 
 @Suite struct UIModelCopyTests {
     var allCopy: [String] {
-        var s: [String] = [AppHealth.howItWorks, ShortcutGuide.intro, ShortcutGuide.linksNotSet,
-                           ShortcutGuide.pasteTitle, ShortcutGuide.pasteSummary, ShortcutGuide.pasteButton,
+        var s: [String] = [AppHealth.howItWorks, ShortcutGuide.intro, ShortcutGuide.setupButton, ShortcutGuide.setupTitle,
+                           ShortcutGuide.installTitle, ShortcutGuide.installFooter, ShortcutGuide.controlCenterTitle,
+                           ShortcutGuide.linksLoading, ShortcutGuide.linksFailed, ShortcutGuide.retry,
                            LaunchRoute.swipeBack, SettingsText.fullFidelityTitle, SettingsText.keepWindowsFormatsTitle]
-        s += ShortcutGuide.pasteSteps
         s += [ShortcutGuide.fasterTitle, ShortcutGuide.fasterSummary, ShortcutGuide.heartbeatCurrent, ShortcutGuide.heartbeatMissing]
         s += ShortcutGuide.fasterSteps
         for e in [ShortcutGuide.send, ShortcutGuide.receive] {
@@ -199,6 +190,7 @@ import Testing
     @Test func controlCenterGlyphs() {
         #expect(ShortcutGuide.send.glyph == "square.and.arrow.up")
         #expect(ShortcutGuide.receive.glyph == "square.and.arrow.down")
-        #expect(ShortcutGuide.controlCenterSteps(for: ShortcutGuide.send).last?.contains("share") == true)
+        #expect(ShortcutGuide.controlCenterSteps(for: ShortcutGuide.send).last == "Pick Send Clipboard.")
+        #expect(ShortcutGuide.controlCenterPick(for: ShortcutGuide.receive) == "Pick Get Clipboard.")
     }
 }

@@ -1,24 +1,27 @@
 import Foundation
 import ClipboardCore
 
+/// The iCloud links of the two shortcuts: the last good copy at once, then shortcuts.json.
 @MainActor
 final class ShortcutLinksStore: ObservableObject {
+    enum State: Equatable { case loading, ready, failed }
+
     @Published private(set) var links: ShortcutLinks
+    @Published private(set) var state: State
 
     private let defaults: UserDefaults
-    private var fetched = false
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        links = ShortcutLinks.resolve(remote: nil, cached: Self.cached(in: defaults),
-                                      bundled: ShortcutLinksConfig.bundled)
+        let cached = defaults.data(forKey: ShortcutLinksConfig.cacheKey).flatMap(ShortcutLinks.decode)
+        links = cached ?? ShortcutLinks()
+        state = cached == nil ? .loading : .ready
     }
 
-    /// Fetches the remote links once per app launch. Failures keep the current value.
+    /// Fetches shortcuts.json. A failure keeps the cached links when there are any.
     func refresh() async {
-        guard !fetched, let endpoint = ShortcutLinksConfig.remoteEndpoint else { return }
-        fetched = true
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData,
+        if !links.hasAny { state = .loading }
+        var request = URLRequest(url: ShortcutLinksConfig.remoteURL, cachePolicy: .reloadIgnoringLocalCacheData,
                                  timeoutInterval: ShortcutLinksConfig.timeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let session = URLSession(configuration: .ephemeral)
@@ -27,14 +30,11 @@ final class ShortcutLinksStore: ObservableObject {
               (response as? HTTPURLResponse)?.statusCode == 200,
               data.count <= 16 * 1024,
               let remote = ShortcutLinks.decode(data) else {
-            fetched = false
+            state = links.hasAny ? .ready : .failed
             return
         }
         defaults.set(remote.encoded(), forKey: ShortcutLinksConfig.cacheKey)
-        links = ShortcutLinks.resolve(remote: remote, cached: nil, bundled: ShortcutLinksConfig.bundled)
-    }
-
-    private static func cached(in defaults: UserDefaults) -> ShortcutLinks? {
-        defaults.data(forKey: ShortcutLinksConfig.cacheKey).flatMap(ShortcutLinks.decode)
+        links = remote
+        state = .ready
     }
 }

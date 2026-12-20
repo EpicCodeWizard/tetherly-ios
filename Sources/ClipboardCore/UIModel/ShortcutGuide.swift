@@ -1,34 +1,35 @@
 import Foundation
 import L10n
 
-/// iCloud links for the two universal shortcuts. Nil means not set yet.
+/// The iCloud links of the two shortcuts, from `https://tetherly.tools/shortcuts.json`
+/// (`{"set": "...", "get": "..."}`), so they can change without an app update.
 public struct ShortcutLinks: Sendable, Equatable, Codable {
+    /// iPhone to PC (the share icon), key "set"
     public var sendURL: URL?
+    /// PC to iPhone (the download icon), key "get"
     public var receiveURL: URL?
 
     public init(sendURL: URL? = nil, receiveURL: URL? = nil) {
-        self.sendURL = sendURL; self.receiveURL = receiveURL
+        self.sendURL = sendURL
+        self.receiveURL = receiveURL
     }
 
     public var hasAny: Bool { sendURL != nil || receiveURL != nil }
 
-    /// Decodes `{"sendURL":"...","receiveURL":"..."}`. Only https links are kept; returns nil if none is usable.
+    public func url(for key: ShortcutGuide.Key) -> URL? { key == .set ? sendURL : receiveURL }
+
+    /// Decodes the JSON. Only https links are kept; nil when neither is usable.
     public static func decode(_ data: Data) -> ShortcutLinks? {
-        struct Wire: Decodable { var sendURL: String?; var receiveURL: String? }
-        guard let wire = try? JSONDecoder().decode(Wire.self, from: data) else { return nil }
-        let links = ShortcutLinks(sendURL: httpsURL(wire.sendURL), receiveURL: httpsURL(wire.receiveURL))
+        guard let wire = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        let links = ShortcutLinks(sendURL: httpsURL(wire[ShortcutGuide.Key.set.rawValue] as? String),
+                                  receiveURL: httpsURL(wire[ShortcutGuide.Key.get.rawValue] as? String))
         return links.hasAny ? links : nil
     }
 
     public func encoded() -> Data {
-        let wire = ["sendURL": sendURL?.absoluteString ?? "", "receiveURL": receiveURL?.absoluteString ?? ""]
+        let wire = [ShortcutGuide.Key.set.rawValue: sendURL?.absoluteString ?? "",
+                    ShortcutGuide.Key.get.rawValue: receiveURL?.absoluteString ?? ""]
         return (try? JSONSerialization.data(withJSONObject: wire, options: [.sortedKeys])) ?? Data()
-    }
-
-    public static func resolve(remote: ShortcutLinks?, cached: ShortcutLinks?, bundled: ShortcutLinks) -> ShortcutLinks {
-        if let remote, remote.hasAny { return remote }
-        if let cached, cached.hasAny { return cached }
-        return bundled
     }
 
     static func httpsURL(_ string: String?) -> URL? {
@@ -39,17 +40,11 @@ public struct ShortcutLinks: Sendable, Equatable, Codable {
     }
 }
 
-/// Where the shortcut links come from. The remote JSON lets the links change without an app update.
 public enum ShortcutLinksConfig {
-    // TODO: set to the https URL of the links JSON, for example a raw file in the repo.
-    /// URL of `{"sendURL":"...","receiveURL":"..."}`. Empty means no remote fetch.
-    public static let remoteURL = ""
-    public static let bundled = ShortcutLinks()
-    public static let cacheKey = "shortcutLinks.cache.v1"
+    public static let remoteURL = URL(string: "https://tetherly.tools/shortcuts.json")!
+    public static let cacheKey = "shortcutLinks.cache.v2"
     /// Fetch timeout in seconds.
     public static let timeout: TimeInterval = 8
-
-    public static var remoteEndpoint: URL? { ShortcutLinks.httpsURL(remoteURL) }
 }
 
 public enum ShortcutGuide {
@@ -58,8 +53,11 @@ public enum ShortcutGuide {
         public var summary: String
         public var addButton: String
         public var glyph: String
-        public var glyphName: String
+        public var key: Key
     }
+
+    /// The key of each shortcut in shortcuts.json.
+    public enum Key: String, Sendable { case set, get }
 
     public static var send: Entry {
         Entry(
@@ -67,7 +65,7 @@ public enum ShortcutGuide {
             summary: L("shortcuts.send.summary"),
             addButton: L("shortcuts.send.addButton"),
             glyph: "square.and.arrow.up",
-            glyphName: L("shortcuts.send.glyphName"))
+            key: .set)
     }
     public static var receive: Entry {
         Entry(
@@ -75,31 +73,32 @@ public enum ShortcutGuide {
             summary: L("shortcuts.receive.summary"),
             addButton: L("shortcuts.receive.addButton"),
             glyph: "square.and.arrow.down",
-            glyphName: L("shortcuts.receive.glyphName"))
+            key: .get)
     }
 
     public static var intro: String { L("shortcuts.intro") }
-    public static var linksNotSet: String { L("shortcuts.linksNotSet") }
+    public static var setupButton: String { L("shortcuts.setup.button") }
+    public static var setupTitle: String { L("shortcuts.setup.title") }
+    public static var installTitle: String { L("shortcuts.setup.installTitle") }
+    public static var installFooter: String { L("shortcuts.setup.installFooter") }
+    public static var controlCenterTitle: String { L("shortcuts.addToControlCenter") }
+    public static var linksLoading: String { L("shortcuts.setup.linksLoading") }
+    public static var linksFailed: String { L("shortcuts.setup.linksFailed") }
+    public static var retry: String { L("shortcuts.setup.retry") }
+
+    /// The steps that open the Control Center editor, before picking each shortcut.
+    public static var controlCenterOpenSteps: [String] {
+        [L("shortcuts.controlCenter.step1"), L("shortcuts.controlCenter.step2"), L("shortcuts.controlCenter.step3")]
+    }
+
+    /// The last step for one shortcut: which one to pick. Its icon comes with the shortcut.
+    public static func controlCenterPick(for entry: Entry) -> String {
+        L("shortcuts.controlCenter.step4", ["title": entry.title])
+    }
 
     public static func controlCenterSteps(for entry: Entry) -> [String] {
-        [
-            L("shortcuts.controlCenter.step1"),
-            L("shortcuts.controlCenter.step2"),
-            L("shortcuts.controlCenter.step3"),
-            L("shortcuts.controlCenter.step4", ["title": entry.title, "glyph": entry.glyphName]),
-        ]
+        controlCenterOpenSteps + [controlCenterPick(for: entry)]
     }
-
-    public static var pasteTitle: String { L("shortcuts.paste.title") }
-    public static var pasteSummary: String { L("shortcuts.paste.summary") }
-    public static var pasteSteps: [String] {
-        [
-            L("shortcuts.paste.step1"),
-            L("shortcuts.paste.step2"),
-            L("shortcuts.paste.step3"),
-        ]
-    }
-    public static var pasteButton: String { L("shortcuts.paste.button") }
 
     /// The shortcuts check `heartbeat.txt` in this app's folder before each run. A folder picked for the old
     /// clipboard app is not this app's folder, so the check fails and every run starts the app first (about 2 s).

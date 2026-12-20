@@ -163,7 +163,7 @@ let appTargets: [Target] = [
     // the app: connect screen and connected screen; the features run without UI
     .target(
         name: "Tetherly",
-        dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardFeature",
+        dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardCore", "ClipboardFeature",
                        "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
         swiftSettings: swift5,
         linkerSettings: linkedOnSDK18

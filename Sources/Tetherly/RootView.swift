@@ -1,3 +1,4 @@
+import ClipboardCore
 import ClipboardFeature
 import DataLink
 import L10n
@@ -233,6 +234,7 @@ private struct ConnectedView: View {
     /// set up, but no session is up now: the link comes back by itself
     var reconnecting = false
     @State private var confirmRepair = false
+    @State private var clipboardSetup = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -270,6 +272,13 @@ private struct ConnectedView: View {
                     .buttonStyle(.bordered)
                     .padding(.top, 8)
             }
+            Button {
+                clipboardSetup = true
+            } label: {
+                Label(ShortcutGuide.setupButton, systemImage: "doc.on.clipboard")
+            }
+            .buttonStyle(.borderedProminent)
+            .padding(.top, 8)
             Spacer()
             VStack(spacing: 6) {
                 Text(L("connected.keepOpen.title"))
@@ -290,6 +299,7 @@ private struct ConnectedView: View {
         } message: {
             Text(L("connected.repairAlert.message"))
         }
+        .sheet(isPresented: $clipboardSetup) { ClipboardSetupSheet() }
         // the link came back while the question was up: nothing to re-pair
         .onChange(of: reconnecting) { _, now in if !now { confirmRepair = false } }
     }
