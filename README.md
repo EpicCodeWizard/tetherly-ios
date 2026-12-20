@@ -6,7 +6,7 @@ Tetherly for iPhone is the app that serves the iPhone side of Tetherly's feature
 
 ## Install
 
-Get the app on [TestFlight](https://testflight.apple.com/join/REPLACE_ME), then set it up from the [Tetherly](https://github.com/EpicCodeWizard/tetherly) Windows app.
+Install the app from the [Tetherly](https://github.com/EpicCodeWizard/tetherly) Windows app. It downloads `Tetherly.ipa` from this repo's latest release, signs it with your Apple ID (free or paid) and installs it over the cable. TestFlight coming soon.
 
 The app needs iOS 17 or later (iPhone XR, XS, SE 2nd generation and newer). Background camera streaming needs iOS 18.
 
@@ -51,7 +51,7 @@ Everything goes through one data link over the USB cable (usbmux), Wi-Fi or Blue
 | Link probe coordination | 47130 |
 | Files | 7200, 7201 |
 | Status | 7310 |
-| Clipboard | 47432, plus `clipbridge://` URLs and a "Copy to PC" share extension |
+| Clipboard | 47432, plus `tetherly://` URLs and a "Copy to PC" share extension |
 | Camera | 7001 video, 7002 control |
 | Microphone | 7101 audio, 7102 control |
 
@@ -82,8 +82,12 @@ Sources/Tetherly/             the app: connect and connected screens, setup, QR 
 Sources/<Feature>Feature/     one library target per feature
 Sources/DataLink*/            the data link (cable, Wi-Fi and Bluetooth carriers)
 Sources/LinkProbe*/           the phone's half of the Wi-Fi link probe
-Sources/LinkXfer/             datagram transfer and the route model
+Sources/LinkTransfer/         datagram transfer and the route model
 Sources/*Wire/, *Core/        platform-free wire formats and logic, tested on the host
+Sources/*Settings/            camera and microphone settings models, tested on the host
+Sources/*Runtime/             the C camera and microphone frame and audio paths
+Sources/Common/               shared keep-alive, audio session policy and the feature contract
+Sources/Share/                the "Copy to PC" share extension
 Sources/L10n/en.json          every user-facing string
 Sources/COpus/                libopus 1.6.1, fetched by scripts/fetch-opus.sh (not in git)
 Tests/                        host tests
@@ -92,7 +96,7 @@ protocol/test-vectors/        vectors shared with the Windows app
 
 Releases come from `.github/workflows/build-release.yml`. It runs when you push a `v*` tag or start it by hand.
 
-The workflow runs the host tests and builds the app with xtool on macOS. The unsigned `Tetherly.ipa` is kept as an artifact of the run, not attached to the release. Tetherly's `ios-pin.json` names the tag whose protocol vectors the Windows app tests against.
+The workflow runs the host tests and builds the app with xtool on macOS. It attaches the unsigned `Tetherly.ipa` and its `SHA256SUMS.txt` to the release. The Tetherly PC app signs the IPA with the user's Apple ID when it installs it. Tetherly's `ios-pin.json` names the tag whose protocol vectors the Windows app tests against.
 
 ## Third-party code
 
