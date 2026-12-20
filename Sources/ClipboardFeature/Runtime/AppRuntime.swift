@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 import UIKit
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 /// Main-actor isolated: every @Published change and every result is delivered on the main thread.
@@ -79,7 +79,7 @@ final class AppRuntime: ObservableObject {
         // these callbacks only fire after init, when `shared` exists; runs persist on a utility queue,
         // newest list only, so saving never delays the shortcut's reply
         let pendingRuns = Locked<[RunRecord]?>(nil)
-        let persistQueue = DispatchQueue(label: "com.epiccodewizard.clipbridge.runs", qos: .utility)
+        let persistQueue = DispatchQueue(label: "com.tetherly.dev.clipboard.runs", qos: .utility)
         let log = RunLog(records: storedRuns) { runs in
             pendingRuns.set(runs)
             persistQueue.async {
@@ -162,7 +162,7 @@ final class AppRuntime: ObservableObject {
         }
     }
 
-    /// clipbridge://start: brings the server and keep-alive up, then goes back to the Home Screen
+    /// tetherly://start: brings the server and keep-alive up, then goes back to the Home Screen
     /// (suspend, the process keeps running) so the shortcut carries on with the app in the background.
     func startThenBackground() {
         start()
@@ -386,7 +386,7 @@ enum Heartbeat {
 
 final class HeartbeatWriter: @unchecked Sendable {
     private let path: String
-    private let queue = DispatchQueue(label: "com.epiccodewizard.clipbridge.heartbeat", qos: .utility)
+    private let queue = DispatchQueue(label: "com.tetherly.dev.clipboard.heartbeat", qos: .utility)
     // Confined to `queue`.
     private var timer: DispatchSourceTimer?
     private var fd: Int32 = -1

@@ -1,13 +1,13 @@
 import AVFoundation
-import TetherlyKit
-import CMicRT
-import CMicSettings
+import Common
+import MicrophoneRuntime
+import MicrophoneSettings
 import Observation
 import UIKit
 import os
 import L10n
 
-private let log = Logger(subsystem: "org.continuitymicrophone.ios", category: "app")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "microphone")
 
 @MainActor
 @Observable
@@ -73,7 +73,7 @@ final class AppModel {
     }
 
     var report: String {
-        var parts = ["CONTINUITYMICROPHONE \(UIDevice.current.model) iOS \(UIDevice.current.systemVersion) \(BuildFlags.summary)"]
+        var parts = ["MICROPHONE \(UIDevice.current.model) iOS \(UIDevice.current.systemVersion) \(BuildFlags.summary)"]
         let s = engineState
         parts.append("CAPTURE \(s.running ? "running" : "stopped") \(s.unitName) \(AudioEngine.formatName(s.sampleFormat)) \(s.channels) ch "
                      + String(format: "%.0f Hz, IO %.2f ms (%d frames), input latency %.2f ms", s.sampleRate, s.ioBuffer * 1000, s.ioFrames, s.inputLatency * 1000))

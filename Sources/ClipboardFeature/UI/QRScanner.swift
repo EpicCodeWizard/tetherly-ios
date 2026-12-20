@@ -1,7 +1,7 @@
 import SwiftUI
 import AVFoundation
 import UIKit
-import TetherlyKit
+import Common
 import L10n
 
 struct CameraGate: View {
@@ -70,7 +70,7 @@ final class QRScannerController: UIViewController, AVCaptureMetadataOutputObject
     var onCode: ((String) -> Bool)?
 
     private let session = AVCaptureSession()
-    private let sessionQueue = DispatchQueue(label: "com.epiccodewizard.clipbridge.scanner")
+    private let sessionQueue = DispatchQueue(label: "com.tetherly.dev.clipboard.scanner")
     private var previewLayer: AVCaptureVideoPreviewLayer?
     private var paused = false
     private var configured = false

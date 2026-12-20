@@ -19,7 +19,7 @@ import UIKit
 #endif
 
 // Only the feature-facing names: DataLinkCore's wire types (Frame, Hello, FrameDecoder,
-// SessionEvent) would clash with ClipBridgeKit's and LinkProbeCore's in a feature that imports both.
+// SessionEvent) would clash with ClipboardCore's and LinkProbeCore's in a feature that imports both.
 public typealias DataChannel = DataLinkCore.DataChannel
 public typealias TransportKind = DataLinkCore.TransportKind
 public typealias Priority = DataLinkCore.Priority
@@ -214,7 +214,7 @@ public final class DataLink: @unchecked Sendable {
     public func appEnteredBackground() {
         backgrounded = true
         guard keepAlive == .invalid else { return }
-        keepAlive = UIApplication.shared.beginBackgroundTask(withName: "tetherly.datalink") { [weak self] in
+        keepAlive = UIApplication.shared.beginBackgroundTask(withName: "com.tetherly.dev.datalink") { [weak self] in
             MainActor.assumeIsolated { self?.endKeepAlive(expired: true) }
         }
         // no time granted: the listeners stop now

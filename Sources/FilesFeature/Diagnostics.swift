@@ -2,9 +2,9 @@ import Foundation
 import MetricKit
 import OSLog
 import UIKit
-import TetherCore
+import FilesCore
 
-let log = Logger(subsystem: "com.epiccodewizard.tetherexplorer", category: "app")
+let log = Logger(subsystem: "com.tetherly.dev", category: "files")
 
 final class MetricsCollector: NSObject, MXMetricManagerSubscriber {
     static let shared = MetricsCollector()
@@ -61,7 +61,7 @@ enum DiagnosticsFiles {
 
     static func about() -> String {
         """
-        These files are written by Tether Files each launch, into Documents/Diagnostics.
+        These files are written by Tetherly each launch, into Documents/Diagnostics.
         They are plain files you can open, share and delete like any other.
 
         MetricKit crash and performance reports: Library/Application Support/MetricKit
@@ -200,7 +200,7 @@ enum DeviceReport {
 
 enum ScanReport {
     static func summaryText(_ s: ScanSummary) -> String {
-        var lines = ["Scan of everything Tether Files can read",
+        var lines = ["Scan of everything Tetherly can read",
                      "Started: \(s.started)", "Finished: \(s.finished.map { "\($0)" } ?? "no")",
                      s.cancelled ? "Stopped early by the user." : "",
                      "Files: \(ByteFormat.grouped(Int64(s.files)))", "Folders: \(ByteFormat.grouped(Int64(s.folders)))",

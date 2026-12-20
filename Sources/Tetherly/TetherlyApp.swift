@@ -8,7 +8,7 @@ import MicrophoneFeature
 import PhotosFeature
 import StatusFeature
 import SwiftUI
-import TetherlyKit
+import Common
 
 @main
 struct TetherlyApp: App {

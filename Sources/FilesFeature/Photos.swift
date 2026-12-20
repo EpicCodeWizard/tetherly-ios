@@ -2,7 +2,7 @@ import Foundation
 import Network
 import Photos
 import UIKit
-import TetherCore
+import FilesCore
 import L10n
 
 protocol LibraryProvider: AnyObject {

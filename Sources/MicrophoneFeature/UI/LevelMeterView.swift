@@ -1,4 +1,4 @@
-import CMicRT
+import MicrophoneRuntime
 import SwiftUI
 
 /// Scrolling peak history per channel at 30 Hz; reading the peaks never touches the audio thread.

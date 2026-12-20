@@ -1,5 +1,5 @@
 import AVFoundation
-import CamerafySettings
+import CameraSettings
 import SwiftUI
 import L10n
 

@@ -49,7 +49,7 @@ class EngineBase {
 
     init(set: ProbeSet, token: String = randHex(16)) {
         self.set = set; self.token = token
-        q = DispatchQueue(label: "linkprobe.\(set.rawValue)")
+        q = DispatchQueue(label: "com.tetherly.dev.linkprobe.\(set.rawValue)")
     }
 
     func say(_ s: String) {

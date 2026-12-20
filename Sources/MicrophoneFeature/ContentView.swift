@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherlyKit
+import Common
 import L10n
 
 struct ContentView: View {

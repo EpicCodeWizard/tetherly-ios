@@ -1,5 +1,5 @@
 import SwiftUI
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 /// Brief prompt shown when more than one saved network reaches the PC. The current pick is already in use,

@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherCore
+import FilesCore
 
 struct FileIcon: View {
     let kind: IconKind

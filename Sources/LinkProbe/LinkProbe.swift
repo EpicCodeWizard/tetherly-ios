@@ -62,7 +62,7 @@ public final class LinkProbe {
 
     public private(set) var outcome: Outcome = .idle
     public private(set) var progress = Progress()
-    /// recent probe log lines (also in OSLog, subsystem com.epiccodewizard.tetherly, category linkprobe)
+    /// recent probe log lines (also in OSLog, subsystem com.tetherly.dev, category linkprobe)
     public private(set) var log: [String] = []
     /// the phone's own test of the profile a reconnect just delivered (nil until it finished)
     public private(set) var reconnectCheck: Revalidation?

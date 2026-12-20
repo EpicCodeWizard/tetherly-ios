@@ -1,4 +1,4 @@
-import CamerafyRT
+import CameraRuntime
 import SwiftUI
 import L10n
 

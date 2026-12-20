@@ -1,5 +1,5 @@
 import SwiftUI
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 /// A shortcut launch: the route and the newest run id before the URL was handled.
@@ -13,7 +13,7 @@ struct LaunchBanner: View {
     let dismiss: () -> Void
     @EnvironmentObject private var runtime: AppRuntime
 
-    /// The run started by this launch, once it is recorded. Never shown for clipbridge://start.
+    /// The run started by this launch, once it is recorded. Never shown for tetherly://start.
     private var newRun: RunRecord? {
         guard context.route != .start,
               let latest = runtime.recentRuns.max(by: { $0.id < $1.id }),
@@ -48,7 +48,7 @@ struct LaunchBanner: View {
         .onTapGesture(perform: dismiss)  // anywhere but Done: show the app itself
     }
 
-    /// Closes to the Home Screen like a swipe up, keeping ClipBridge running; the banner is cleared afterwards
+    /// Closes to the Home Screen like a swipe up, keeping the clipboard running; the banner is cleared afterwards
     /// so opening the app later shows the app, not this card.
     private func done() {
         if AppSuspender.suspend() {

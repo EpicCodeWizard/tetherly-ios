@@ -1,6 +1,6 @@
 import QuickLook
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 struct RootView: View {
@@ -648,9 +648,9 @@ struct MoreMenu: View {
 
 /// Read settings apply to the next request; socket buffers after Files restarts.
 struct DriveServerMenu: View {
-    @AppStorage("tetherfsReadAdvise") private var advise = true
-    @AppStorage("tetherfsNoCache") private var noCache = false
-    @State private var bufferKB = UserDefaults.standard.object(forKey: "tetherfsSocketBufferKB") as? Int ?? -1
+    @AppStorage("filesReadAdvise") private var advise = true
+    @AppStorage("filesNoCache") private var noCache = false
+    @State private var bufferKB = UserDefaults.standard.object(forKey: "filesSocketBufferKB") as? Int ?? -1
 
     var body: some View {
         Menu {
@@ -667,12 +667,12 @@ struct DriveServerMenu: View {
         } label: {
             Label(L("files.root.driveServer.title"), systemImage: "externaldrive.connected.to.line.below")
         }
-        .onChange(of: advise) { TetherFSService.applyTuning() }
-        .onChange(of: noCache) { TetherFSService.applyTuning() }
+        .onChange(of: advise) { FilesService.applyTuning() }
+        .onChange(of: noCache) { FilesService.applyTuning() }
         .onChange(of: bufferKB) {
-            if bufferKB < 0 { UserDefaults.standard.removeObject(forKey: "tetherfsSocketBufferKB") }
-            else { UserDefaults.standard.set(bufferKB, forKey: "tetherfsSocketBufferKB") }
-            TetherFSService.applyTuning()
+            if bufferKB < 0 { UserDefaults.standard.removeObject(forKey: "filesSocketBufferKB") }
+            else { UserDefaults.standard.set(bufferKB, forKey: "filesSocketBufferKB") }
+            FilesService.applyTuning()
         }
     }
 }

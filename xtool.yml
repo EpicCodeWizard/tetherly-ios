@@ -1,9 +1,9 @@
 version: 1
-bundleID: com.epiccodewizard.clipbridge.dev
+bundleID: com.tetherly.dev
 product: Tetherly
 infoPath: Info.plist
 iconPath: Resources/AppIcon.png
 extensions:
-  - product: ClipBridgeShare
-    bundleID: com.epiccodewizard.clipbridge.dev.share
+  - product: Share
+    bundleID: com.tetherly.dev.share
     infoPath: Share-Info.plist

@@ -1,8 +1,8 @@
-import CMicRT
+import MicrophoneRuntime
 import Foundation
 import os
 
-private let log = Logger(subsystem: "org.continuitymicrophone.ios", category: "telemetry")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "microphone.telemetry")
 
 struct StageStats: Sendable {
     var mean = 0.0, p50 = 0.0, p95 = 0.0, p99 = 0.0, p999 = 0.0, max = 0.0  // µs
@@ -60,7 +60,7 @@ final class TelemetryAggregator: @unchecked Sendable {
     private let sender: UnsafeMutablePointer<cm_ring>
     private let counters: UnsafeMutablePointer<UInt64>
     private let rt: OpaquePointer
-    private let queue = DispatchQueue(label: "continuitymicrophone.telemetry", qos: .utility)
+    private let queue = DispatchQueue(label: "com.tetherly.dev.microphone.telemetry", qos: .utility)
     private let ticksToMicros: Double
     private var timer: DispatchSourceTimer?
 

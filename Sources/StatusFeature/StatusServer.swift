@@ -14,7 +14,7 @@ final class StatusServer: @unchecked Sendable {
     var freshLine: (() -> Data?)?
 
     /// Sampling and sending share this serial queue. Utility QoS: must not compete with camera or audio.
-    let queue = DispatchQueue(label: "status.send", qos: .utility)
+    let queue = DispatchQueue(label: "com.tetherly.dev.status.send", qos: .utility)
 
     private let lock = NSLock()
     private var clients: [ObjectIdentifier: Client] = [:]

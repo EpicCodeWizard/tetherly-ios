@@ -1,6 +1,6 @@
 import AVFoundation
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import VideoToolbox
 
 enum H264Profile: String, Sendable, CaseIterable {
@@ -311,7 +311,7 @@ enum VideoEncoder {
             sem.signal()
             if wasAbandoned { onAbandonedReturn?() }
         }
-        thread.name = "camerafy.encoder-setup"
+        thread.name = "com.tetherly.dev.camera.encoder-setup"
         thread.qualityOfService = .userInitiated
         thread.start()
         _ = sem.wait(timeout: .now() + setupTimeout)

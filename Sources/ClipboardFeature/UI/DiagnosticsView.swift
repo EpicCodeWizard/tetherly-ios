@@ -1,5 +1,5 @@
 import SwiftUI
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 struct DiagnosticsView: View {
@@ -25,8 +25,8 @@ struct DiagnosticsView: View {
                 }
 
                 Section(L("clipboard.diagnostics.appSection")) {
-                    LabeledContent(L("clipboard.diagnostics.protocol"), value: "\(ClipBridgeProtocol.version)")
-                    LabeledContent(L("clipboard.diagnostics.shortcutPort"), value: "\(ClipBridgeProtocol.localControlPort)")
+                    LabeledContent(L("clipboard.diagnostics.protocol"), value: "\(ClipboardProtocol.version)")
+                    LabeledContent(L("clipboard.diagnostics.shortcutPort"), value: "\(ClipboardProtocol.localControlPort)")
                     LabeledContent(L("clipboard.diagnostics.pcLink"), value: L("clipboard.diagnostics.pcLinkValue", ["service": ClipboardChannel.service]))
                     LabeledContent(L("clipboard.diagnostics.mode"), value: StatusText.mode(runtime.cachedMode))
                 }

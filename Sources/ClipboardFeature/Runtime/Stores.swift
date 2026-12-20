@@ -1,11 +1,11 @@
 import Foundation
 import Security
-import ClipBridgeKit
+import ClipboardCore
 
 /// Pairing profiles in the Keychain. Account "profiles" holds the JSON list; the single record of older
 /// builds (account "pairing") is migrated once.
 enum PairingKeychain {
-    static let service = "com.epiccodewizard.clipbridge.dev"
+    static let service = "com.tetherly.dev"
     static let legacyAccount = "pairing"
     static let account = "profiles"
 

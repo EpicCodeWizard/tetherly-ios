@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 /// First launch: every permission once, the folder picker for the broad roots, then the full probe.

@@ -1,14 +1,14 @@
 import AVFoundation
 import AVKit
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import SwiftUI
-import TetherlyKit
+import Common
 import UIKit
 import VideoToolbox
 import os
 
-private let log = Logger(subsystem: "org.camerafy.ios", category: "background")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "camera.background")
 
 /// Keeps the camera streaming while the user is in other apps (iOS 18+).
 @MainActor
@@ -440,7 +440,7 @@ final class PreviewRenderer: @unchecked Sendable {
     private var counter = 0
     private var parkedCounter = 0
 
-    private let copyQueue = DispatchQueue(label: "camerafy.preview", qos: .userInitiated)
+    private let copyQueue = DispatchQueue(label: "com.tetherly.dev.camera.preview", qos: .userInitiated)
     private let copyBusy = OSAllocatedUnfairLock(initialState: false)
     // copyQueue only.
     private var transfer: VTPixelTransferSession?

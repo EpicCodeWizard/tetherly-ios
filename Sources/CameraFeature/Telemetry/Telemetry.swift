@@ -1,10 +1,10 @@
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import CoreMedia
 import Foundation
 import os
 
-private let log = Logger(subsystem: "org.camerafy.ios", category: "telemetry")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "camera.telemetry")
 
 struct StageStats: Sendable {
     var mean = 0.0, p50 = 0.0, p95 = 0.0, p99 = 0.0, p999 = 0.0, max = 0.0  // µs
@@ -70,7 +70,7 @@ final class TelemetryAggregator: @unchecked Sendable {
     private let stats: UnsafeMutablePointer<cf_ring>
     private let counters: UnsafeMutablePointer<UInt64>
     private let video: OpaquePointer
-    private let queue = DispatchQueue(label: "camerafy.telemetry", qos: .utility)
+    private let queue = DispatchQueue(label: "com.tetherly.dev.camera.telemetry", qos: .utility)
     private let ticksToMicros: Double
     private var timer: DispatchSourceTimer?
 

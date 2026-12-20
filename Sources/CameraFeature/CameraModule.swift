@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherlyKit
+import Common
 import UIKit
 import L10n
 

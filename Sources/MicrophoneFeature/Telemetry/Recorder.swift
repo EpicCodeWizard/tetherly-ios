@@ -1,4 +1,4 @@
-import CMicRT
+import MicrophoneRuntime
 import Foundation
 
 /// Writes exactly what is sent to the computer into a WAV file. The audio thread only copies bytes
@@ -13,7 +13,7 @@ final class Recorder: @unchecked Sendable {
 
     private let rt: OpaquePointer
     private let ring: UnsafeMutablePointer<cm_byte_ring>
-    private let queue = DispatchQueue(label: "continuitymicrophone.recorder", qos: .utility)
+    private let queue = DispatchQueue(label: "com.tetherly.dev.microphone.recorder", qos: .utility)
     private var timer: DispatchSourceTimer?
     private var file: FileHandle?
     private var url: URL?

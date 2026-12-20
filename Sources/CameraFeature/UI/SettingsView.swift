@@ -1,5 +1,5 @@
 import AVFoundation
-import CamerafySettings
+import CameraSettings
 import SwiftUI
 import UniformTypeIdentifiers
 import L10n
@@ -84,7 +84,7 @@ struct AllSettingsView: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button(L("camera.settings.all.presets")) { showPresets = true }
                 ShareLink(item: ExportedSettings(data: (try? engine.store.exportData()) ?? Data()),
-                          preview: SharePreview("camerafy-settings.json"))
+                          preview: SharePreview("camera-settings.json"))
                 Button(L("camera.settings.all.import")) { importing = true }
                 Button(L("camera.settings.reset"), role: .destructive) { confirmReset = true }
             }
@@ -420,7 +420,7 @@ struct ExportedSettings: Transferable {
     let data: Data
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { $0.data }
-            .suggestedFileName("camerafy-settings.json")
+            .suggestedFileName("camera-settings.json")
     }
 }
 

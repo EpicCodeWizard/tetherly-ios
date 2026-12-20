@@ -37,7 +37,7 @@ final class SameNetEngine: EngineBase {
     private var booted = false, bootDone = false
 
     init() {
-        let tmp = DispatchQueue(label: "linkprobe.same.rtc")
+        let tmp = DispatchQueue(label: "com.tetherly.dev.linkprobe.same.rtc")
         rtc = RTCBridge(eventQueue: tmp)
         super.init(set: .same)
     }
@@ -70,7 +70,7 @@ final class SameNetEngine: EngineBase {
         mon.pathUpdateHandler = { path in
             if first { first = false; found = path.availableInterfaces.first(where: { $0.type == .wifi }); sem.signal() }
         }
-        mon.start(queue: DispatchQueue(label: "linkprobe.wifimon"))
+        mon.start(queue: DispatchQueue(label: "com.tetherly.dev.linkprobe.wifimon"))
         _ = sem.wait(timeout: .now() + 3)
         mon.cancel()
         wifi = found

@@ -1,6 +1,6 @@
 import Photos
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 struct HomeView: View {

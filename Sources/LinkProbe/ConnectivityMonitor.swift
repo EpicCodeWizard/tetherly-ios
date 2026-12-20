@@ -50,7 +50,7 @@ public final class ConnectivityMonitor {
             let sig = p.availableInterfaces.map(\.name).sorted().joined(separator: ",")
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.pathChanged(ok, signature: sig) } }
         }
-        m.start(queue: DispatchQueue(label: "connectivity.path"))
+        m.start(queue: DispatchQueue(label: "com.tetherly.dev.connectivity.path"))
         path = m
         #if canImport(UIKit)
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -186,7 +186,7 @@ private final class BluetoothState: NSObject, CBCentralManagerDelegate {
     init(changed: @escaping (Bool?) -> Void) {
         self.changed = changed
         super.init()
-        manager = CBCentralManager(delegate: self, queue: DispatchQueue(label: "connectivity.bt"), options: [CBCentralManagerOptionShowPowerAlertKey: false])
+        manager = CBCentralManager(delegate: self, queue: DispatchQueue(label: "com.tetherly.dev.connectivity.bt"), options: [CBCentralManagerOptionShowPowerAlertKey: false])
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {

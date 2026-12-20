@@ -166,7 +166,7 @@ private enum Pkg {
 
     @Test func shareExtensionNeedsNoPermissionStrings() throws {
         // it only talks to 127.0.0.1 and the pasteboard it writes; no protected framework
-        for (path, text) in Pkg.sources(extensions: ["swift"]) where path.hasPrefix("ClipBridgeShare/") {
+        for (path, text) in Pkg.sources(extensions: ["swift"]) where path.hasPrefix("Share/") {
             for fw in ["Contacts", "EventKit", "MediaPlayer", "Photos", "CoreBluetooth", "CoreLocation", "AVFoundation"] {
                 #expect(Pkg.matches("^\\s*import \(fw)\\s*$", in: text, options: .anchorsMatchLines).isEmpty, "\(path) imports \(fw)")
             }

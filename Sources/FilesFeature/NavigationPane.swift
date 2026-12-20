@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 struct NavigationPane: View {

@@ -35,7 +35,7 @@ final class DiffNetEngine: EngineBase {
     private var booted = false, setupDone = false
 
     init() {
-        rtc = RTCBridge(eventQueue: DispatchQueue(label: "linkprobe.diff.rtc"))
+        rtc = RTCBridge(eventQueue: DispatchQueue(label: "com.tetherly.dev.linkprobe.diff.rtc"))
         super.init(set: .diff)
     }
 

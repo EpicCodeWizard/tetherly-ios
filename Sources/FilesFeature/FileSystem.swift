@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-import TetherCore
+import FilesCore
 import L10n
 
 enum FileSystem {

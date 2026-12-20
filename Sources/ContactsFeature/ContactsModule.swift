@@ -1,6 +1,6 @@
 import Contacts
 import SwiftUI
-import TetherlyKit
+import Common
 import L10n
 import UIKit
 

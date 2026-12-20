@@ -1,10 +1,10 @@
 import AVFoundation
 import AudioToolbox
-import CMicRT
-import TetherlyKit
+import MicrophoneRuntime
+import Common
 import os
 
-private let log = Logger(subsystem: "org.continuitymicrophone.ios", category: "audio")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "microphone.audio")
 
 struct GrantRow: Identifiable, Hashable, Sendable {
     let name: String
@@ -36,7 +36,7 @@ struct EngineState: Sendable {
 
 /// Owns the audio session, the input unit and the C capture path. Everything runs on `queue`.
 final class AudioEngine: @unchecked Sendable {
-    let queue = DispatchQueue(label: "continuitymicrophone.audio", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.tetherly.dev.microphone.audio", qos: .userInitiated)
     let rt: OpaquePointer
     let counters: UnsafeMutablePointer<UInt64>
 

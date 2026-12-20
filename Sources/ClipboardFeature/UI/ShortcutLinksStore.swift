@@ -1,5 +1,5 @@
 import Foundation
-import ClipBridgeKit
+import ClipboardCore
 
 @MainActor
 final class ShortcutLinksStore: ObservableObject {

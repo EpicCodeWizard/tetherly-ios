@@ -34,10 +34,10 @@ let linkedOnSDK18: [LinkerSetting] = [
 let cores: [Target] = [
     // every user-facing string (en.json, grouped by screen) and the L("group.key") lookup
     .target(name: "L10n", resources: [.copy("en.json")], swiftSettings: swift5),
-    .target(name: "TetherCore"),
-    .target(name: "ClipBridgeKit", dependencies: ["L10n"], swiftSettings: [.swiftLanguageMode(.v6)]),
-    .target(name: "CamerafyWire"),
-    .target(name: "CamerafySettings"),
+    .target(name: "FilesCore"),
+    .target(name: "ClipboardCore", dependencies: ["L10n"], swiftSettings: [.swiftLanguageMode(.v6)]),
+    .target(name: "CameraWire"),
+    .target(name: "CameraSettings"),
     // libopus 1.6.1 (BSD, COPYING), float build, no SIMD paths; the PC's microphone-ios crate
     // compiles the same sources. Only the files the encoder and decoder need are here.
     .target(
@@ -51,13 +51,13 @@ let cores: [Target] = [
             .unsafeFlags(["-w"]),
         ]
     ),
-    .target(name: "CMicWire", dependencies: ["COpus"]),
-    .target(name: "CMicSettings"),
+    .target(name: "MicrophoneWire", dependencies: ["COpus"]),
+    .target(name: "MicrophoneSettings"),
     // P2P link probe: USB coordination protocol, metrics, stored link (no Network.framework)
     .target(name: "LinkProbeCore", swiftSettings: swift5),
     // route model and loss-tolerant transport (platform-free, sans-IO): path model, per-class plan,
     // FEC + selective ARQ + chunk hashes for datagram paths, live media deadlines, stream integrity
-    .target(name: "LinkXfer", swiftSettings: swift5),
+    .target(name: "LinkTransfer", swiftSettings: swift5),
     // permission inventory and result types (no Apple frameworks); host tests check them against Info.plist
     .target(name: "PermissionsCore", swiftSettings: swift5),
     // data link: frames, preamble, control session, mux, keepalive and the
@@ -71,14 +71,14 @@ let cores: [Target] = [
 
 let hostTestTargets: [Target] = [
     .testTarget(name: "L10nTests", dependencies: ["L10n"], swiftSettings: swift5),
-    .testTarget(name: "TetherCoreTests", dependencies: ["TetherCore"]),
-    .testTarget(name: "ClipBridgeKitTests", dependencies: ["ClipBridgeKit", "L10n"]),
-    .testTarget(name: "CamerafyWireTests", dependencies: ["CamerafyWire"]),
-    .testTarget(name: "CamerafySettingsTests", dependencies: ["CamerafySettings"]),
-    .testTarget(name: "CMicWireTests", dependencies: ["CMicWire"]),
-    .testTarget(name: "CMicSettingsTests", dependencies: ["CMicSettings"]),
+    .testTarget(name: "FilesCoreTests", dependencies: ["FilesCore"]),
+    .testTarget(name: "ClipboardCoreTests", dependencies: ["ClipboardCore", "L10n"]),
+    .testTarget(name: "CameraWireTests", dependencies: ["CameraWire"]),
+    .testTarget(name: "CameraSettingsTests", dependencies: ["CameraSettings"]),
+    .testTarget(name: "MicrophoneWireTests", dependencies: ["MicrophoneWire"]),
+    .testTarget(name: "MicrophoneSettingsTests", dependencies: ["MicrophoneSettings"]),
     .testTarget(name: "LinkProbeCoreTests", dependencies: ["LinkProbeCore"], swiftSettings: swift5),
-    .testTarget(name: "LinkXferTests", dependencies: ["LinkXfer"], swiftSettings: swift5),
+    .testTarget(name: "LinkTransferTests", dependencies: ["LinkTransfer"], swiftSettings: swift5),
     .testTarget(name: "PermissionsCoreTests", dependencies: ["PermissionsCore"], swiftSettings: swift5),
     .testTarget(name: "DataLinkCoreTests", dependencies: ["DataLinkCore"], swiftSettings: swift5),
     .testTarget(name: "PhotosWireTests", dependencies: ["PhotosWire"], swiftSettings: swift5),
@@ -87,30 +87,30 @@ let hostTestTargets: [Target] = [
 
 let appTargets: [Target] = [
     // Portal contract, shared keep-alive and audio session policy.
-    .target(name: "TetherlyKit", dependencies: ["L10n"], swiftSettings: swift5),
+    .target(name: "Common", dependencies: ["L10n"], swiftSettings: swift5),
 
-    // Tether Files
-    .target(name: "FilesFeature", dependencies: ["L10n", "TetherCore", "TetherlyKit", "DataLink"], swiftSettings: swift5),
+    // Files
+    .target(name: "FilesFeature", dependencies: ["L10n", "FilesCore", "Common", "DataLink"], swiftSettings: swift5),
 
     // Photos: the library for the PC (PhotoKit)
-    .target(name: "PhotosFeature", dependencies: ["L10n", "PhotosWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
+    .target(name: "PhotosFeature", dependencies: ["L10n", "PhotosWire", "Common", "DataLink"], swiftSettings: swift5,
             linkerSettings: [.linkedFramework("Photos"), .linkedFramework("ImageIO"), .linkedFramework("CoreLocation")]),
 
     // Contacts: a read-only copy for the PC (Contacts framework)
-    .target(name: "ContactsFeature", dependencies: ["L10n", "ContactsWire", "TetherlyKit", "DataLink"], swiftSettings: swift5,
+    .target(name: "ContactsFeature", dependencies: ["L10n", "ContactsWire", "Common", "DataLink"], swiftSettings: swift5,
             linkerSettings: [.linkedFramework("Contacts")]),
 
-    // Status Mirror
-    .target(name: "StatusFeature", dependencies: ["L10n", "TetherlyKit", "DataLink"], swiftSettings: swift5),
+    // Status
+    .target(name: "StatusFeature", dependencies: ["L10n", "Common", "DataLink"], swiftSettings: swift5),
 
-    // ClipBridge and its share extension
-    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipBridgeKit", "TetherlyKit", "DataLink"], swiftSettings: swift5),
-    .target(name: "ClipBridgeShare", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
+    // Clipboard and its share extension
+    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"], swiftSettings: swift5),
+    .target(name: "Share", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
 
-    // Camerafy
+    // Camera
     .target(
-        name: "CamerafyRT",
-        dependencies: ["CamerafyWire"],
+        name: "CameraRuntime",
+        dependencies: ["CameraWire"],
         cSettings: fastC,
         linkerSettings: [
             .linkedFramework("CoreMedia"),
@@ -120,15 +120,15 @@ let appTargets: [Target] = [
     ),
     .target(
         name: "CameraFeature",
-        dependencies: ["CamerafyRT", "CamerafySettings", "TetherlyKit", "DataLink", "L10n"],
+        dependencies: ["CameraRuntime", "CameraSettings", "Common", "DataLink", "L10n"],
         resources: [.copy("Settings/PrivateCatalogue.json")],
         swiftSettings: fastPath
     ),
 
-    // ContinuityMicrophone
+    // Microphone
     .target(
-        name: "CMicRT",
-        dependencies: ["CMicWire"],
+        name: "MicrophoneRuntime",
+        dependencies: ["MicrophoneWire"],
         cSettings: fastC,
         linkerSettings: [
             .linkedFramework("AudioToolbox"),
@@ -137,7 +137,7 @@ let appTargets: [Target] = [
     ),
     .target(
         name: "MicrophoneFeature",
-        dependencies: ["CMicRT", "CMicSettings", "TetherlyKit", "DataLink", "L10n"],
+        dependencies: ["MicrophoneRuntime", "MicrophoneSettings", "Common", "DataLink", "L10n"],
         swiftSettings: fastPath
     ),
 
@@ -163,7 +163,7 @@ let appTargets: [Target] = [
     // the app: connect screen and connected screen; the features run without UI
     .target(
         name: "Tetherly",
-        dependencies: ["TetherlyKit", "FilesFeature", "StatusFeature", "ClipboardFeature",
+        dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardFeature",
                        "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
         swiftSettings: swift5,
         linkerSettings: linkedOnSDK18
@@ -181,7 +181,7 @@ let package = Package(
     // the extension product (share) is listed under `extensions:` in xtool.yml
     products: hostTests ? [] : [
         .library(name: "Tetherly", targets: ["Tetherly"]),
-        .library(name: "ClipBridgeShare", targets: ["ClipBridgeShare"]),
+        .library(name: "Share", targets: ["Share"]),
     ],
     targets: hostTests ? cores + hostTestTargets : cores + appTargets
 )

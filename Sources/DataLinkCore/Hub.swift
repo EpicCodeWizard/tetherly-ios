@@ -57,7 +57,7 @@ public final class LinkHub: @unchecked Sendable {
         var handler: Handler
     }
 
-    public let queue = DispatchQueue(label: "datalink.hub")
+    public let queue = DispatchQueue(label: "com.tetherly.dev.datalink.hub")
     public let phoneID: String
     /// wifi preambles only: is this the PC token of a stored profile
     public var tokenCheck: ([UInt8]) -> Bool = { _ in false }

@@ -1,10 +1,10 @@
 import Foundation
 import UIKit
-import ClipBridgeKit
+import ClipboardCore
 
 /// Foreground-only pasteboard access. Never called from ControlAPI handlers.
 enum PasteboardBridge {
-    /// Reads every type of every pasteboard item. `com.clipbridge.win.*` blobs become Windows entries after the native reps.
+    /// Reads every type of every pasteboard item. `com.tetherly.win.*` blobs become Windows entries after the native reps.
     @MainActor
     static func read() async -> [ClipItem] {
         let providers = UIPasteboard.general.itemProviders
@@ -78,7 +78,7 @@ enum PasteboardBridge {
         UIPasteboard.general.setItemProviders(providers, localOnly: true, expirationDate: nil)
     }
 
-    private static let nameType = "com.epiccodewizard.clipbridge.file-name"
+    private static let nameType = "com.tetherly.file-name"
 
     private static func loadAll(_ provider: NSItemProvider, _ types: [String]) async -> [Data?] {
         if types.count < 2 { return await types.asyncMap { await load(provider, $0) } }

@@ -1,6 +1,6 @@
 import AVFoundation
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import VideoToolbox
 import L10n
 
@@ -41,14 +41,14 @@ enum CaptureError: LocalizedError {
 /// Owns the capture session. Everything except the frame callbacks runs on `sessionQueue`.
 final class CaptureEngine: @unchecked Sendable {
     let session = AVCaptureSession()
-    let sessionQueue = DispatchQueue(label: "camerafy.session",
+    let sessionQueue = DispatchQueue(label: "com.tetherly.dev.camera.session",
                                      qos: SettingsEngine.shared.string("thr.sessionQueueQoS") == nil ? .userInitiated : SettingsEngine.shared.qos("thr.sessionQueueQoS"))
-    private let startQueue = DispatchQueue(label: "camerafy.start", qos: .userInitiated)
+    private let startQueue = DispatchQueue(label: "com.tetherly.dev.camera.start", qos: .userInitiated)
     let ring: UnsafeMutablePointer<cf_ring>
     let counters: UnsafeMutablePointer<UInt64>
     let video: OpaquePointer
 
-    private let videoQueue = DispatchQueue(label: "camerafy.video", qos: SettingsEngine.shared.qos("out.queueQoS"))
+    private let videoQueue = DispatchQueue(label: "com.tetherly.dev.camera.video", qos: SettingsEngine.shared.qos("out.queueQoS"))
     private let output = AVCaptureVideoDataOutput()
     private let sink: VideoSink
     private var input: AVCaptureDeviceInput?

@@ -1,10 +1,10 @@
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 import Observation
 import SwiftUI
-import TetherlyKit
+import Common
 
-/// The clipboard feature: runtime start and stop, clipbridge:// URLs and the shortcut launch card.
+/// The clipboard feature: runtime start and stop, tetherly:// URLs and the shortcut launch card.
 @MainActor
 public final class ClipboardModule: FeatureModule {
     public static let shared = ClipboardModule()
@@ -66,7 +66,7 @@ public final class ClipboardModule: FeatureModule {
         let route = LaunchRoute(url: url)
         let baseline = runtime.recentRuns.map(\.id).max() ?? Int.min
         runtime.handle(url: url)
-        // clipbridge://start goes straight back to the Home Screen, so it gets no card
+        // tetherly://start goes straight back to the Home Screen, so it gets no card
         if route.fromShortcut && route != .start {
             launchState.launch = LaunchContext(route: route, baselineRunID: baseline)
         }

@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 enum ViewMode: String, CaseIterable, Codable {

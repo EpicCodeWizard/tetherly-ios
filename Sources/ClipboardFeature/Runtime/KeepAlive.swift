@@ -1,5 +1,5 @@
 import Foundation
-import TetherlyKit
+import Common
 
 /// The clipboard's claim on the shared keep-alive (`.engine`). The shortcut can only reach
 /// 127.0.0.1:47432 while the app runs, so this is functional, not a power trick.
@@ -18,7 +18,7 @@ final class AudioKeepAlive {
 
     func start() {
         MainActor.assumeIsolated {
-            let shared = TetherlyKit.KeepAlive.shared
+            let shared = Common.KeepAlive.shared
             if observer == nil {
                 observer = shared.observeEngine { [weak self] on in
                     guard let self else { return }
@@ -33,7 +33,7 @@ final class AudioKeepAlive {
 
     func stop() {
         MainActor.assumeIsolated {
-            let shared = TetherlyKit.KeepAlive.shared
+            let shared = Common.KeepAlive.shared
             shared.release(Self.owner)
             if let observer { shared.removeObserver(observer) }
             observer = nil

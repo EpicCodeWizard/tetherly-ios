@@ -1,7 +1,7 @@
 import Observation
 import Permissions
 import SwiftUI
-import TetherlyKit
+import Common
 
 /// Runs every feature. There are no switches on the phone: the PC decides what it uses.
 @MainActor @Observable

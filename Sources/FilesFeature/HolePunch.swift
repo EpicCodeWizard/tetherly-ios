@@ -158,7 +158,7 @@ enum HolePunch {
                 listener.cancel()
                 k.resume(returning: c)
             }
-            let q = DispatchQueue(label: "punch.signal")
+            let q = DispatchQueue(label: "com.tetherly.dev.punch.signal")
             listener.newConnectionHandler = { c in finish(c) }
             listener.start(queue: q)
             q.asyncAfter(deadline: .now() + timeout) { finish(nil) }

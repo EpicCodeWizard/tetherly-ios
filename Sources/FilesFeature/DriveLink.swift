@@ -1,7 +1,7 @@
 import DataLink
 import Foundation
 import Observation
-import TetherlyKit
+import Common
 import L10n
 
 /// The PC's drive rides the data link's "files" service; the link picks cable, Wi-Fi or

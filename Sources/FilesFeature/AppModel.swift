@@ -1,5 +1,5 @@
 import Photos
-import TetherlyKit
+import Common
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -9,7 +9,7 @@ import EventKit
 import MediaPlayer
 import Network
 import UniformTypeIdentifiers
-import TetherCore
+import FilesCore
 import L10n
 
 struct ProbeProgress {
@@ -56,7 +56,7 @@ final class AppModel {
     var canProceed = false
     @ObservationIgnored private var booting = false
     @ObservationIgnored private var didReady = false
-    @ObservationIgnored private var tetherFS: TetherFSService?
+    @ObservationIgnored private var filesServer: FilesService?
     let access: AccessStore
     @ObservationIgnored private var probeCancel = CancelFlag()
     @ObservationIgnored var grantedRootPaths: Set<String> = []
@@ -152,7 +152,7 @@ final class AppModel {
 
         // the server needs only the cache and granted roots: answer the PC before the warm-up
         if FilesModule.shared.isRunning {
-            startTetherFS()
+            startFilesServer()
             tick("server started")
         }
 
@@ -196,14 +196,14 @@ final class AppModel {
     func onReady() {
         MetricsCollector.shared.start()
         DiagnosticsFiles.writeAll()
-        startTetherFS()
+        startFilesServer()
     }
 
     /// Serves the drive on the data link's "files" service. Idempotent.
-    func startTetherFS() {
-        guard tetherFS == nil else { return }
-        let service = TetherFSService(access: access, grantedRoots: grantedRootPaths, model: self)
-        tetherFS = service
+    func startFilesServer() {
+        guard filesServer == nil else { return }
+        let service = FilesService(access: access, grantedRoots: grantedRootPaths, model: self)
+        filesServer = service
         service.start()
         KeepAlivePiP.shared.start() // keeps the server alive in the background
     }
@@ -686,7 +686,7 @@ final class AppModel {
         }
         grantedRootPaths = roots
         locationRealPaths = reals
-        tetherFS?.updateGrantedRoots(roots)
+        filesServer?.updateGrantedRoots(roots)
     }
 
     nonisolated static func coordinatedRead(_ url: URL) async throws {
@@ -1106,7 +1106,7 @@ final class AppModel {
     }
 
 
-    static let scanTaskID = "com.epiccodewizard.tetherexplorer.dev.scan"
+    static let scanTaskID = "com.tetherly.dev.scan"
     @ObservationIgnored private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func startScan(onFinish: ((Bool) -> Void)? = nil) {
@@ -1290,11 +1290,11 @@ final class ProbeSink: @unchecked Sendable {
 
 // Lets the portal switch Files off: drops the "files" service, its channels and the keep-alive.
 extension AppModel {
-    var tetherFSRunning: Bool { tetherFS != nil }
+    var filesServerRunning: Bool { filesServer != nil }
 
-    func stopTetherFS() {
-        tetherFS?.stop()
-        tetherFS = nil
+    func stopFilesServer() {
+        filesServer?.stop()
+        filesServer = nil
         KeepAlivePiP.shared.stop()
         ScreenAwake.shared.set("files.drive", false)
     }

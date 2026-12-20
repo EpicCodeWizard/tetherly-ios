@@ -289,7 +289,7 @@ enum LocalNetworkProbe {
     static func run(timeout: TimeInterval = 60) async -> PermissionResult {
         let type = "_tetherly-link._tcp"
         let name = "tetherly-ios-perm-" + UUID().uuidString.prefix(6).lowercased()
-        let queue = DispatchQueue(label: "permissions.localnetwork")
+        let queue = DispatchQueue(label: "com.tetherly.dev.permissions.localnetwork")
         let box = Box()
 
         let outcome: PermissionOutcome = await withCheckedContinuation { cont in

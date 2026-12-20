@@ -1,4 +1,4 @@
-import CMicSettings
+import MicrophoneSettings
 import SwiftUI
 import UniformTypeIdentifiers
 import L10n
@@ -81,7 +81,7 @@ struct AllSettingsView: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button(L("microphone.settings.all.presets")) { showPresets = true }
                 ShareLink(item: ExportedSettings(data: (try? engine.store.exportData()) ?? Data()),
-                          preview: SharePreview("continuitymicrophone-settings.json"))
+                          preview: SharePreview("microphone-settings.json"))
                 Button(L("microphone.settings.all.import")) { importing = true }
                 Button(L("microphone.settings.reset"), role: .destructive) { confirmReset = true }
             }
@@ -140,7 +140,7 @@ struct ExportSection: View {
         Section {
             button(L("microphone.settings.export.stats"), key: "stats") { [model.report] }
             button(L("microphone.settings.export.settings"), key: "settings") {
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("continuitymicrophone-settings.json")
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("microphone-settings.json")
                 try? SettingsEngine.shared.store.exportData().write(to: url)
                 return [url]
             }
@@ -444,6 +444,6 @@ struct ExportedSettings: Transferable {
     let data: Data
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .json) { $0.data }
-            .suggestedFileName("continuitymicrophone-settings.json")
+            .suggestedFileName("microphone-settings.json")
     }
 }

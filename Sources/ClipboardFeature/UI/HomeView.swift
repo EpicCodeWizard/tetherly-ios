@@ -1,5 +1,5 @@
 import SwiftUI
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 struct HomeView: View {

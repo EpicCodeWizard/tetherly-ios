@@ -1,5 +1,5 @@
 import AVFoundation
-import CamerafySettings
+import CameraSettings
 import Foundation
 import L10n
 

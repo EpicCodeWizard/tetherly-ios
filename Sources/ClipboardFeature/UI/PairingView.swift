@@ -1,5 +1,5 @@
 import SwiftUI
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 struct PairingView: View {
@@ -72,7 +72,7 @@ struct PairingView: View {
     private var enterPane: some View {
         Form {
             Section {
-                TextField("clipbridge://pair?...", text: $link, axis: .vertical)
+                TextField("tetherly://pair?...", text: $link, axis: .vertical)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.callout.monospaced())

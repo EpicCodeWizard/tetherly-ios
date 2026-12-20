@@ -7,7 +7,7 @@ import CryptoKit
 import Darwin
 import os
 
-let probeLog = Logger(subsystem: "com.epiccodewizard.tetherly", category: "linkprobe")
+let probeLog = Logger(subsystem: "com.tetherly.dev", category: "linkprobe")
 
 func randHex(_ n: Int) -> String { (0..<n).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined() }
 func keyFor(_ t: String) -> SymmetricKey { SymmetricKey(data: Data(SHA256.hash(data: Data(("p2pkey:" + t).utf8)))) }
@@ -260,7 +260,7 @@ public func wifiPublicIPv4(_ done: @escaping (String?) -> Void) {
     let tx = Data((0..<12).map { _ in UInt8.random(in: 0...255) })
     var req = Data([0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xA4, 0x42])
     req.append(tx)
-    let q = DispatchQueue(label: "linkprobe.wifiid")
+    let q = DispatchQueue(label: "com.tetherly.dev.linkprobe.wifiid")
     var finished = false
     let finish: (String?) -> Void = { ip in
         q.async {

@@ -1,4 +1,4 @@
-import CamerafyRT
+import CameraRuntime
 import DataLink
 import Darwin
 import Foundation
@@ -138,7 +138,7 @@ final class CameraLink: @unchecked Sendable {
             ch.close()
             done.signal()
         }
-        t.name = "camerafy.link"
+        t.name = "com.tetherly.dev.camera.link"
         t.qualityOfService = .userInteractive
         t.start()
     }

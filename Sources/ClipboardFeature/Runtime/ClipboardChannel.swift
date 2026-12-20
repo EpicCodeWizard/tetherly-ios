@@ -1,10 +1,10 @@
-import ClipBridgeKit
+import ClipboardCore
 import DataLink
 import Foundation
 
 /// The clipboard's "clipboard" service on the data link. The PC opens one channel and keeps it;
 /// `WiredHold` and the per-transfer path take the channel through `acceptOne`, and the
-/// ClipBridge frames on it are the same as on a socket.
+/// Clipboard frames on it are the same as on a socket.
 enum ClipboardChannel {
     static let service = "clipboard"
     static let inbox = ChannelInbox()
@@ -103,7 +103,7 @@ struct DataLinkAcceptor: WiredAcceptor {
     }
 }
 
-/// A `DataChannel` as the byte stream the ClipBridge sessions expect. Cancelling a read or write
+/// A `DataChannel` as the byte stream the clipboard sessions expect. Cancelling a read or write
 /// closes the channel, as cancelling the socket did.
 final class ChannelByteStream: ByteStream, PushByteStream, RatedByteStream, @unchecked Sendable {
     private let ch: DataChannel

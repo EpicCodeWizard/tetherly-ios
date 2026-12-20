@@ -1,6 +1,6 @@
 import AVFoundation
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import Foundation
 import Network
 
@@ -431,7 +431,7 @@ enum Benchmarks {
         let params = NWParameters.tcp
         if let tcp = params.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options { tcp.noDelay = true }
         params.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        let queue = DispatchQueue(label: "camerafy.bench.nw", qos: .userInteractive)
+        let queue = DispatchQueue(label: "com.tetherly.dev.camera.bench.nw", qos: .userInteractive)
         guard let listener = try? NWListener(using: params) else { return .failure(BenchError(description: "listener failed")) }
         defer { listener.cancel() }
         let ready = DispatchSemaphore(value: 0)

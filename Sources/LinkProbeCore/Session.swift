@@ -58,7 +58,7 @@ public let noWirelessLinkReason = "only Bluetooth and wired will work"
 
 /// One PC connection: answers the PC's messages in order and drives the backend.
 public final class ProbeSession {
-    private let q = DispatchQueue(label: "linkprobe.session")
+    private let q = DispatchQueue(label: "com.tetherly.dev.linkprobe.session")
     private let backend: ProbeBackend
     private let store: LinkStore?
     private let profiles: ProfileStore?

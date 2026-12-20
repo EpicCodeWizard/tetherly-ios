@@ -1,4 +1,4 @@
-import CMicRT
+import MicrophoneRuntime
 import Foundation
 
 enum Benchmarks {

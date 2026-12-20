@@ -13,8 +13,8 @@ enum ContactsError: Error {
 final class ContactsSource: @unchecked Sendable {
     static let shared = ContactsSource()
 
-    let listQueue = DispatchQueue(label: "contacts.list", qos: .utility)
-    let photoQueue = DispatchQueue(label: "contacts.photos", qos: .utility)
+    let listQueue = DispatchQueue(label: "com.tetherly.dev.contacts.list", qos: .utility)
+    let photoQueue = DispatchQueue(label: "com.tetherly.dev.contacts.photos", qos: .utility)
     private let store = CNContactStore()
     private let lock = NSLock()
     private var journal: ContactsJournal

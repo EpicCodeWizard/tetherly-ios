@@ -1,5 +1,5 @@
 import Foundation
-import TetherCore
+import FilesCore
 
 /// Thread-safe, disk-backed access cache; the source of truth for folder styling.
 final class AccessStore: @unchecked Sendable {

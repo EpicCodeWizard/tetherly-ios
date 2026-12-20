@@ -1,6 +1,6 @@
 import AVFoundation
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import UIKit
 
 /// Thread-safe: read from the session queue, the capture queue and the main actor.
@@ -24,7 +24,7 @@ final class SettingsEngine: @unchecked Sendable {
     private init() {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        store = SettingsStore(url: dir.appendingPathComponent("camerafy-settings.json"))
+        store = SettingsStore(url: dir.appendingPathComponent("camera-settings.json"))
         staticByID = Dictionary(uniqueKeysWithValues: StaticCatalogue.all.map { ($0.id, $0) })
         // the flashlight always starts off, even if the app ended while it was lit
         store.clearEveryDevice("dev.torchMode")

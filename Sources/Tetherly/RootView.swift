@@ -2,7 +2,7 @@ import ClipboardFeature
 import DataLink
 import L10n
 import SwiftUI
-import TetherlyKit
+import Common
 import UIKit
 
 /// Setup (a scanned code, or the bond truly gone), then connected for good: once setup is done

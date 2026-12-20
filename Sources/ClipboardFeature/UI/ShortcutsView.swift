@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import ClipBridgeKit
+import ClipboardCore
 import L10n
 
 struct ShortcutsView: View {

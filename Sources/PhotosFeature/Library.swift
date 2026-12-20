@@ -7,7 +7,7 @@ import Photos
 final class Library: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable {
     static let shared = Library()
 
-    let queue = DispatchQueue(label: "photos.library", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.tetherly.dev.photos.library", qos: .userInitiated)
     /// Called on `queue` with a `changed` message for the PC.
     var onChange: (([String: Any]) -> Void)?
 

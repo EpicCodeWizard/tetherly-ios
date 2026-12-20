@@ -1,5 +1,5 @@
-import CMicRT
-import CMicSettings
+import MicrophoneRuntime
+import MicrophoneSettings
 import SwiftUI
 import L10n
 

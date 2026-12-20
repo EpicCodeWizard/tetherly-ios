@@ -154,7 +154,7 @@ private final class QRPreviewView: UIView, AVCaptureMetadataOutputObjectsDelegat
     var onString: ((String) -> Void)?
     private let session = AVCaptureSession()
     /// startRunning and stopRunning block: they run here, in call order
-    private let queue = DispatchQueue(label: "tetherly.qrscanner")
+    private let queue = DispatchQueue(label: "com.tetherly.dev.qrscanner")
     private var configured = false
     private var wanted = false
     private var lastString: String?

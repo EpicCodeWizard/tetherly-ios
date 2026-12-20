@@ -5,7 +5,7 @@ import Foundation
 import MediaPlayer
 import UIKit
 import UniformTypeIdentifiers
-import TetherCore
+import FilesCore
 import L10n
 
 

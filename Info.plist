@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Merged from Tether Files, Status Mirror, ClipBridge, Camerafy and ContinuityMicrophone. -->
+<!-- One app for Files, Status, Clipboard, Camera, Microphone, Photos and Contacts. -->
 <dict>
     <key>CFBundleDisplayName</key>
     <string>Tetherly</string>
     <key>UILaunchScreen</key>
     <dict/>
 
-    <!-- Tether Files rotates; Camera, Microphone and Status lock to portrait at runtime (OrientationLock) -->
+    <!-- Files rotates; Camera, Microphone and Status lock to portrait at runtime (OrientationLock) -->
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
@@ -23,10 +23,10 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
 
-    <!-- audio: shared keep-alive (Files PiP card, Status and ClipBridge silent engine), Camerafy PiP,
-         ContinuityMicrophone background capture.
-         voip: Camerafy; with the iOS 18 SDK it makes isMultitaskingCameraAccessSupported true.
-         processing: Tether Files "Scan everything" BGProcessingTask.
+    <!-- audio: shared keep-alive (Files PiP card, Status and Clipboard silent engine), Camera PiP,
+         Microphone background capture.
+         voip: Camera; with the iOS 18 SDK it makes isMultitaskingCameraAccessSupported true.
+         processing: Files "Scan everything" BGProcessingTask.
          bluetooth-central: the Bluetooth link to the PC's link service stays up and reconnects in the
          background (Sources/LinkProbe/BLELink.swift). -->
     <key>UIBackgroundModes</key>
@@ -38,16 +38,16 @@
     </array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
-        <string>com.epiccodewizard.tetherexplorer.dev.scan</string>
+        <string>com.tetherly.dev.scan</string>
     </array>
 
-    <!-- Documents shows up in the Files app (On My iPhone > Tetherly): Tether Files' Received and
-         Diagnostics, ClipBridge's heartbeat.txt and Request logs, ContinuityMicrophone's Recordings. -->
+    <!-- Documents shows up in the Files app (On My iPhone > Tetherly): Files' Received and
+         Diagnostics, Clipboard's heartbeat.txt and Request logs, Microphone's Recordings. -->
     <key>UIFileSharingEnabled</key>
     <true/>
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
-    <!-- Tether Files: accept any file from "Open in" and the share sheet. -->
+    <!-- Files: accept any file from "Open in" and the share sheet. -->
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -67,15 +67,15 @@
         </dict>
     </array>
 
-    <!-- ClipBridge: clipbridge://start, send, receive, pair (the Shortcuts and the share extension). -->
+    <!-- Clipboard: tetherly://start, send, receive, pair (the Shortcuts and the share extension). -->
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.epiccodewizard.tetherly.dev.clipbridge</string>
+            <string>com.tetherly.dev</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>clipbridge</string>
+                <string>tetherly</string>
             </array>
         </dict>
     </array>
@@ -123,7 +123,7 @@
     <key>NSRemindersUsageDescription</key>
     <string>Tetherly shows your reminder lists as iCalendar files you can preview, share and export.</string>
 
-    <!-- Camerafy's game mode, on in the shipped build -->
+    <!-- Camera's game mode, on in the shipped build -->
     <key>GCSupportsGameMode</key>
     <true/>
     <key>LSSupportsGameMode</key>

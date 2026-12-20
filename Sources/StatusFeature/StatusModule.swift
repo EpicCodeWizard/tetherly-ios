@@ -1,5 +1,5 @@
 import SwiftUI
-import TetherlyKit
+import Common
 import L10n
 
 /// Status Mirror as a portal feature: battery, charging, low power and time as JSON lines on the

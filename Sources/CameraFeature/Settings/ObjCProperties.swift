@@ -1,6 +1,6 @@
 import AVFoundation
-import CamerafyRT
-import CamerafySettings
+import CameraRuntime
+import CameraSettings
 import CoreMedia
 import ObjectiveC
 

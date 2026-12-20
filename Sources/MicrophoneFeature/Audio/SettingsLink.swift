@@ -1,5 +1,5 @@
 import AVFoundation
-import CMicSettings
+import MicrophoneSettings
 import CoreFoundation
 import DataLink
 import Foundation

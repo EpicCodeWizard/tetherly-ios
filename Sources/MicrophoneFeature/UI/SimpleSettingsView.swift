@@ -1,4 +1,4 @@
-import CMicSettings
+import MicrophoneSettings
 import SwiftUI
 import L10n
 

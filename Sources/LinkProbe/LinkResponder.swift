@@ -8,7 +8,7 @@ import LinkProbeCore
 /// a saved link works without the cable. It only answers; it sends nothing of its own and binds
 /// nothing a probe needs (stopped before the probe engines boot).
 final class LinkResponder {
-    private let q = DispatchQueue(label: "linkprobe.responder")
+    private let q = DispatchQueue(label: "com.tetherly.dev.linkprobe.responder")
     private var listeners: [NWListener] = []
     private var udp: [UDPSock] = []
     private var keys: [SymmetricKey] = []

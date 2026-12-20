@@ -1,8 +1,8 @@
 import Foundation
-import TetherCore
+import FilesCore
 import L10n
 
-/// iCloud Drive for the mirror. A free Apple ID cannot sign the iCloud Documents entitlement, so
+/// iCloud Drive for the mirror. The app is not signed with the iCloud Documents entitlement, so
 /// the live query finds nothing; picked Locations are the working path.
 enum CloudDrive {
     static var containerURL: URL? { FileManager.default.url(forUbiquityContainerIdentifier: nil) }
@@ -21,7 +21,7 @@ enum CloudDrive {
               details: [Detail(L("files.cloud.why"), unavailableReason)])
     }
 
-    /// Needs the iCloud entitlement (paid account); returns [] otherwise.
+    /// Needs the iCloud entitlement; returns [] without it.
     static func live(relativePath: String = "", timeout: TimeInterval = 5) -> [CloudItem] {
         guard let container = containerURL else { return [] }
         let base = (relativePath.isEmpty ? container : container.appendingPathComponent(relativePath)).path

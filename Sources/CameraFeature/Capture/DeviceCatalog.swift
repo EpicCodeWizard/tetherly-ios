@@ -1,5 +1,5 @@
 import AVFoundation
-import CamerafySettings
+import CameraSettings
 
 struct FrameRate: Hashable, Sendable {
     let value: Int64
@@ -200,7 +200,7 @@ enum DeviceCatalog {
     }
 
     static func report(devices: [DeviceInfo], absent: [String], pixelFormats: [OSType]) -> String {
-        var out = ["# camerafy device report", ""]
+        var out = ["# camera device report", ""]
         out.append("Output pixel formats: " + pixelFormats.map(\.fourCC).joined(separator: " "))
         out.append("Device types probed and absent: " + absent.joined(separator: ", "))
         for d in devices {

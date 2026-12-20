@@ -2,7 +2,7 @@ import Observation
 import Photos
 import SwiftUI
 import UIKit
-import TetherlyKit
+import Common
 import L10n
 
 /// Photos as a portal feature: the PC browses the library, pulls thumbnails and originals, and

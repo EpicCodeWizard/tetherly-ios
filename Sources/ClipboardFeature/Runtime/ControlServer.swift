@@ -1,20 +1,20 @@
 import Foundation
 import Network
-import ClipBridgeKit
+import ClipboardCore
 
 /// Serves the control API on 127.0.0.1:47432 with NWListener. Restarts itself after failures.
 final class ControlServer {
     private let api: ControlAPI
     private let port: UInt16
     // a shortcut is waiting on every request: run above the default QoS
-    private let queue = DispatchQueue(label: "com.epiccodewizard.clipbridge.control", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.tetherly.dev.clipboard.control", qos: .userInitiated)
     private var listener: NWListener?
     private var wanted = false
     private var restartScheduled = false
     private let onChange: @MainActor (Bool) -> Void
 
     /// `onChange` is called on the main queue with the running state.
-    init(api: ControlAPI, port: UInt16 = ClipBridgeProtocol.localControlPort, onChange: @escaping @MainActor (Bool) -> Void) {
+    init(api: ControlAPI, port: UInt16 = ClipboardProtocol.localControlPort, onChange: @escaping @MainActor (Bool) -> Void) {
         self.api = api
         self.port = port
         self.onChange = onChange

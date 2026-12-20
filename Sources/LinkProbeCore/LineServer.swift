@@ -67,7 +67,7 @@ public final class LineServer {
             self?.acceptLoop(s)
             sem.signal()
         }
-        t.name = "linkprobe.accept"
+        t.name = "com.tetherly.dev.linkprobe.accept"
         t.start()
         return UInt16(bigEndian: bound.sin_port)
     }
@@ -129,7 +129,7 @@ public final class LineConnection: CoordConnection {
 
     public func startReading() {
         let t = Thread { [self] in self.readLoop() }
-        t.name = "linkprobe.read"
+        t.name = "com.tetherly.dev.linkprobe.read"
         t.start()
     }
 

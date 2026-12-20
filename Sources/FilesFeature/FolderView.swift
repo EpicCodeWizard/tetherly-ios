@@ -1,7 +1,7 @@
 import Photos
 import QuickLookThumbnailing
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 struct FolderView: View {

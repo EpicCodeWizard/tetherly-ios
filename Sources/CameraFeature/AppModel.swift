@@ -1,13 +1,13 @@
 import AVFoundation
-import TetherlyKit
-import CamerafyRT
-import CamerafySettings
+import Common
+import CameraRuntime
+import CameraSettings
 import Observation
 import UIKit
 import os
 import L10n
 
-private let log = Logger(subsystem: "org.camerafy.ios", category: "capture")
+private let log = Logger(subsystem: "com.tetherly.dev", category: "camera")
 
 @MainActor
 @Observable
@@ -402,7 +402,7 @@ final class AppModel {
         inBackground = true
         bootCheckpoint("scene: background (\(engine.multitaskingStatus), \(background.statusLine), capture running \(engine.session.isRunning))")
         if backgroundTask == .invalid {
-            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "camerafy.background-grace") { [weak self] in
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "com.tetherly.dev.camera.background-grace") { [weak self] in
                 MainActor.assumeIsolated {
                     bootCheckpoint("scene: background grace expired (PiP \(self?.background.pipActive == true ? "active" : "inactive"))")
                     self?.endBackgroundTask()

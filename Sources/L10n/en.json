@@ -169,7 +169,7 @@
     },
     "errors": {
       "connectionFailed": "Couldn't start the connection. Restart the app.",
-      "settingFroze": "That setting froze the camera, so Camerafy turned it off. If the app stops responding, force quit it.",
+      "settingFroze": "That setting froze the camera, so Tetherly turned it off. If the app stops responding, force quit it.",
       "streamingStopped": "Streaming stopped. {reason}",
       "streamingStoppedRestart": "Streaming stopped. Restart the app."
     },
@@ -181,7 +181,7 @@
       "transportStarting": "transport bench starting"
     },
     "main": {
-      "needsCamera": "Camerafy needs the camera to stream to your computer.",
+      "needsCamera": "Tetherly needs the camera to stream to your computer.",
       "noCameraFound": "No camera found.",
       "waitingForComputer": "Waiting for your computer",
       "formatLabel": "{height}p{rate}",
@@ -346,7 +346,7 @@
         "noCamera": "no camera",
         "warning": "Warning",
         "buildTime": "Info.plist key: change with tools/build-switch.sh in the project and rebuild. This build: {summary}",
-        "unavailable": "Unavailable: needs an entitlement a free Apple ID cannot sign.",
+        "unavailable": "Unavailable: needs an entitlement Tetherly is not signed with.",
         "value": "Value",
         "applyValue": "Apply this value",
         "notSet": "Not set (leave the iOS default)",
@@ -422,7 +422,7 @@
       "channels": "{rate} {count} ch"
     },
     "main": {
-      "needsMicrophone": "Continuity Microphone needs the microphone to send it to your computer.",
+      "needsMicrophone": "Tetherly needs the microphone to send it to your computer.",
       "noMicrophoneFound": "No microphone found.",
       "waitingForComputer": "Waiting for your computer",
       "inputA11y": "Input {format}",
@@ -554,7 +554,7 @@
         "markedFailed": "Marked failed on this phone: {reason}. It is not applied until you clear the mark or choose it again.",
         "warning": "Warning",
         "buildTime": "Info.plist key: change it in the project and rebuild. This build: {summary}",
-        "unavailable": "Unavailable: needs an entitlement a free Apple ID cannot sign.",
+        "unavailable": "Unavailable: needs an entitlement Tetherly is not signed with.",
         "value": "Value",
         "applyValue": "Apply this value",
         "notSet": "Not set (leave the iOS default)",
@@ -615,7 +615,7 @@
   },
   "files": {
     "cloud": {
-      "unavailableReason": "iCloud Drive can't be read directly here: a free Apple ID can't sign the iCloud entitlement. Add iCloud Drive as a Location (the “...” menu) to browse it.",
+      "unavailableReason": "iCloud Drive can't be read directly here: Tetherly is not signed with the iCloud entitlement. Add iCloud Drive as a Location (the “...” menu) to browse it.",
       "unavailableFileName": "iCloud Drive unavailable.txt",
       "why": "Why"
     },
@@ -648,11 +648,11 @@
       "scan": "Scan everything"
     },
     "onboarding": {
-      "welcome": "Welcome to Tether Files",
+      "welcome": "Welcome to Tetherly",
       "step1": "Step 1 of 3: access to your libraries",
       "step2": "Step 2 of 3: locations",
       "step3": "Step 3 of 3: indexing",
-      "permissionsIntro": "Tether Files can show your photos, music, contacts, calendars and reminders as files. iOS asks once for each. Allow them now and the app just works afterward.",
+      "permissionsIntro": "Tetherly can show your photos, music, contacts, calendars and reminders as files. iOS asks once for each. Allow them now and the app just works afterward.",
       "photos": {
         "title": "Photos",
         "detail": "Every photo and video, originals, metadata, export"
@@ -681,13 +681,13 @@
       "notNow": "Not now",
       "asking": "Asking...",
       "allowAccess": "Allow access",
-      "locationsIntro": "iOS does not let apps open folders like On My iPhone, iCloud Drive or a connected drive on their own. You pick them once in the system dialog and Tether Files remembers each one.",
+      "locationsIntro": "iOS does not let apps open folders like On My iPhone, iCloud Drive or a connected drive on their own. You pick them once in the system dialog and Tetherly remembers each one.",
       "locationsTip": "Tip: in the dialog, open the sidebar and pick the top of On My iPhone and iCloud Drive to grant all of each. You can add more later from the Locations pane.",
       "chooseLocations": "Choose locations",
       "granted": "Granted",
       "indexingTitle": "Indexing",
-      "indexingIntro": "Tether Files is indexing the file system once and caching the result, so folders open instantly afterward with the right enabled and blocked items. This can take a little while on the first launch.",
-      "keepOpen": "Please keep Tether Files open until this finishes. It opens on its own when indexing is done.",
+      "indexingIntro": "Tetherly is indexing the file system once and caching the result, so folders open instantly afterward with the right enabled and blocked items. This can take a little while on the first launch.",
+      "keepOpen": "Please keep Tetherly open until this finishes. It opens on its own when indexing is done.",
       "indexingPercent": "{percent}%",
       "indexingFolders": "Indexing {count} folders"
     },
@@ -698,7 +698,7 @@
       "thisIPhone": "This iPhone",
       "tetherLibraries": "Tether-Libraries",
       "tetherLocations": "Tether-Locations",
-      "tetherFiles": "Tether Files",
+      "tetherFiles": "Tetherly",
       "documents": "Documents",
       "appBundle": "App bundle",
       "system": "System",
@@ -781,7 +781,7 @@
     "root": {
       "renameName": "Name",
       "deleteMessage": "This permanently deletes them. There is no recycle bin on iPhone. Photos asks again before deleting from your library.",
-      "appName": "Tether Files",
+      "appName": "Tetherly",
       "proceed": "Proceed",
       "newTab": "New tab",
       "closeTab": "Close tab",
@@ -832,7 +832,7 @@
       "deleteOne": "Delete {name}?",
       "deleteMany": "Delete {count} items?",
       "addressNotFound": {
-        "title": "Tether Files can't find “{text}”.",
+        "title": "Tetherly can't find “{text}”.",
         "message": "Check the spelling and try again. Paths start with /, or begin with This iPhone, Home, Gallery, Libraries or a location name."
       },
       "searchIn": "Search {place}",
@@ -908,8 +908,8 @@
     "libraries": {
       "music": {
         "title": "Music",
-        "needsPermission": "Tether Files needs permission to show your music library.",
-        "accessOff": "Access to Media and Apple Music is off for Tether Files.",
+        "needsPermission": "Tetherly needs permission to show your music library.",
+        "accessOff": "Access to Media and Apple Music is off for Tetherly.",
         "songs": "Songs",
         "albums": "Albums",
         "artists": "Artists",
@@ -931,8 +931,8 @@
       "contacts": {
         "title": "Contacts",
         "limited": "Limited access: only the contacts you shared are shown.",
-        "needsPermission": "Tether Files needs permission to show your contacts.",
-        "accessOff": "Access to Contacts is off for Tether Files.",
+        "needsPermission": "Tetherly needs permission to show your contacts.",
+        "accessOff": "Access to Contacts is off for Tetherly.",
         "allFileName": "All contacts.vcf",
         "groupFileName": "All in this group.vcf",
         "noName": "No name",
@@ -943,7 +943,7 @@
       "calendars": {
         "remindersTitle": "Reminders",
         "calendarsTitle": "Calendars",
-        "addOnly": "Tether Files only has add-only access. Allow full access to see items.",
+        "addOnly": "Tetherly only has add-only access. Allow full access to see items.",
         "allCalendarsFileName": "All calendars.ics",
         "allRemindersFileName": "All reminders.ics",
         "eventRange": "Events from one year ago to one year ahead are shown.",
@@ -953,8 +953,8 @@
         "completed": "Completed",
         "eventGone": "This event no longer exists.",
         "reminderGone": "This reminder no longer exists.",
-        "needsPermission": "Tether Files needs permission to show your {what}.",
-        "accessOff": "Access to {what} is off for Tether Files."
+        "needsPermission": "Tetherly needs permission to show your {what}.",
+        "accessOff": "Access to {what} is off for Tetherly."
       },
       "unknownItem": "Unknown item.",
       "clipboard": {
@@ -968,8 +968,8 @@
       "photos": {
         "title": "Photos",
         "limited": "Limited access: only the photos you picked are shown.",
-        "needsPermission": "Tether Files needs permission to show your photos.",
-        "accessOff": "Access to Photos is off for Tether Files.",
+        "needsPermission": "Tetherly needs permission to show your photos.",
+        "accessOff": "Access to Photos is off for Tetherly.",
         "metadataFileName": "Photo library metadata.json",
         "untitledAlbum": "Untitled album",
         "albumGone": "This album no longer exists.",
@@ -1209,7 +1209,7 @@
       "linkToSuffix": ", link to {target}",
       "inFolder": "In {folder}",
       "appFolders": {
-        "appStorage": "Tether Files (app storage)",
+        "appStorage": "Tetherly (app storage)",
         "documents": "Documents",
         "received": "Received",
         "scans": "Scans",
@@ -1302,7 +1302,7 @@
       "outOfReach": {
         "voiceMemos": {
           "name": "Voice Memos",
-          "reason": "No public API. Share a recording to Tether Files to import it."
+          "reason": "No public API. Share a recording to Tetherly to import it."
         },
         "messages": {
           "name": "Messages",
@@ -1326,7 +1326,7 @@
         },
         "health": {
           "name": "Health",
-          "reason": "HealthKit needs a capability a free developer account can't sign."
+          "reason": "HealthKit needs a capability Tetherly is not signed with."
         },
         "otherAppsFiles": {
           "name": "Other apps' files",
@@ -1633,7 +1633,7 @@
     "navTitle": "Status Mirror",
     "pcConnected": "PC connected",
     "waitingForPC": "Waiting for the PC",
-    "connectionFooter": "Open Status Mirror on the PC with this iPhone plugged in. This app keeps running in the background.",
+    "connectionFooter": "Open Tetherly on the PC with this iPhone plugged in. This app keeps running in the background.",
     "debugEverySecond": "Send debug rows every second",
     "debugEverySecondFooter": "Off: the PC gets them on every battery change and at least every 30 seconds.",
     "batteryDebugSection": "Battery debug: every source, unrounded",

@@ -7,7 +7,7 @@ import Observation
 import Permissions
 import SwiftUI
 import L10n
-import TetherlyKit
+import Common
 import os
 
 /// One row of the PC's setup checklist (tetherly's `src-tauri/src/pairflow.rs`).
@@ -25,8 +25,8 @@ struct SetupStep: Identifiable, Equatable {
 /// system log and, for the PC's `pairing.log`, over the pairing service's log characteristic and
 /// `_pair`. Never the token or addresses.
 enum SetupLog {
-    private static let logger = Logger(subsystem: "com.epiccodewizard.clipbridge.dev", category: "setup")
-    private static let q = DispatchQueue(label: "setup.log")
+    private static let logger = Logger(subsystem: "com.tetherly.dev", category: "setup")
+    private static let q = DispatchQueue(label: "com.tetherly.dev.setup.log")
     private static var lines: [String] = []
     /// every line as it is written (the pairing service's log characteristic)
     nonisolated(unsafe) static var onLine: ((String) -> Void)?
@@ -52,7 +52,7 @@ enum SetupLog {
     static func take() -> [String] { q.sync { defer { lines = [] }; return lines } }
 }
 
-/// Setup with the PC: the code it shows (`clipbridge://pair?v=3&t=&n=&a=`, opened by the Camera)
+/// Setup with the PC: the code it shows (`tetherly://pair?v=3&t=&n=&a=`, opened by the Camera)
 /// or the cable (the PC sends the token over `_pair`) starts its run. This side makes the one
 /// Bluetooth pairing (`PairCentral`: the app connects to the PC's pairing service as the central,
 /// writes the token, and the bond follows), shows the PC's checklist as the PC streams it,
@@ -260,7 +260,7 @@ final class Setup {
 
     /// token and PC name of a setup code; nil for any other link (the clipboard's own v=2 one).
     nonisolated static func parse(_ url: URL) -> (token: String, pcName: String)? {
-        guard url.scheme?.lowercased() == "clipbridge", url.host?.lowercased() == "pair",
+        guard url.scheme?.lowercased() == "tetherly", url.host?.lowercased() == "pair",
               let c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         var q: [String: String] = [:]
         for item in c.queryItems ?? [] { q[item.name] = item.value ?? "" }
@@ -1778,8 +1778,8 @@ enum SetupColors {
     static let muted = dynamic(0x59606A, 0x9AA2AC)
     static let lineStrong = dynamic(0xC3C9D1, 0x454B53)
     static let tether = dynamic(0x3A7BD5, 0x3A7BD5)
-    static let tetherFill = dynamic(0x2F6BC2, 0x2C62AD)
-    static let tetherInk = dynamic(0x2B64B8, 0x7EAEEC)
+    static let brandFill = dynamic(0x2F6BC2, 0x2C62AD)
+    static let brandInk = dynamic(0x2B64B8, 0x7EAEEC)
     static let onFill = Color.white
     static let surface = Color(uiColor: .secondarySystemGroupedBackground)
     static let line = Color(uiColor: .separator)
@@ -1935,7 +1935,7 @@ struct RepairSheet: View {
                 Button(L("common.close")) { setup.closeRepair("Close tapped") }
                     .buttonStyle(.borderless)
                     .font(.subheadline)
-                    .foregroundStyle(SetupColors.tetherInk)
+                    .foregroundStyle(SetupColors.brandInk)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)
@@ -1956,7 +1956,7 @@ struct RepairSheet: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text("\(i + 1)")
                         .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(SetupColors.tetherInk)
+                        .foregroundStyle(SetupColors.brandInk)
                         .frame(width: 22)
                     Text(line)
                         .font(.subheadline)
@@ -2007,7 +2007,7 @@ private struct StepRow: View {
             // one line, never squeezed: the title and detail wrap instead
             Text(Self.label(step))
                 .font(.footnote.weight(needs ? .semibold : .regular))
-                .foregroundStyle(needs ? SetupColors.tetherInk : SetupColors.muted)
+                .foregroundStyle(needs ? SetupColors.brandInk : SetupColors.muted)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
@@ -2048,7 +2048,7 @@ private struct StepMark: View {
             Image(systemName: "exclamationmark.circle.fill")
                 .resizable()
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(SetupColors.onFill, SetupColors.tetherFill)
+                .foregroundStyle(SetupColors.onFill, SetupColors.brandFill)
         case "running":
             ProgressView()
                 .tint(SetupColors.tether)

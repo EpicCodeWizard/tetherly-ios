@@ -140,7 +140,7 @@ func currentWifiInterface() -> NWInterface? {
     mon.pathUpdateHandler = { path in
         if first { first = false; if path.status == .satisfied { found = path.availableInterfaces.first { $0.type == .wifi } }; sem.signal() }
     }
-    mon.start(queue: DispatchQueue(label: "linkprobe.reval.mon"))
+    mon.start(queue: DispatchQueue(label: "com.tetherly.dev.linkprobe.reval.mon"))
     _ = sem.wait(timeout: .now() + 2)
     mon.cancel()
     return found
@@ -206,7 +206,7 @@ func currentPathInfo() -> PathInfo {
             sem.signal()
         }
     }
-    mon.start(queue: DispatchQueue(label: "linkprobe.path.mon"))
+    mon.start(queue: DispatchQueue(label: "com.tetherly.dev.linkprobe.path.mon"))
     _ = sem.wait(timeout: .now() + 2)
     mon.cancel()
     return PathInfo(onCellular: !wifi && cellular, wifiSubnet: wifi ? currentWifiSubnet() : nil)

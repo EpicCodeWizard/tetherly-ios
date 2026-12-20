@@ -1,5 +1,5 @@
 import Foundation
-import TetherlyKit
+import Common
 import Network
 import SwiftUI
 import L10n
@@ -42,12 +42,12 @@ private final class Link: @unchecked Sendable {
 
     init(_ endpoint: NWEndpoint, _ params: NWParameters, label: String) {
         c = NWConnection(to: endpoint, using: params)
-        q = DispatchQueue(label: "bench.\(label)")
+        q = DispatchQueue(label: "com.tetherly.dev.bench.\(label)")
     }
 
     init(connection: NWConnection, label: String) {
         c = connection
-        q = DispatchQueue(label: "bench.\(label)")
+        q = DispatchQueue(label: "com.tetherly.dev.bench.\(label)")
     }
 
     func open(timeout: Double = 8) async throws {
@@ -243,7 +243,7 @@ final class SpeedTestRunner: @unchecked Sendable {
         o.idleTimeout = 30_000
         // throwaway self-signed cert on the PC: accept it (test data only)
         sec_protocol_options_set_verify_block(o.securityProtocolOptions, { _, _, done in done(true) },
-                                              DispatchQueue(label: "bench.verify"))
+                                              DispatchQueue(label: "com.tetherly.dev.bench.verify"))
         let p = NWParameters(quic: o)
         if cellularOnly { p.requiredInterfaceType = .cellular }
         return p
@@ -558,7 +558,7 @@ final class SpeedTestRunner: @unchecked Sendable {
     private func discover(timeout: Double) async throws -> NWEndpoint {
         try await withCheckedThrowingContinuation { (k: CheckedContinuation<NWEndpoint, Error>) in
             let once = Once()
-            let q = DispatchQueue(label: "bench.browse")
+            let q = DispatchQueue(label: "com.tetherly.dev.bench.browse")
             let b = NWBrowser(for: .bonjour(type: BenchPort.service, domain: nil), using: NWParameters())
             b.browseResultsChangedHandler = { results, _ in
                 if let first = results.first { once.run { b.cancel(); k.resume(returning: first.endpoint) } }
@@ -578,7 +578,7 @@ final class SpeedTestRunner: @unchecked Sendable {
         guard let listener = try? NWListener(using: .udp, on: NWEndpoint.Port(rawValue: BenchPort.beacon)!) else { return nil }
         return await withCheckedContinuation { (k: CheckedContinuation<NWEndpoint.Host?, Never>) in
             let once = Once()
-            let q = DispatchQueue(label: "bench.beacon")
+            let q = DispatchQueue(label: "com.tetherly.dev.bench.beacon")
             listener.newConnectionHandler = { conn in
                 conn.start(queue: q)
                 conn.receiveMessage { data, _, _, _ in

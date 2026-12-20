@@ -33,7 +33,7 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private static let logOut = CBUUID(string: "8B1F5A35-6C2D-4E37-9A41-7D5E0C3B2F10")
     static let pcKey = "tetherly.link.pc"
 
-    fileprivate let q = DispatchQueue(label: "linkprobe.ble")
+    fileprivate let q = DispatchQueue(label: "com.tetherly.dev.linkprobe.ble")
     private var manager: CBCentralManager?
     private var peripheral: CBPeripheral?
     private var wantCoordination = false

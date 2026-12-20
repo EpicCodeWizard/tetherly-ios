@@ -1,6 +1,6 @@
 import os
 
-private let bootLogger = Logger(subsystem: "org.camerafy.ios", category: "boot")
+private let bootLogger = Logger(subsystem: "com.tetherly.dev", category: "camera.boot")
 
 /// Startup checkpoints, setup time only (never per frame).
 func bootCheckpoint(_ message: String) {

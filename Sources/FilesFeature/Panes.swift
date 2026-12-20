@@ -1,6 +1,6 @@
 import QuickLook
 import SwiftUI
-import TetherCore
+import FilesCore
 import L10n
 
 struct SidePane: View {
