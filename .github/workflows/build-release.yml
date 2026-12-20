@@ -1,9 +1,10 @@
 name: 'build'
 
-# Runs the host tests and builds the unsigned Tetherly.ipa with xtool. The IPA stays an artifact of
-# the run; the GitHub release is the tag and its notes. The app itself ships on TestFlight, and the
-# desktop app (https://github.com/EpicCodeWizard/tetherly) reads this repo's protocol vectors at the
-# tag in its ios-pin.json.
+# Runs the host tests and builds the unsigned Tetherly.ipa with xtool. On a v* tag (or a manual run
+# with publish on) the release gets Tetherly.ipa and SHA256SUMS.txt. The Tetherly PC app installs the
+# IPA, signing it with the user's Apple ID; TestFlight is coming soon. The desktop app
+# (https://github.com/EpicCodeWizard/tetherly) reads this repo's protocol vectors at the tag in its
+# ios-pin.json.
 
 on:
   push:
@@ -124,7 +125,7 @@ jobs:
           unzip -l out/Tetherly.ipa | tail -1
 
       - name: checksum
-        run: (cd out && shasum -a 256 Tetherly.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)
+        run: (cd out && shasum -a 256 Tetherly.ipa > SHA256SUMS.txt && cat SHA256SUMS.txt)  # sha256sum format
 
       - uses: actions/upload-artifact@v4
         with:
@@ -143,13 +144,34 @@ jobs:
       VERSION: ${{ needs.build-ipa.outputs.version }}
       TAG: v${{ needs.build-ipa.outputs.version }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tetherly-ipa
+          path: out
+
+      - name: check the IPA and its checksum
+        run: |
+          cd out
+          ls -l
+          sha256sum -c SHA256SUMS.txt
+
       - name: create the draft release
         run: |
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Install the app from the Tetherly PC app: it signs Tetherly.ipa with your Apple ID (free or paid) and installs it over the cable. TestFlight coming soon.
+
+          SHA256SUMS.txt holds the SHA-256 of Tetherly.ipa.
+          NOTES
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          else
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
               --title "Tetherly for iPhone v${VERSION}" \
-              --notes "The app is on TestFlight: see the README."
+              --notes-file "$RUNNER_TEMP/notes.md"
           fi
+
+      - name: attach Tetherly.ipa and SHA256SUMS.txt
+        run: gh release upload "$TAG" out/Tetherly.ipa out/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: publish the release
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
