@@ -32,6 +32,9 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     /// the PC's copy of this log (`link_gatt::PHONE_LOG_UUID`), write without response
     private static let logOut = CBUUID(string: "8B1F5A35-6C2D-4E37-9A41-7D5E0C3B2F10")
     static let pcKey = "tetherly.link.pc"
+    /// CoreBluetooth state restoration: iOS keeps this manager's pending connect and subscriptions
+    /// when it ends the app in the background, and relaunches the app for them. Never change it.
+    public static let restoreID = "com.tetherly.dev.datalink.central"
 
     fileprivate let q = DispatchQueue(label: "com.tetherly.dev.linkprobe.ble")
     private var manager: CBCentralManager?
@@ -50,6 +53,8 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var connectionAnnounced = false
 
     private var dataGeneration = 0
+    /// the empty write that opens a data connection went out on this subscription
+    private var dataOpen = false
     /// the PC sent on the open data connection: the hub has a carrier for it
     private var dataStarted = false
     fileprivate weak var dataSink: BLEDataSink?
@@ -193,7 +198,10 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
     private func ensureManager() {
         if manager == nil {
-            manager = CBCentralManager(delegate: self, queue: q, options: [CBCentralManagerOptionShowPowerAlertKey: false])
+            manager = CBCentralManager(delegate: self, queue: q, options: [
+                CBCentralManagerOptionShowPowerAlertKey: false,
+                CBCentralManagerOptionRestoreIdentifierKey: Self.restoreID,
+            ])
         } else {
             sync()
         }
@@ -257,6 +265,10 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         for (uuid, want) in [(Self.coordIn, wantCoordination), (Self.dataIn, wantData)] {
             if let c = chars[uuid], c.isNotifying != want { p.setNotifyValue(want, for: c) }
         }
+        // a subscription restored from before iOS ended the app sends no notification-state
+        // change, so its connection is opened here
+        if wantCoordination, chars[Self.coordIn]?.isNotifying == true, connection == nil { openCoordination() }
+        if wantData, chars[Self.dataIn]?.isNotifying == true, !dataOpen { openData() }
     }
 
     /// The link is gone: every connection ends, nothing reopens until it is back.
@@ -272,6 +284,23 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     // MARK: - CBCentralManagerDelegate
+
+    /// iOS relaunched the app in the background for this manager (a pending connect finished or a
+    /// subscription has news). Runs before the state update, which resubscribes the restored
+    /// peripheral if connected and reconnects it otherwise.
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        let stored = storedPC
+        let p = restored.first { $0.identifier == stored } ?? (stored == nil ? restored.first : nil)
+        log("restored by iOS after the app was ended in the background: \(restored.count) peripheral(s), PC \(p.map { "state \($0.state.rawValue)" } ?? "not among them")")
+        guard let p else { return }
+        peripheral = p
+        p.delegate = self
+        chars = [:]
+        for svc in p.services ?? [] where svc.uuid == Self.serviceID {
+            for c in svc.characteristics ?? [] { chars[c.uuid] = c }
+        }
+    }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         log("state \(central.state.rawValue)")
@@ -497,11 +526,13 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private func openData() {
         endData(reopen: false)
         guard wantData else { return }
+        dataOpen = true
         enqueue(Self.dataOut, [])
     }
 
     private func endData(reopen: Bool) {
         let wasOpen = dataStarted
+        dataOpen = false
         dataStarted = false
         dataGeneration += 1
         if wasOpen { dataSink?.bleDataClosed(); reportState() }

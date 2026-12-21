@@ -22,6 +22,8 @@ final class AssistiveTouch {
 
     var showing: Bool { pointerWanted && !running && !dismissed }
 
+    @ObservationIgnored private var gate = AssistivePointerGate()
+    @ObservationIgnored private var graceCheck: DispatchWorkItem?
     @ObservationIgnored private var channels: [ObjectIdentifier: DataChannel] = [:]
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
@@ -39,7 +41,24 @@ final class AssistiveTouch {
         DataLink.shared.register(Self.service, highBandwidth: false) { ch in await AssistiveTouch.serve(ch) }
     }
 
-    func notNow() { dismissed = true }
+    func notNow() {
+        gate.notNow()
+        sync()
+    }
+
+    /// Mirrors the gate into observed state and rechecks when the grace runs out.
+    private func sync() {
+        let now = ProcessInfo.processInfo.systemUptime
+        gate.tick(at: now)
+        if pointerWanted != gate.wanted { pointerWanted = gate.wanted }
+        if dismissed != gate.dismissed { dismissed = gate.dismissed }
+        graceCheck?.cancel()
+        graceCheck = nil
+        guard let t = gate.nextCheck(at: now) else { return }
+        let w = DispatchWorkItem { MainActor.assumeIsolated { AssistiveTouch.shared.sync() } }
+        graceCheck = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + (t - now) + 0.05, execute: w)
+    }
 
     private func refresh() {
         let now = UIAccessibility.isAssistiveTouchRunning
@@ -61,16 +80,13 @@ final class AssistiveTouch {
     private func handle(_ obj: [String: Any]) {
         switch obj["type"] as? String {
         case "remote":
-            let on = obj["on"] as? Bool ?? false
-            // a new session asks again after "Not now"
-            if on && !pointerWanted { dismissed = false }
-            pointerWanted = on
+            gate.remote(obj["on"] as? Bool ?? false)
         case "show":
-            dismissed = false
-            pointerWanted = true
+            gate.show()
         default:
-            break
+            return
         }
+        sync()
     }
 
     private nonisolated static func serve(_ ch: DataChannel) async {
@@ -94,8 +110,12 @@ final class AssistiveTouch {
         await MainActor.run {
             let s = AssistiveTouch.shared
             s.channels.removeValue(forKey: id)
-            // no PC to say otherwise: the modal goes with the link
-            if s.channels.isEmpty { s.pointerWanted = false }
+            // the PC reopens the channel when its link moves to another transport: the modal
+            // stays for the grace and goes only if no new channel speaks by then
+            if s.channels.isEmpty {
+                s.gate.lastChannelEnded(at: ProcessInfo.processInfo.systemUptime)
+                s.sync()
+            }
         }
     }
 

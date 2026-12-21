@@ -28,6 +28,7 @@ public typealias DataLinkError = DataLinkCore.DataLinkError
 public typealias LinkSpeed = DataLinkCore.LinkSpeed
 public typealias PairBluetoothRequest = DataLinkCore.PairBluetoothRequest
 public typealias PairBluetoothState = DataLinkCore.PairBluetoothState
+public typealias AssistivePointerGate = DataLinkCore.AssistivePointerGate
 
 @Observable
 public final class DataLink: @unchecked Sendable {
@@ -101,6 +102,15 @@ public final class DataLink: @unchecked Sendable {
         #endif
     }
 
+    /// Logs a lifecycle event to the device log, this link's log and the PC's connectivity.log
+    /// (queued while the link is down).
+    public static func lifecycle(_ line: String) {
+        let l = "app: " + line
+        NSLog("Tetherly %@", l)
+        DispatchQueue.main.async { shared.appendLog(l) }
+        toPC(l)
+    }
+
     /// `f` runs (on the Bluetooth queue) when the PC refuses the link for security: the bond is gone.
     public static func onBondLost(_ f: @escaping () -> Void) {
         #if canImport(CoreBluetooth)
@@ -164,7 +174,12 @@ public final class DataLink: @unchecked Sendable {
         #endif
         #if canImport(UIKit)
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
+            DataLink.lifecycle("terminating")
             self?.hub.shutdown(reason: "app closed")
+        }
+        // iOS kills a background app under memory pressure with no other notice
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { _ in
+            DataLink.lifecycle("memory warning")
         }
         #endif
     }
@@ -213,18 +228,26 @@ public final class DataLink: @unchecked Sendable {
     @MainActor
     public func appEnteredBackground() {
         backgrounded = true
-        guard keepAlive == .invalid else { return }
+        guard keepAlive == .invalid else {
+            Self.lifecycle("background (background task already held)")
+            return
+        }
         keepAlive = UIApplication.shared.beginBackgroundTask(withName: "com.tetherly.dev.datalink") { [weak self] in
             MainActor.assumeIsolated { self?.endKeepAlive(expired: true) }
         }
         // no time granted: the listeners stop now
         if keepAlive == .invalid { suspended = true }
+        let left = UIApplication.shared.backgroundTimeRemaining
+        let up = upTransports.map(\.rawValue).sorted().joined(separator: "+")
+        Self.lifecycle("background: \(keepAlive == .invalid ? "no background task granted" : "background task started"), time left \(left > 1e6 ? "unlimited" : String(format: "%.0f s", left)), links \(up.isEmpty ? "none" : up)")
         netWatch.app(foreground: false, listening: keepAlive != .invalid)
     }
 
     @MainActor
     private func endKeepAlive(expired: Bool) {
         if expired {
+            let left = UIApplication.shared.backgroundTimeRemaining
+            Self.lifecycle("background task expired (time left \(left > 1e6 ? "unlimited" : String(format: "%.1f s", left))): listeners stop")
             suspended = true
             netWatch.app(foreground: false, listening: false)
         }
@@ -250,6 +273,7 @@ public final class DataLink: @unchecked Sendable {
     @MainActor
     public func appBecameActive() {
         guard started else { return }
+        if backgrounded || suspended { Self.lifecycle("foreground\(suspended ? " (listeners had stopped in the background)" : "")") }
         endKeepAlive(expired: false)
         // engines whose sockets iOS reclaimed answer nothing: a fresh probe host first
         if suspended {
