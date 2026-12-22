@@ -120,8 +120,17 @@ jobs:
       # what Xcode's build does and xtool's doesn't: Metadata.appintents, which iOS reads for the intents
       - name: App Intents metadata
         run: |
-          xcrun appintentsmetadataprocessor --help 2>&1 | head -80 || true
+          mkdir -p "$RUNNER_TEMP/aidebug"
+          cp "$RUNNER_TEMP/Tetherly.swiftconstvalues" xtool/Tetherly.app/Tetherly "$RUNNER_TEMP/aidebug/"
+          cp -R Sources/Tetherly "$RUNNER_TEMP/aidebug/src"
+          bash scripts/appintents-debug.sh "$RUNNER_TEMP/Tetherly.swiftconstvalues" xtool/Tetherly.app/Tetherly "$PWD/Sources/Tetherly" 2>&1 | grep -v "^20.*Starting" || true
           bash scripts/appintents-metadata.sh "$RUNNER_TEMP/Tetherly.swiftconstvalues"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appintents-debug
+          path: ${{ runner.temp }}/aidebug
 
       - name: pack Payload/Tetherly.app into Tetherly.ipa (unsigned)
         run: |
