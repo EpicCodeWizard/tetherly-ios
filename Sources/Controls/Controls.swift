@@ -38,10 +38,13 @@ struct GetClipboardIntent: AudioPlaybackIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult {
-        throw ControlError()
+        if ControlError.always { throw ControlError() }
+        return .result()
     }
 }
 
 struct ControlError: LocalizedError {
+    // a perform with only a throw can't name its result type
+    static let always = true
     var errorDescription: String? { L("clipboard.intents.openOnce") }
 }
