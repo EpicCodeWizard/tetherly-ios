@@ -46,7 +46,12 @@ xcrun appintentsmetadataprocessor \
 
 meta="$app/Metadata.appintents/extract.actionsdata"
 test -s "$meta" || { echo "appintents-metadata: $meta was not written" >&2; exit 1; }
-for want in GetClipboardIntent SetClipboardIntent TetherlyShortcuts; do
-  grep -q "$want" "$meta" || { echo "appintents-metadata: $want is not in $meta" >&2; exit 1; }
+# the two intents and the App Shortcuts (by a phrase)
+for want in GetClipboardIntent SetClipboardIntent "Get the PC clipboard"; do
+  if ! grep -q "$want" "$meta"; then
+    echo "appintents-metadata: \"$want\" is not in $meta; its keys:" >&2
+    python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print({k: type(v).__name__ for k, v in d.items()})' "$meta" >&2
+    exit 1
+  fi
 done
 ls -l "$app/Metadata.appintents"
