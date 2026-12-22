@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-# Adds Metadata.appintents to xtool/Tetherly.app: what iOS reads to list the app's App Intents and
-# App Shortcuts. Xcode makes it during its build, xtool (SwiftPM) doesn't. macOS with Xcode only.
+# Adds Metadata.appintents to a bundle: what iOS reads to list its App Intents, App Shortcuts and
+# controls. Xcode makes it during its build, xtool (SwiftPM) doesn't. macOS with Xcode only.
 #
-#   scripts/appintents-metadata.sh <const values file>
+#   scripts/appintents-metadata.sh <const values file> [module] [bundle] [bundle id] [expected...]
 #
-# Run after `xtool dev build -c release` with TETHERLY_APP_INTENTS=1 and TETHERLY_CONST_VALUES set
-# to the same file (Package.swift).
+# Defaults to the app (Tetherly, xtool/Tetherly.app). Run after `xtool dev build -c release` with
+# TETHERLY_APP_INTENTS=1 and TETHERLY_CONST_VALUES (or _CONTROLS) set to the same file (Package.swift).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-const=${1:?usage: scripts/appintents-metadata.sh <const values file>}
-app="$PWD/xtool/Tetherly.app"
+const=${1:?usage: scripts/appintents-metadata.sh <const values file> [module] [bundle] [bundle id] [expected...]}
+module=${2:-Tetherly}
+app="$PWD/${3:-xtool/Tetherly.app}"
+bundle_id=${4:-com.tetherly.dev}
+shift $(( $# < 4 ? $# : 4 ))
+expected=("$@")
+# the two intents and the App Shortcuts (by a phrase)
+[ ${#expected[@]} -gt 0 ] || expected=(GetClipboardIntent SetClipboardIntent "Get the PC clipboard")
 test -s "$const" || { echo "appintents-metadata: no const values at $const" >&2; exit 1; }
 test -d "$app" || { echo "appintents-metadata: no $app" >&2; exit 1; }
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-find "$PWD/Sources/Tetherly" -name '*.swift' | sort > "$work/sources.txt"
+find "$PWD/Sources/$module" -name '*.swift' | sort > "$work/sources.txt"
 echo "$const" > "$work/constvals.txt"
 
 exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
@@ -29,12 +35,12 @@ xcode=$(xcodebuild -version | awk '/Build version/ {print $3}')
 rm -rf "$app/Metadata.appintents"
 xcrun appintentsmetadataprocessor \
   --toolchain-dir "$dev/Toolchains/XcodeDefault.xctoolchain" \
-  --module-name Tetherly \
+  --module-name "$module" \
   --sdk-root "$sdk" \
   --xcode-version "$xcode" \
   --platform-family iOS \
   --deployment-target 17.0 \
-  --bundle-identifier com.tetherly.dev \
+  --bundle-identifier "$bundle_id" \
   --output "$app" \
   --target-triple arm64-apple-ios17.0 \
   --binary-file "$app/$exe" \
@@ -46,8 +52,7 @@ xcrun appintentsmetadataprocessor \
 
 meta="$app/Metadata.appintents/extract.actionsdata"
 test -s "$meta" || { echo "appintents-metadata: $meta was not written" >&2; exit 1; }
-# the two intents and the App Shortcuts (by a phrase)
-for want in GetClipboardIntent SetClipboardIntent "Get the PC clipboard"; do
+for want in "${expected[@]}"; do
   if ! grep -q "$want" "$meta"; then
     echo "appintents-metadata: \"$want\" is not in $meta; its keys:" >&2
     python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print({k: type(v).__name__ for k, v in d.items()})' "$meta" >&2

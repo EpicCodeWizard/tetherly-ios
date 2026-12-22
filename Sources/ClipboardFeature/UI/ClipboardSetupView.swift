@@ -2,7 +2,7 @@ import SwiftUI
 import ClipboardCore
 import L10n
 
-/// Setup Clipboard Sync: add the app's Get Clipboard and Set Clipboard actions to Control Center.
+/// Setup Clipboard Sync: Get Clipboard as a Control Center control, Set Clipboard as a shortcut.
 public struct ClipboardSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -47,6 +47,14 @@ struct ClipboardSetupSections: View {
         } footer: {
             Text(ShortcutGuide.controlCenterFooter)
         }
+
+        Section {
+            StepList(steps: ShortcutGuide.sendShortcutSteps)
+        } header: {
+            Text(ShortcutGuide.sendShortcutTitle)
+        } footer: {
+            Text(ShortcutGuide.sendShortcutFooter)
+        }
     }
 }
 
@@ -67,7 +75,7 @@ struct StepList: View {
     }
 }
 
-/// The action's symbol, as Control Center shows it.
+/// The action's symbol, as its control shows it.
 private struct ActionIcon: View {
     let glyph: String
 

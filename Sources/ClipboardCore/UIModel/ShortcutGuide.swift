@@ -1,7 +1,7 @@
 import Foundation
 import L10n
 
-/// The clipboard setup sheet: the app's Get Clipboard and Set Clipboard actions, added to Control Center.
+/// The clipboard setup sheet: Get Clipboard as a Control Center control, Set Clipboard as a shortcut.
 public enum ShortcutGuide {
     public struct Entry: Sendable, Equatable {
         public var title: String
@@ -21,17 +21,30 @@ public enum ShortcutGuide {
     public static var intro: String { L("shortcuts.intro") }
     public static var setupButton: String { L("shortcuts.setup.button") }
     public static var setupTitle: String { L("shortcuts.setup.title") }
+
     public static var controlCenterTitle: String { L("shortcuts.addToControlCenter") }
     public static var controlCenterFooter: String { L("shortcuts.controlCenter.footer") }
-
-    /// get clipboard first, then set clipboard
+    /// adds the app's Get Clipboard control (Sources/Controls)
     public static var controlCenterSteps: [String] {
         [
             L("shortcuts.controlCenter.step1"),
             L("shortcuts.controlCenter.step2"),
-            L("shortcuts.controlCenter.step3"),
-            L("shortcuts.controlCenter.step4", ["title": receive.title]),
-            L("shortcuts.controlCenter.step5", ["title": send.title]),
+            L("shortcuts.controlCenter.step3", ["title": receive.title]),
+        ]
+    }
+
+    public static var sendShortcutTitle: String { L("shortcuts.sendShortcut.title") }
+    public static var sendShortcutFooter: String { L("shortcuts.sendShortcut.footer") }
+    /// Shortcuts' own Get Clipboard, then the app's Set Clipboard: only Shortcuts can read the
+    /// clipboard in the background
+    public static var sendShortcutSteps: [String] {
+        let name = L("shortcuts.sendShortcut.name")
+        return [
+            L("shortcuts.sendShortcut.step1"),
+            L("shortcuts.sendShortcut.step2"),
+            L("shortcuts.sendShortcut.step3", ["title": send.title]),
+            L("shortcuts.sendShortcut.step4", ["name": name]),
+            L("shortcuts.sendShortcut.step5", ["name": name]),
         ]
     }
 }

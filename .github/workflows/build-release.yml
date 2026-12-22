@@ -110,17 +110,27 @@ jobs:
         env:
           TETHERLY_APP_INTENTS: '1'
           TETHERLY_CONST_VALUES: ${{ runner.temp }}/Tetherly.swiftconstvalues
+          TETHERLY_CONST_VALUES_CONTROLS: ${{ runner.temp }}/Controls.swiftconstvalues
         run: |
+          # the Control Center controls: an extension only CI builds (Package.swift)
+          printf '  - product: Controls\n    bundleID: com.tetherly.dev.controls\n    infoPath: Controls-Info.plist\n' >> xtool.yml
           # stdin closed: a first-run prompt fails at once instead of waiting out the job
           # the first build of a clean tree can fail once with "Failed to query serialized dependencies"
           xtool dev build -c release < /dev/null || xtool dev build -c release < /dev/null
           test -f xtool/Tetherly.app/Info.plist
           ls xtool/Tetherly.app/PlugIns
+          test -f xtool/Tetherly.app/PlugIns/Controls.appex/Info.plist
 
       # xcode writes Metadata.appintents, xtool doesn't; iOS won't list the intents without it
       - name: App Intents metadata
         run: |
           bash scripts/appintents-metadata.sh "$RUNNER_TEMP/Tetherly.swiftconstvalues"
+          bash scripts/appintents-metadata.sh "$RUNNER_TEMP/Controls.swiftconstvalues" Controls \
+            xtool/Tetherly.app/PlugIns/Controls.appex com.tetherly.dev.controls GetClipboardIntent
+
+      # xtool copies the icon as loose PNGs; Control Center and Shortcuts read it from Assets.car
+      - name: app icon asset catalog
+        run: bash scripts/app-icon-catalog.sh
 
       - name: pack Payload/Tetherly.app into Tetherly.ipa (unsigned)
         run: |
@@ -132,6 +142,8 @@ jobs:
           find "$stage/Payload" \( -name _CodeSignature -o -name embedded.mobileprovision -o -name CodeResources \) -prune -exec rm -rf {} +
           (cd "$stage" && zip -qry -X "$GITHUB_WORKSPACE/out/Tetherly.ipa" Payload)
           unzip -l out/Tetherly.ipa | grep -F 'Metadata.appintents/' || { echo "::error::no Metadata.appintents in the IPA"; exit 1; }
+          unzip -l out/Tetherly.ipa | grep -F 'Controls.appex/Metadata.appintents/' || { echo "::error::no controls metadata in the IPA"; exit 1; }
+          unzip -l out/Tetherly.ipa | grep -F 'Tetherly.app/Assets.car' || { echo "::error::no Assets.car in the IPA"; exit 1; }
           unzip -l out/Tetherly.ipa | tail -1
 
       - name: checksum

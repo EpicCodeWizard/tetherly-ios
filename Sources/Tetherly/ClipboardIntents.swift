@@ -26,6 +26,19 @@ struct SetClipboardIntent: AppIntent, ForegroundContinuableIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        do {
+            let items = try await run()
+            await ClipboardIntentActions.notify(sent: true, items)
+        } catch {
+            await ClipboardIntentActions.notifyFailed(sent: true, error.localizedDescription)
+            throw error
+        }
+        return .result()
+    }
+
+    /// What was sent.
+    @MainActor
+    private func run() async throws -> [ClipItem] {
         try await IntentLaunch.ready()
         if let content {
             guard let item = ItemMapping.item(uti: content.type?.identifier ?? UTI.data,
@@ -33,23 +46,23 @@ struct SetClipboardIntent: AppIntent, ForegroundContinuableIntent {
                 throw await Self.empty()
             }
             try await ClipboardIntentActions.send([item], path: "content parameter")
-            return .result()
+            return [item]
         }
         let items = await ClipboardIntentActions.readPasteboard()
         let foreground = ClipboardIntentActions.isForeground
         if !items.isEmpty {
             try await ClipboardIntentActions.send(items, path: foreground ? "pasteboard, foreground" : "pasteboard, background")
-            return .result()
+            return items
         }
         guard !foreground else { throw await Self.empty() }
         // iOS keeps the pasteboard from apps in the background
         ClipboardIntentActions.log("set clipboard: nothing readable in the background, continuing in the foreground")
-        try await requestToContinueInForeground {
+        return try await requestToContinueInForeground {
             let items = await ClipboardIntentActions.readPasteboard()
             guard !items.isEmpty else { throw await Self.empty() }
             try await ClipboardIntentActions.send(items, path: "pasteboard, continued in foreground")
+            return items
         }
-        return .result()
     }
 
     @MainActor
@@ -61,20 +74,35 @@ struct SetClipboardIntent: AppIntent, ForegroundContinuableIntent {
 }
 
 /// Get Clipboard: the PC clipboard onto the iPhone, in the background.
-struct GetClipboardIntent: AppIntent, ForegroundContinuableIntent {
+/// AudioPlaybackIntent makes iOS run it in the app, also from the Control Center control
+/// (Sources/Controls), whose own copy of this type would otherwise run in the extension.
+struct GetClipboardIntent: AudioPlaybackIntent, ForegroundContinuableIntent {
     static var title: LocalizedStringResource = "Get Clipboard"
     static var description = IntentDescription("Puts the PC clipboard on the iPhone.")
     static var openAppWhenRun: Bool = false
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        do {
+            let items = try await run()
+            await ClipboardIntentActions.notify(sent: false, items)
+        } catch {
+            await ClipboardIntentActions.notifyFailed(sent: false, error.localizedDescription)
+            throw error
+        }
+        return .result()
+    }
+
+    /// What was written.
+    @MainActor
+    private func run() async throws -> [ClipItem] {
         try await IntentLaunch.ready()
         let got = try await ClipboardIntentActions.receive()
         let foreground = ClipboardIntentActions.isForeground
         if ClipboardIntentActions.write(got.items) || foreground {
             await ClipboardIntentActions.didWrite(got.items, mode: got.mode, started: got.started,
                                                   path: foreground ? "foreground" : "background")
-            return .result()
+            return got.items
         }
         // the change count did not move: iOS dropped a background write
         ClipboardIntentActions.log("get clipboard: background write dropped, continuing in the foreground")
@@ -83,7 +111,7 @@ struct GetClipboardIntent: AppIntent, ForegroundContinuableIntent {
             await ClipboardIntentActions.didWrite(got.items, mode: got.mode, started: got.started,
                                                   path: "continued in foreground")
         }
-        return .result()
+        return got.items
     }
 }
 
