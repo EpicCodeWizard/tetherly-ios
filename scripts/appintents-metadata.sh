@@ -56,6 +56,9 @@ if ! test -s "$meta"; then
   grep -c ClipboardIntent "$const" >&2 || true
   head -3 "$work/sources.txt" >&2
   ls -la "$app" "$work" >&2
+  plutil -p "$work/ExtractedAppShortcutsMetadata.stringsdata" >&2 || true
+  log show --last 5m --info --debug --style compact \
+    --predicate 'process == "appintentsmetadataprocessor"' 2>&1 | tail -150 >&2 || true
   exit 1
 fi
 for intent in GetClipboardIntent SetClipboardIntent; do
