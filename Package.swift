@@ -19,7 +19,7 @@ let protocolsFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 // release only: whole-module builds run one compile job, so one output file
 let constValues: [SwiftSetting] = appIntents && !constValuesPath.isEmpty ? [
     .unsafeFlags([
-        "-const-gather-protocols-list", protocolsFile,
+        "-Xfrontend", "-const-gather-protocols-file", "-Xfrontend", protocolsFile,
         "-emit-const-values-path", constValuesPath,
     ], .when(configuration: .release)),
 ] : []
