@@ -49,7 +49,15 @@ xcrun appintentsmetadataprocessor \
   --no-app-shortcuts-localization
 
 meta="$app/Metadata.appintents/extract.actionsdata"
-test -s "$meta" || { echo "appintents-metadata: $meta was not written" >&2; exit 1; }
+if ! test -s "$meta"; then
+  echo "appintents-metadata: $meta was not written" >&2
+  otool -L "$app/$exe" | grep -i -e intents -e "$exe" >&2 || echo "no AppIntents load command" >&2
+  grep -o '"file": "[^"]*"' "$const" | sort -u >&2
+  grep -c ClipboardIntent "$const" >&2 || true
+  head -3 "$work/sources.txt" >&2
+  ls -la "$app" "$work" >&2
+  exit 1
+fi
 for intent in GetClipboardIntent SetClipboardIntent; do
   grep -q "$intent" "$meta" || { echo "appintents-metadata: $intent is not in $meta" >&2; exit 1; }
 done
