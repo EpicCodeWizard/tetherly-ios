@@ -49,7 +49,7 @@ struct FormatInfo: Identifiable, Hashable, Sendable {
 
     func streamRefusal(_ rate: FrameRate) -> String? { StreamLimits.refusal(width: width, height: height, fps: rate.fps) }
 
-    func streamWarning(_ rate: FrameRate) -> String? { StreamLimits.warning(width: width, height: height, fps: rate.fps) }
+    func streamRisk(_ rate: FrameRate) -> String? { StreamLimits.risk(width: width, height: height, fps: rate.fps) }
 
     func supports(_ rate: FrameRate) -> Bool {
         frameRateRanges.contains { $0.lowerBound - 0.001 <= rate.fps && rate.fps <= $0.upperBound + 0.001 }

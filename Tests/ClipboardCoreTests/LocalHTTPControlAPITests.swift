@@ -144,6 +144,18 @@ import Testing
         #expect(reps.map { ItemMapping.kind(of: $0) } == [.file, .file, .file, .image, .image, .image])
     }
 
+    @Test func shortcutContentMapsLikeAnUpload() {
+        let text = ItemMapping.item(uti: "public.plain-text", filename: "Text.txt", data: Data("two words".utf8))
+        #expect(text == ClipItem([ClipRepresentation(uti: UTI.plainText, data: Data("two words".utf8))]))
+        let link = ItemMapping.item(uti: "public.utf8-plain-text", filename: nil, data: Data("https://a.com/x".utf8))
+        #expect(link?.representations.first?.uti == UTI.url)
+        #expect(ItemMapping.item(uti: "public.plain-text", filename: nil, data: Data()) == nil)
+        let png = ItemMapping.item(uti: UTI.png, filename: "Image.png", data: Data([1]))
+        #expect(png?.representations.first?.name == nil)
+        let pdf = ItemMapping.item(uti: "com.adobe.pdf", filename: "a.pdf", data: Data([2]))
+        #expect(pdf?.representations.first?.name == "a.pdf")
+    }
+
     @Test func sendNothing() async {
         let r = await api().handle(ControlRequest(method: "POST", path: "/send", parts: [textPart("")]))
         #expect(json(r)["status"] as? String == "error")

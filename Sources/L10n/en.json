@@ -3,25 +3,12 @@
     "cancel": "Cancel",
     "openSettings": "Open Settings",
     "notNow": "Not now",
-    "ok": "OK",
     "done": "Done",
-    "delete": "Delete",
-    "loading": "Loading",
     "close": "Close",
-    "save": "Save",
-    "pcConnected": "PC connected",
-    "waitingForPC": "Waiting for the PC",
-    "on": "On",
-    "off": "Off",
-    "back": "Back",
-    "continue": "Continue",
     "yes": "Yes",
     "no": "No"
   },
   "app": {
-    "featureStatus": {
-      "stopped": "Stopped"
-    },
     "keepAliveCard": {
       "waiting": "Waiting for the PC"
     },
@@ -75,6 +62,23 @@
       "comeBack": "Come back here and tap Done"
     }
   },
+  "fileAccess": {
+    "title": "File access",
+    "intro": "Choose the drives {name} can open. Each one shows up on the PC.",
+    "steps": {
+      "choose": "Tap Choose drives.",
+      "browse": "Tap Browse at the bottom until you see Locations.",
+      "drive": "Under Locations, tap a drive: On My iPhone, iCloud Drive, or a USB drive or SD card.",
+      "open": "Tap Open at the top right. Don't open a folder first, so the whole drive is shared.",
+      "repeat": "Repeat for each drive."
+    },
+    "server": "For a network server, connect to it in the Files app first: Browse, the three dots at the top, then Connect to Server. It then shows under Shared.",
+    "choose": "Choose drives",
+    "granted": "Shared with your PC",
+    "none": "No drives yet",
+    "failed": "Couldn't add {name}. Try again.",
+    "skip": "Skip"
+  },
   "grants": {
     "notifications": {
       "title": "Notifications look off",
@@ -116,7 +120,6 @@
       }
     },
     "scanButton": "Scan setup code",
-    "askingAccess": "Asking for access",
     "keepOpen": "Keep this app open.",
     "scanSheet": {
       "hint": "Point at the code on your computer."
@@ -149,732 +152,33 @@
     "backHint": "Then tap Tetherly at the top left to come back."
   },
   "camera": {
-    "title": "Camera",
-    "status": {
-      "ready": "Ready; the camera turns on when the PC uses it",
-      "starting": "Starting",
-      "accessOff": "Camera access is off in Settings",
-      "noCamera": "No camera found",
-      "paused": "Camera paused",
-      "streaming": "Streaming to the PC",
-      "waiting": "Waiting for the PC"
-    },
-    "loading": {
-      "starting": "Starting",
-      "waitingPermission": "Waiting for camera permission",
-      "startingCamera": "Starting the camera",
-      "startingConnection": "Starting the connection",
-      "findingCameras": "Finding cameras",
-      "preparingEncoder": "Preparing the encoder"
-    },
-    "errors": {
-      "connectionFailed": "Couldn't start the connection. Restart the app.",
-      "settingFroze": "That setting froze the camera, so Tetherly turned it off. If the app stops responding, force quit it.",
-      "streamingStopped": "Streaming stopped. {reason}",
-      "streamingStoppedRestart": "Streaming stopped. Restart the app."
-    },
-    "bench": {
-      "encoderStarting": "encoder bench starting",
-      "latencyStarting": "latency bench starting",
-      "fpsLadderStarting": "FPS ladder starting",
-      "switchStarting": "switch bench starting",
-      "transportStarting": "transport bench starting"
-    },
-    "main": {
-      "needsCamera": "Tetherly needs the camera to stream to your computer.",
-      "noCameraFound": "No camera found.",
-      "waitingForComputer": "Waiting for your computer",
-      "formatLabel": "{height}p{rate}",
-      "formatA11y": "Format {format}",
-      "settingsA11y": "Settings",
-      "overlayPaused": "Camera paused",
-      "overlayStreaming": "Streaming",
-      "overlayDetail": "{height}p · {rate} fps"
-    },
-    "benchMenu": {
-      "encoder": "Encoder bench",
-      "network": "Network bench",
-      "switch": "Switch bench",
-      "fpsLadder": "FPS ladder",
-      "latency": "Latency bench",
-      "a11y": "Benchmarks"
-    },
-    "hud": {
-      "format": "{device} · {resolution} {subtype} to {pixelFormat} · stab {stabilization}",
-      "fps": "fps req {requested} · device {min} to {max} · measured {measured}",
-      "frames": "frames {frames} · drops late {late} buf {buffers} disc {discontinuity} other {other} · ring ovf {ringOverflow}",
-      "thermal": "thermal {thermal} · pressure {pressure}",
-      "tenSecond": "10 s: {stats}",
-      "encoder": "H.264 {profile} {width}×{height}@{rate}   {bitrate} Mbps   {slices} slices   IDR {idr}   drops {drops}",
-      "encoderErrors": "enc drop {dropped} err {errors} · send fail {sendFailures} · await-IDR skip {awaitSkips} · progressive cb {extraCallbacks} · IDR req {idrRequests}",
-      "encoderInfo": "encoder {id} · hardware {hardware} ({source})",
-      "unknown": "unknown",
-      "yes": "yes",
-      "no": "no",
-      "vtRejected": "VT rejected {property}",
-      "notStreaming": "Not streaming. Encoder failed to start.",
-      "videoChannel": "video channel",
-      "sidebandChannel": "sideband channel",
-      "connected": "{name} connected",
-      "listening": "{name} listening",
-      "warmingUp": "warming up (first {count} frames discarded)",
-      "stageHeader": "stage µs              mean    p50    p95    p99  p99.9    max",
-      "regressed": " up"
-    },
     "formats": {
-      "title": "Formats",
-      "allFormats": "All formats",
-      "deviceRow": "{name} · {type} · {count} formats",
-      "absentTypes": "Camera types not on this device",
-      "camera": "Camera",
-      "resolution": "Resolution",
-      "pixelFormat": "Pixel format",
-      "frameRate": "Frame rate",
-      "switching": "Switching",
-      "inUse": "In use",
-      "useThisFormat": "Use this format",
-      "rateFps": "{rate} fps",
-      "markedFailed": "Marked failed on this phone. {reason} Clear the mark to try it once more.",
-      "clearFailedMark": "Clear failed mark",
-      "useAnyway": "Use anyway",
-      "yes": "yes",
-      "no": "no",
       "risk": {
         "title": "Use this format?",
         "message": "{reason} It can freeze the hardware encoder, and the phone may need a restart."
-      },
-      "device": {
-        "section": "Device",
-        "type": "Type",
-        "typeValue": "{type}, {position}",
-        "lowLightBoost": "Low light boost supported",
-        "smoothAF": "Smooth AF supported",
-        "torch": "Torch",
-        "focusModes": "Focus modes",
-        "fixedFocus": "none (fixed focus)",
-        "exposureModes": "Exposure modes",
-        "constituents": "Constituents",
-        "switchOverZoom": "Switch-over zoom",
-        "formats": "Formats"
-      },
-      "detail": {
-        "section": "Format #{index}",
-        "resolution": "Resolution",
-        "mediaSubtype": "Media subtype",
-        "frameRateRanges": "Frame rate ranges",
-        "range": "{from} to {to}",
-        "binned": "Binned",
-        "videoHDR": "Video HDR",
-        "colorSpaces": "Color spaces",
-        "multiCam": "Multi-cam",
-        "iso": "ISO",
-        "exposure": "Exposure",
-        "fieldOfView": "Field of view",
-        "maxZoom": "Max zoom",
-        "stabilization": "Stabilization",
-        "none": "none",
-        "globalToneMapping": "Global tone mapping",
-        "centerStage": "Center Stage",
-        "autoFrameRate": "Auto frame rate",
-        "autoFrameRateUnavailable": "n/a (iOS 18+)",
-        "outputPixelFormat": "Output pixel format",
-        "native": "{format} (native)",
-        "converted": "{format} (converted)",
-        "conversionNote": "iOS converts this from the camera's native format, which adds a little delay."
       }
-    },
-    "settings": {
-      "title": "Settings",
-      "developerMode": "Developer mode",
-      "reset": "Reset",
-      "useAnyway": "Use anyway",
-      "clearFailedMark": "Clear failed mark",
-      "simple": {
-        "sections": {
-          "video": "Video",
-          "camera": "Camera",
-          "app": "App"
-        },
-        "videoFooter": "Sharper adds a little delay. Low latency profile streams 1080p60 at a lower bitrate.",
-        "exportStats": "Export stats",
-        "resetAll": "Reset all settings",
-        "allSettings": "All settings",
-        "allSettingsFooter": "Every setting. Options with a warning sign ask before they apply.",
-        "developerFooter": "Shows stats, benchmarks, diagnostics and private API settings.",
-        "custom": "Custom",
-        "shutterSpeed": "Shutter speed",
-        "iso": "ISO",
-        "flashlightLevel": "Flashlight level",
-        "markedFailed": "{title} is marked failed on this phone: {reason}. It is not applied until you clear the mark.",
-        "riskA11y": "Asks before it applies"
-      },
-      "all": {
-        "search": "Search {count} settings",
-        "groupHeader": "{group} ({count})",
-        "presets": "Presets",
-        "import": "Import",
-        "systemState": "System state (read-only)",
-        "threadPolicy": "Thread policy results: {results}",
-        "thisBuild": "This build: {summary}",
-        "vtKeys": "Live VideoToolbox keys: {count} ({hidden} not in the public headers)",
-        "catalogueSection": "Private key catalogue ({count} entries, never removed)",
-        "browseCatalogue": "Browse catalogue",
-        "catalogueEntry": "{kind} · {foundIn} · test: {result}",
-        "catalogueTitle": "Private catalogue"
-      },
-      "row": {
-        "risky": "Risky",
-        "private": "PRIVATE",
-        "wire": "WIRE",
-        "danger": "DANGER",
-        "failedHere": "FAILED HERE",
-        "scope": "· {scope}",
-        "explicit": "· explicit",
-        "readback": "· {value}",
-        "notSet": "not set (iOS default)",
-        "unsupported": "unsupported here: {reason}",
-        "failedOnDevice": "failed on this device: {reason}"
-      },
-      "detail": {
-        "applies": "Applies",
-        "default": "Default",
-        "currentChoice": "Current choice",
-        "readBack": "Read back",
-        "unsupported": "Unsupported here: {reason}",
-        "markedFailed": "Marked failed on this phone: {reason}. It is not applied until you clear the mark or choose it again.",
-        "storedPerCamera": "Stored per camera ({device}).",
-        "noCamera": "no camera",
-        "warning": "Warning",
-        "buildTime": "Info.plist key: change with tools/build-switch.sh in the project and rebuild. This build: {summary}",
-        "unavailable": "Unavailable: needs an entitlement Tetherly is not signed with.",
-        "value": "Value",
-        "applyValue": "Apply this value",
-        "notSet": "Not set (leave the iOS default)",
-        "backToDefault": "Back to default ({value})",
-        "applyNow": "Apply now",
-        "integer": "integer{range}",
-        "number": "number{range}",
-        "text": "text",
-        "json": "JSON"
-      },
-      "presets": {
-        "changes": "Changes ({count})",
-        "change": "{from} to {to}",
-        "apply": "Apply preset"
-      }
-    },
-    "modals": {
-      "resetSettings": {
-        "title": "Reset All Settings?",
-        "message": "Everything goes back to its default."
-      },
-      "applyWhileStreaming": {
-        "title": "Apply While Streaming?",
-        "message": "A computer is connected. Apply anyway?"
-      },
-      "settingsImported": {
-        "title": "Settings Imported",
-        "message": ""
-      },
-      "settingsImportFailed": {
-        "title": "Couldn't Import That File",
-        "message": ""
-      }
-    }
-  },
-  "microphone": {
-    "title": "Microphone",
-    "status": {
-      "starting": "Starting",
-      "ready": "Ready; the microphone turns on when the PC uses it",
-      "accessOff": "Microphone access is off in Settings",
-      "noMicrophone": "No microphone found",
-      "paused": "Microphone paused",
-      "captureStopped": "Capture stopped",
-      "streaming": "Streaming to the PC",
-      "waiting": "Waiting for the PC"
-    },
-    "loading": {
-      "starting": "Starting",
-      "waitingPermission": "Waiting for microphone permission",
-      "startingConnection": "Starting the connection",
-      "startingMicrophone": "Starting the microphone"
-    },
-    "errors": {
-      "connectionFailed": "Couldn't start the connection. Restart the app.",
-      "stopped": "The microphone stopped. {reason}",
-      "stoppedRestart": "The microphone stopped. Restart the app."
-    },
-    "notices": {
-      "saved": "Saved {file}"
-    },
-    "bench": {
-      "bufferLadderStarting": "buffer ladder starting",
-      "transportStarting": "transport bench starting"
-    },
-    "format": {
-      "input": "Input",
-      "kHz": "{rate} kHz",
-      "mono": "{rate} mono",
-      "stereo": "{rate} stereo",
-      "monoDetail": "{rate} · mono",
-      "stereoDetail": "{rate} · stereo",
-      "channels": "{rate} {count} ch"
-    },
-    "main": {
-      "needsMicrophone": "Tetherly needs the microphone to send it to your computer.",
-      "noMicrophoneFound": "No microphone found.",
-      "waitingForComputer": "Waiting for your computer",
-      "inputA11y": "Input {format}",
-      "mute": "Mute",
-      "unmute": "Unmute",
-      "settingsA11y": "Settings",
-      "overlayPaused": "Microphone paused",
-      "overlayMuted": "Muted",
-      "overlayStreaming": "Streaming",
-      "overlayDetail": "{format} · {buffer} ms"
-    },
-    "benchMenu": {
-      "startRecording": "Start recording",
-      "stopRecording": "Stop recording",
-      "bufferLadder": "Buffer ladder",
-      "network": "Network bench",
-      "a11y": "Benchmarks"
-    },
-    "hud": {
-      "format": "{format} {channels} ch {rate} Hz · IO {io} ms ({frames} frames) · in latency {latency} ms",
-      "mode": "mode {mode} · gain {gain} · buffers {min}..{max} frames",
-      "modeFixedGain": "mode {mode} · gain {gain} fixed · buffers {min}..{max} frames",
-      "grant": "{name}: asked {requested}, got {granted}",
-      "audioChannel": "audio (link realtime)",
-      "sidebandChannel": "sideband (link interactive)",
-      "throughput": "{buffers} buffers/s · {kbps} kbit/s · sent {sent} · dropped {dropped} · spills {spills} · unsent {unsent}",
-      "recording": "recording",
-      "errors": "render err {render} · discont {discontinuities} · send err {send} · ring ovf {ringOverflows} · handoff ovf {handoffOverflows}",
-      "connects": "connects {audio}/{sideband} · refused {refused} · pings {pings} · interruptions {interruptions} · routes {routes}",
-      "thermal": "thermal {thermal}",
-      "tenSecond": "10 s: {stats}",
-      "connected": "{name} connected",
-      "listening": "{name} listening",
-      "warmingUp": "warming up (first {count} buffers discarded)",
-      "stageHeader": "stage µs              mean    p50    p95    p99  p99.9    max",
-      "regressed": " up"
-    },
-    "input": {
-      "title": "Input",
-      "requestedAndGranted": "Requested and granted",
-      "asked": "asked {value}",
-      "allInputs": "All inputs",
-      "nameInUse": "{name} (in use)",
-      "summaryOne": "{type} · {channels} ch · {count} microphone",
-      "summaryMany": "{type} · {channels} ch · {count} microphones",
-      "warnings": "Warnings",
-      "microphone": "Microphone",
-      "automatic": "Automatic",
-      "position": "Position",
-      "pattern": "Pattern",
-      "sampleRate": "Sample rate",
-      "channels": "Channels",
-      "mono": "Mono",
-      "stereo": "Stereo",
-      "format": "Format",
-      "switching": "Switching",
-      "inUse": "In use",
-      "useThisInput": "Use this input",
-      "switch": "Switch",
-      "detail": {
-        "type": "Type",
-        "uid": "UID",
-        "selected": "{name} (selected)",
-        "id": "ID",
-        "location": "Location",
-        "orientation": "Orientation",
-        "patterns": "Patterns",
-        "none": "none",
-        "currentPattern": "Current pattern"
-      }
-    },
-    "settings": {
-      "title": "Settings",
-      "developerMode": "Developer mode",
-      "reset": "Reset",
-      "useAnyway": "Use anyway",
-      "clearFailedMark": "Clear failed mark",
-      "simple": {
-        "sections": {
-          "audio": "Audio",
-          "microphone": "Microphone",
-          "app": "App"
-        },
-        "audioFooter": "Lowest sends each hardware buffer as soon as the microphone fills it.",
-        "resetAll": "Reset all settings",
-        "allSettings": "All settings",
-        "allSettingsFooter": "Every setting. Options with a warning sign ask before they apply.",
-        "developerFooter": "Shows stats, benchmarks and the recorder.",
-        "custom": "Custom",
-        "markedFailed": "{title} is marked failed on this phone: {reason}. It is not applied until you clear the mark.",
-        "riskA11y": "Asks before it applies"
-      },
-      "all": {
-        "search": "Search {count} settings",
-        "groupHeader": "{group} ({count})",
-        "presets": "Presets",
-        "import": "Import",
-        "systemState": "System state (read-only)",
-        "thisBuild": "This build: {summary}",
-        "grant": "{name}: {requested} -> {granted}"
-      },
-      "export": {
-        "header": "Export",
-        "footer": "Recordings are also in the Files app, under On My iPhone.",
-        "stats": "Export stats",
-        "settings": "Export settings",
-        "recordings": "Export recordings ({count})",
-        "deleteRecordings": "Delete recordings"
-      },
-      "row": {
-        "risky": "Risky",
-        "private": "PRIVATE",
-        "wire": "WIRE",
-        "danger": "DANGER",
-        "failedHere": "FAILED HERE",
-        "scope": "· {scope}",
-        "explicit": "· explicit",
-        "readback": "· {value}",
-        "notSet": "not set (iOS default)",
-        "unsupported": "unsupported here: {reason}",
-        "failedOnDevice": "failed on this device: {reason}"
-      },
-      "detail": {
-        "applies": "Applies",
-        "default": "Default",
-        "currentChoice": "Current choice",
-        "readBack": "Read back",
-        "unsupported": "Unsupported here: {reason}",
-        "markedFailed": "Marked failed on this phone: {reason}. It is not applied until you clear the mark or choose it again.",
-        "warning": "Warning",
-        "buildTime": "Info.plist key: change it in the project and rebuild. This build: {summary}",
-        "unavailable": "Unavailable: needs an entitlement Tetherly is not signed with.",
-        "value": "Value",
-        "applyValue": "Apply this value",
-        "notSet": "Not set (leave the iOS default)",
-        "backToDefault": "Back to default ({value})",
-        "applyNow": "Apply now",
-        "integer": "integer{range}",
-        "number": "number{range}",
-        "text": "text",
-        "json": "JSON"
-      },
-      "presets": {
-        "changes": "Changes ({count})",
-        "change": "{from} to {to}",
-        "apply": "Apply preset"
-      }
-    },
-    "modals": {
-      "resetSettings": {
-        "title": "Reset All Settings?",
-        "message": "Everything goes back to its default."
-      },
-      "applyWhileStreaming": {
-        "title": "Apply While Streaming?",
-        "message": "A computer is connected. Apply anyway?"
-      },
-      "changeWhileStreaming": {
-        "title": "Switch Input While Streaming?",
-        "message": "The sound stops for a moment while the microphone restarts."
-      },
-      "settingsImported": {
-        "title": "Settings Imported",
-        "message": ""
-      },
-      "settingsImportFailed": {
-        "title": "Couldn't Import That File",
-        "message": ""
-      },
-      "deleteRecordings": {
-        "title": "Delete All Recordings?",
-        "message": "This can't be undone."
-      }
-    }
-  },
-  "photos": {
-    "title": "Photos",
-    "status": {
-      "waitingAccess": "Waiting for Photos access",
-      "allowAccess": "Allow Photos access in Settings"
-    },
-    "libraryAccess": "Library access",
-    "about": "Browse, download and upload photos from Tetherly on the PC. Works over the cable, Wi-Fi and Bluetooth; Bluetooth is slow for full-size files.",
-    "access": {
-      "all": "All photos",
-      "selected": "Selected photos",
-      "notAsked": "Not asked yet",
-      "off": "Off"
     }
   },
   "files": {
-    "cloud": {
-      "unavailableReason": "iCloud Drive can't be read directly here: Tetherly is not signed with the iCloud entitlement. Add iCloud Drive as a Location (the “...” menu) to browse it.",
-      "unavailableFileName": "iCloud Drive unavailable.txt",
-      "why": "Why"
+    "drive": {
+      "unavailable": "{name} (unavailable)",
+      "received": "Tetherly Received"
     },
     "status": {
       "waitingForPC": "Waiting for the PC",
       "connectedCable": "PC connected by cable",
       "connectedWifi": "PC connected over Wi-Fi",
       "connectedBluetooth": "PC connected over Bluetooth",
-      "connected": "PC connected",
-      "starting": "Starting",
-      "indexing": "Indexing",
-      "startingServer": "Starting the server"
-    },
-    "title": "Files",
-    "viewMode": {
-      "extraLarge": "Extra large icons",
-      "large": "Large icons",
-      "medium": "Medium icons",
-      "small": "Small icons",
-      "list": "List",
-      "details": "Details",
-      "tiles": "Tiles",
-      "content": "Content"
-    },
-    "banner": {
-      "request": "Allow access",
-      "openSettings": "Open Settings",
-      "limitedPhotos": "Select more photos",
-      "addLocation": "Add a location",
-      "scan": "Scan everything"
-    },
-    "onboarding": {
-      "welcome": "Welcome to Tetherly",
-      "step1": "Step 1 of 3: access to your libraries",
-      "step2": "Step 2 of 3: locations",
-      "step3": "Step 3 of 3: indexing",
-      "permissionsIntro": "Tetherly can show your photos, music, contacts, calendars and reminders as files. iOS asks once for each. Allow them now and the app just works afterward.",
-      "photos": {
-        "title": "Photos",
-        "detail": "Every photo and video, originals, metadata, export"
-      },
-      "music": {
-        "title": "Media and Apple Music",
-        "detail": "Your music library as files"
-      },
-      "contacts": {
-        "title": "Contacts",
-        "detail": "Each contact as a vCard"
-      },
-      "calendars": {
-        "title": "Calendars",
-        "detail": "Each calendar as iCalendar files"
-      },
-      "reminders": {
-        "title": "Reminders",
-        "detail": "Each list as iCalendar files"
-      },
-      "localNetwork": {
-        "title": "Local network",
-        "detail": "Find file servers on your Wi-Fi"
-      },
-      "permissionsFooter": "You can change any of these later in Settings, or grant them one at a time from each section.",
-      "notNow": "Not now",
-      "asking": "Asking...",
-      "allowAccess": "Allow access",
-      "locationsIntro": "iOS does not let apps open folders like On My iPhone, iCloud Drive or a connected drive on their own. You pick them once in the system dialog and Tetherly remembers each one.",
-      "locationsTip": "Tip: in the dialog, open the sidebar and pick the top of On My iPhone and iCloud Drive to grant all of each. You can add more later from the Locations pane.",
-      "chooseLocations": "Choose locations",
-      "granted": "Granted",
-      "indexingTitle": "Indexing",
-      "indexingIntro": "Tetherly is indexing the file system once and caching the result, so folders open instantly afterward with the right enabled and blocked items. This can take a little while on the first launch.",
-      "keepOpen": "Please keep Tetherly open until this finishes. It opens on its own when indexing is done.",
-      "indexingPercent": "{percent}%",
-      "indexingFolders": "Indexing {count} folders"
+      "connected": "PC connected"
     },
     "nav": {
-      "home": "Home",
-      "gallery": "Gallery",
-      "quickAccess": "Quick access",
-      "thisIPhone": "This iPhone",
       "tetherLibraries": "Tether-Libraries",
-      "tetherLocations": "Tether-Locations",
-      "tetherFiles": "Tetherly",
-      "documents": "Documents",
-      "appBundle": "App bundle",
-      "system": "System",
-      "systemLibrary": "System Library",
-      "library": "Library"
-    },
-    "actions": {
-      "openInNewTab": "Open in new tab",
-      "unpinFromQuickAccess": "Unpin from Quick access",
-      "open": "Open",
-      "copyToReceived": "Copy to Documents/Received",
-      "share": "Share",
-      "properties": "Properties",
-      "rename": "Rename",
-      "delete": "Delete",
-      "refresh": "Refresh",
-      "newFolder": "Folder",
-      "newTextDocument": "Text document",
-      "importFiles": "Import files",
-      "addLocation": "Add a location",
-      "new": "New",
-      "cut": "Cut",
-      "copy": "Copy",
-      "paste": "Paste",
-      "sortBy": "Sort by",
-      "layout": "Layout",
-      "view": "View",
-      "selectAll": "Select all",
-      "pinToQuickAccess": "Pin to Quick access",
-      "removeLocation": "Remove location",
-      "copyAsPath": "Copy as path",
-      "select": "Select"
-    },
-    "home": {
-      "quickAccess": "Quick access",
-      "pinned": "Pinned",
-      "addLocation": "Add a location",
-      "addLocationDetail": "On My iPhone, iCloud Drive, USB drives",
-      "recent": "Recent",
-      "recentEmpty": "Files you open appear here.",
-      "cantFind": {
-        "message": "It may have been moved or deleted.",
-        "title": "Can't find {name}"
-      }
-    },
-    "gallery": {
-      "unknownDate": "Unknown date",
-      "photoName": "Photo"
-    },
-    "panes": {
-      "openToPreview": "Open this item to preview it.",
-      "selectToPreview": "Select a file to preview.",
-      "itemsSelected": "{count} items selected"
-    },
-    "props": {
-      "size": "Size",
-      "dateModified": "Date modified",
-      "dateCreated": "Date created",
-      "status": "Status",
-      "page": "Page",
-      "type": "Type",
-      "location": "Location",
-      "created": "Created",
-      "modified": "Modified",
-      "contains": "Contains",
-      "sizeOfFiles": "Size of files",
-      "virtualFolder": "Virtual folder",
-      "items": "Items",
-      "access": "Access",
-      "contents": "Contents",
-      "calculating": "Calculating...",
-      "itemsCount": "{count} items",
-      "pageGeneral": "General",
-      "pageDetails": "Details",
-      "pageSecurity": "Security",
-      "filesFolders": "{files} files, {folders} folders",
-      "totals": "{bytes}, {onDisk} on disk. {files} files, {folders} folders",
-      "totalsUnreadable": ", {count} unreadable"
-    },
-    "root": {
-      "renameName": "Name",
-      "deleteMessage": "This permanently deletes them. There is no recycle bin on iPhone. Photos asks again before deleting from your library.",
-      "appName": "Tetherly",
-      "proceed": "Proceed",
-      "newTab": "New tab",
-      "closeTab": "Close tab",
-      "duplicateTab": "Duplicate tab",
-      "closeOtherTabs": "Close other tabs",
-      "navigationPane": "Navigation pane",
-      "forward": "Forward",
-      "up": "Up",
-      "search": "Search",
-      "address": "Address",
-      "editAddress": "Edit address",
-      "copyAddressAsText": "Copy address as text",
-      "order": "Order",
-      "ascending": "Ascending",
-      "descending": "Descending",
-      "sort": "Sort",
-      "details": "Details",
-      "show": "Show",
-      "detailsPane": "Details pane",
-      "previewPane": "Preview pane",
-      "itemCheckBoxes": "Item check boxes",
-      "hiddenItems": "Hidden items",
-      "inaccessibleItems": "Inaccessible items",
-      "singleTapOpens": "Open items with a single tap",
-      "selectNone": "Select none",
-      "invertSelection": "Invert selection",
-      "copyPath": "Copy path",
-      "rescanAccess": "Rescan access (new items)",
-      "fullRescanAccess": "Full rescan access",
-      "wirelessSpeedTest": "Wireless speed test",
-      "seeMore": "See more",
-      "driveServer": {
-        "readAhead": "Read ahead hint",
-        "bypassCache": "Bypass the file cache",
-        "socketBuffers": "Socket buffers",
-        "bufferDefault": "Default (4, 2, 1 MB)",
-        "bufferAutomatic": "Automatic",
-        "buffer2MB": "2 MB",
-        "buffer3MB": "3 MB",
-        "buffer6MB": "6 MB",
-        "title": "Drive server"
-      },
-      "stopIndexing": "Stop",
-      "clipboardItems": "Items on the clipboard",
-      "detailsView": "Details view",
-      "largeIconsView": "Large icons view",
-      "scanning": "Scanning",
-      "deleteOne": "Delete {name}?",
-      "deleteMany": "Delete {count} items?",
-      "addressNotFound": {
-        "title": "Tetherly can't find “{text}”.",
-        "message": "Check the spelling and try again. Paths start with /, or begin with This iPhone, Home, Gallery, Libraries or a location name."
-      },
-      "searchIn": "Search {place}",
-      "indexingStatus": "Indexing {percent}%, {count} folders",
-      "homeCount": "{pinned} pinned, {recent} recent",
-      "oneItemSelected": "1 item selected",
-      "scanningProgress": "Scanning: {files} files, {bytes}"
-    },
-    "folder": {
-      "empty": "This folder is empty.",
-      "noMatches": "No items match your search.",
-      "devicesAndDrives": "Devices and drives",
-      "searchResultsIn": "Search results in {place}",
-      "groupHeader": "{title} ({count})",
-      "driveFree": "{free} free of {total}",
-      "deselectItem": "Deselect {name}",
-      "selectItem": "Select {name}",
-      "sortAscendingSuffix": "  (ascending)",
-      "sortDescendingSuffix": "  (descending)"
+      "tetherLocations": "Tether-Locations"
     },
     "details": {
-      "title": "Title",
-      "artist": "Artist",
-      "album": "Album",
-      "genre": "Genre",
       "duration": "Duration",
-      "playCount": "Play count",
-      "persistentID": "Persistent ID",
-      "cloudItem": "Cloud item",
-      "protected": "Protected",
-      "released": "Released",
-      "identifier": "Identifier",
-      "phoneNumbers": "Phone numbers",
-      "email": "Email",
-      "organization": "Organization",
-      "account": "Account",
-      "canAddItems": "Can add items",
-      "starts": "Starts",
-      "ends": "Ends",
       "location": "Location",
       "uniformType": "Uniform type",
-      "item": "Item",
       "resources": "Resources",
       "resource": "Resource",
       "mediaType": "Media type",
@@ -887,84 +191,9 @@
       "edited": "Edited",
       "hidden": "Hidden",
       "path": "Path",
-      "probe": "Probe",
-      "type": "Type",
-      "size": "Size",
-      "sizeOnDisk": "Size on disk",
-      "created": "Created",
-      "modified": "Modified",
-      "accessed": "Accessed",
-      "attributes": "Attributes",
-      "permissions": "Permissions",
-      "owner": "Owner",
-      "group": "Group",
-      "thisAppCan": "This app can",
-      "dataProtection": "Data protection",
-      "inode": "Inode",
-      "device": "Device",
-      "hardLinks": "Hard links",
-      "linkTarget": "Link target"
+      "probe": "Probe"
     },
     "libraries": {
-      "music": {
-        "title": "Music",
-        "needsPermission": "Tetherly needs permission to show your music library.",
-        "accessOff": "Access to Media and Apple Music is off for Tetherly.",
-        "songs": "Songs",
-        "albums": "Albums",
-        "artists": "Artists",
-        "playlists": "Playlists",
-        "podcasts": "Podcasts",
-        "audiobooks": "Audiobooks",
-        "csvFileName": "Music library.csv",
-        "playlist": "Playlist",
-        "unknown": "Unknown",
-        "untitled": "Untitled",
-        "typeM4A": "M4A file",
-        "typeTrack": "Music track",
-        "metadataOnly": "Protected or not downloaded: metadata only",
-        "unknownTrack": "Unknown track.",
-        "trackGone": "This track is no longer in the library.",
-        "protectedNote": "\n\niOS does not give apps the audio of protected or cloud-only tracks.\n",
-        "cantExport": "This track can't be exported."
-      },
-      "contacts": {
-        "title": "Contacts",
-        "limited": "Limited access: only the contacts you shared are shown.",
-        "needsPermission": "Tetherly needs permission to show your contacts.",
-        "accessOff": "Access to Contacts is off for Tetherly.",
-        "allFileName": "All contacts.vcf",
-        "groupFileName": "All in this group.vcf",
-        "noName": "No name",
-        "groupExportName": "Group.vcf",
-        "contact": "Contact",
-        "unknownContact": "Unknown contact."
-      },
-      "calendars": {
-        "remindersTitle": "Reminders",
-        "calendarsTitle": "Calendars",
-        "addOnly": "Tetherly only has add-only access. Allow full access to see items.",
-        "allCalendarsFileName": "All calendars.ics",
-        "allRemindersFileName": "All reminders.ics",
-        "eventRange": "Events from one year ago to one year ahead are shown.",
-        "listGone": "This list no longer exists.",
-        "event": "Event",
-        "reminder": "Reminder",
-        "completed": "Completed",
-        "eventGone": "This event no longer exists.",
-        "reminderGone": "This reminder no longer exists.",
-        "needsPermission": "Tetherly needs permission to show your {what}.",
-        "accessOff": "Access to {what} is off for Tetherly."
-      },
-      "unknownItem": "Unknown item.",
-      "clipboard": {
-        "title": "Clipboard",
-        "empty": "The clipboard is empty.",
-        "itemGone": "This clipboard item is no longer available, or paste was not allowed.",
-        "pasteHint": "Opening an item asks iOS for permission to paste. Change count {count}.",
-        "itemFileName": "Item {n} ({type}).{ext}",
-        "exportFileName": "Clipboard item {n}.{ext}"
-      },
       "photos": {
         "title": "Photos",
         "limited": "Limited access: only the photos you picked are shown.",
@@ -1029,150 +258,6 @@
         }
       }
     },
-    "speedTest": {
-      "error": {
-        "cancelled": "cancelled",
-        "timedOut": "could not connect (timed out)",
-        "pcClosed": "the PC closed the connection",
-        "noPC": "no PC found",
-        "notConnected": "not connected",
-        "badReply": "bad reply from the PC: {reply}",
-        "echoClosed": "echo closed",
-        "uploadRefused": "upload refused"
-      },
-      "group": {
-        "same": "Protocols, over the PC's Mobile hotspot",
-        "different": "Ways to link without a cable"
-      },
-      "test": {
-        "tcp": "TCP, 4 streams",
-        "quic": "QUIC, 4 streams",
-        "udp": "UDP datagrams",
-        "http": "HTTP upload and download",
-        "rudp": "Reliable UDP (our own resending, no bytes lost)",
-        "webrtc": "WebRTC data channel",
-        "holePunch": "NAT hole punching over this Wi-Fi (how WebRTC connects)",
-        "mobileHotspot": "Windows Mobile hotspot, phone joins",
-        "wifiDirect": "Network hosted by the PC (Wi-Fi Direct), phone joins",
-        "hotspotWifi": "Phone's Personal Hotspot over Wi-Fi, PC joins",
-        "hotspotBluetooth": "Phone's Personal Hotspot over Bluetooth, PC joins",
-        "sameWifi": "Same Wi-Fi as the PC",
-        "cellular": "Internet, phone on cellular"
-      },
-      "prompt": {
-        "holePunch": {
-          "title": "NAT hole punching over this Wi-Fi",
-          "step1": "Keep this phone and the PC on your normal Wi-Fi (the one that keeps devices apart). Do not join the PC's hotspot yet.",
-          "step2": "Keep the USB cable plugged in: it only carries the two setup messages. The test data goes over Wi-Fi.",
-          "step3": "netbench must be running on the PC."
-        },
-        "mobileHotspot": {
-          "title": "Join the PC's Mobile hotspot",
-          "step1": "The PC is hosting a Wi-Fi network (Windows Mobile hotspot). Its name and password are on the PC.",
-          "step2": "On this phone, open Settings > Wi-Fi and join it.",
-          "step3": "Come back here and tap Continue."
-        },
-        "wifiDirect": {
-          "title": "Join the PC's Wi-Fi Direct network",
-          "step1": "The PC turned off Mobile hotspot and is starting its own network \"{ssid}\" (Wi-Fi Direct).",
-          "step2": "On this phone, open Settings > Wi-Fi and join \"{ssid}\" with password {password}.",
-          "step3": "If it does not appear within a minute, this PC's Wi-Fi adapter cannot host one: tap Skip."
-        },
-        "hotspotWifi": {
-          "title": "Personal Hotspot over Wi-Fi (optional)",
-          "step1": "This needs Personal Hotspot, which most carriers only allow with a working plan. If Settings has no Personal Hotspot, or it is greyed out, tap Skip.",
-          "step2": "Otherwise turn on Settings > Personal Hotspot > Allow Others to Join, with Maximize Compatibility off.",
-          "step3": "On the PC, join this phone's hotspot from the Wi-Fi menu, then tap Continue."
-        },
-        "hotspotBluetooth": {
-          "title": "Personal Hotspot over Bluetooth (optional)",
-          "step1": "Also needs Personal Hotspot; tap Skip if it is unavailable.",
-          "step2": "On the PC, leave the hotspot's Wi-Fi, pair with this phone over Bluetooth, then in Control Panel > Devices and Printers right-click this iPhone > Connect using > Access point.",
-          "step3": "Tap Continue once connected."
-        },
-        "beforeSection": "Before this test",
-        "stepNumber": "{n}.",
-        "skip": "Skip this test",
-        "stop": "Stop testing"
-      },
-      "note": {
-        "skipped": "skipped",
-        "webrtcNotRun": "not run: needs Google's WebRTC library in the app, which is waiting for approval",
-        "stopped": "stopped",
-        "skippedOrUnreachable": "skipped or could not reach the PC",
-        "cantStartWifiDirect": "could not reach the PC to start it",
-        "hotspotUnavailable": "skipped (Personal Hotspot unavailable or not joined)",
-        "isolatedWifi": "not possible here: this Wi-Fi keeps devices from reaching each other",
-        "noCellular": "not possible here: no cellular service",
-        "cableNoPC": "the PC did not connect over the cable (is netbench running and the cable plugged in?)",
-        "cableFailed": "the cable link failed",
-        "noUDPSocket": "could not open a UDP socket",
-        "noStun": "no STUN server answered the phone (UDP to the internet may be blocked)",
-        "pcNoPublicAddress": "the PC got no public address: {line}",
-        "symmetricNAT": "no path: this network's NAT gives a new public port for every destination (symmetric NAT, port {port1} vs {port2}); hole punching cannot work here without a relay",
-        "noHairpin": "no path: both share one public address and the router does not loop traffic back (no hairpinning)",
-        "noPath": "no path opened ({reason})",
-        "pathDirect": "path opened directly on the Wi-Fi",
-        "pathRouter": "path opened through {address} (through the router)",
-        "lostUp": ", {pct}% lost going up",
-        "lostDown": ", {pct}% lost coming down",
-        "failed": "failed: {error}",
-        "udpLoss": "{up}% lost going up, {down}% coming down; no resending",
-        "needsIPv4": "needs an IPv4 address for the PC",
-        "uploadNotTaken": "the PC did not take the upload",
-        "uploadIncomplete": "upload did not complete",
-        "downloadIncomplete": "download did not complete",
-        "downloadIncompleteSuffix": ", download did not complete",
-        "allArrived": "every byte arrived both ways"
-      },
-      "summary": {
-        "noneMeasured": "none measured",
-        "best": "{name} ({rate} MB/s average of both directions)",
-        "fastestProtocol": "Fastest protocol: {result}",
-        "fastestLink": "Fastest link: {result}",
-        "fastestOverall": "Fastest overall: {result}",
-        "holePunching": "Hole punching: {result}",
-        "holePunchWorks": "works, {rate} MB/s of raw UDP",
-        "holePunchFailed": "did not work ({note})",
-        "notRun": "not run"
-      },
-      "status": {
-        "punchWaiting": "Hole punching: waiting for the PC over the cable",
-        "punchStun": "Hole punching: asking a STUN server for the public address",
-        "punchOpening": "Hole punching: both sides sending to open a path",
-        "punchLatency": "Hole punching: latency",
-        "punchUp": "Hole punching: phone to PC",
-        "punchDown": "Hole punching: PC to phone",
-        "lookingForPC": "Looking for the PC",
-        "pcNotFound": "Could not find the PC",
-        "connected": "Connected to {pc} over {via}",
-        "testUp": "{name}: phone to PC",
-        "testDown": "{name}: PC to phone",
-        "udpUp": "UDP: phone to PC",
-        "udpDown": "UDP: PC to phone",
-        "rudpUp": "Reliable UDP: phone to PC",
-        "rudpDown": "Reliable UDP: PC to phone",
-        "httpUp": "HTTP: phone to PC",
-        "httpDown": "HTTP: PC to phone",
-        "initial": "Start netbench on the PC, then tap Run all tests."
-      },
-      "pcAddress": "PC address (leave blank to find it)",
-      "testing": "Testing...",
-      "runAll": "Run all tests",
-      "footer": "Compares TCP, QUIC, UDP and HTTP over the PC's Mobile hotspot, then other cable-free links. Before each step that needs you, it says what to do.",
-      "statusSection": "Status",
-      "copyResults": "Copy results",
-      "title": "Wireless speed test",
-      "rateUp": "up {rate} MB/s",
-      "rateDown": "down {rate} MB/s",
-      "latency": "{ms} ms",
-      "via": {
-        "cellular": "cellular",
-        "wifi": "Wi-Fi",
-        "ethernet": "Ethernet",
-        "network": "network"
-      }
-    },
     "fs": {
       "blockedEmpty": "iOS blocks listing this folder.{reason} There is nothing here an app can see.",
       "blockedPartial": "iOS blocks listing this folder{reason}. Showing the well-known items inside it; there may be more that apps can't see.",
@@ -1181,73 +266,14 @@
       "readOnly": "This folder is read-only for apps.",
       "linkToFolder": "Link to folder",
       "fileFolder": "File folder",
-      "readable": "Readable",
-      "dataVolume": "iPhone storage (data volume)",
-      "systemVolume": "System volume",
-      "attr": {
-        "readOnly": "Read-only",
-        "hidden": "Hidden",
-        "excludedFromBackup": "Excluded from backup",
-        "iCloudItem": "iCloud item",
-        "none": "None"
-      },
-      "access": {
-        "read": "read",
-        "write": "write",
-        "traverse": "traverse",
-        "execute": "execute",
-        "nothing": "nothing"
-      },
-      "protection": {
-        "complete": "Complete",
-        "completeUnlessOpen": "Complete unless open",
-        "untilFirstUnlock": "Until first unlock",
-        "none": "None"
-      },
       "untitled": "Untitled",
-      "blockedLocation": "iOS blocks this location for apps.{reason}",
-      "linkToSuffix": ", link to {target}",
-      "inFolder": "In {folder}",
-      "appFolders": {
-        "appStorage": "Tetherly (app storage)",
-        "documents": "Documents",
-        "received": "Received",
-        "scans": "Scans",
-        "library": "Library",
-        "applicationSupport": "Application Support",
-        "caches": "Caches",
-        "preferences": "Preferences",
-        "appBundle": "App bundle",
-        "appBundleContainer": "App bundle container",
-        "dataContainers": "Data containers (all apps)"
-      }
+      "blockedLocation": "iOS blocks this location for apps.{reason}"
     },
     "app": {
-      "phase": {
-        "loadingIndex": "Loading index",
-        "resolvingLocations": "Resolving locations",
-        "warmingUp": "Warming up",
-        "updatingAccess": "Updating access"
-      },
       "type": {
-        "libraries": "Libraries",
-        "locations": "Locations",
-        "library": "Library",
-        "notAvailable": "Not available",
         "location": "Location"
       },
-      "librariesDescription": "Your photos, music, contacts, calendars, reminders and clipboard, shown as files",
-      "locationsDescription": "Folders you picked: On My iPhone, iCloud Drive, connected and network drives",
-      "addLocationFailed": {
-        "title": "Couldn't add location",
-        "message": "The provider didn't allow a lasting bookmark for {name}."
-      },
       "defaultLocationName": "Location",
-      "rootBanner": "Your iPhone's file system. Items apps can't read are hidden; turn on View > Show > Inaccessible items to see them.",
-      "group": {
-        "available": "Available to apps",
-        "notAvailable": "Not available to any app"
-      },
       "detail": {
         "shortcutTo": "Shortcut to",
         "added": "Added",
@@ -1256,218 +282,15 @@
       "locationUnavailable": "This location can't be opened. Remove it and pick the folder again.",
       "locationsBanner": "Each location is a shortcut to its real path. Pick the root of On My iPhone, iCloud Drive or a connected drive to browse all of it. Each is remembered across relaunch.",
       "locationRemoved": "This location was removed.",
-      "busy": {
-        "opening": "Opening {name}",
-        "pasting": "Pasting {items}",
-        "preparing": "Preparing {items}",
-        "copyingToDocuments": "Copying to Documents"
-      },
       "error": {
-        "cantOpen": "Can't open {name}",
-        "providerUnavailable": "The provider didn't make {name} available.",
-        "virtualFolder": "{name} is a virtual folder.",
-        "cantCopy": "Can't copy {name}",
-        "cantReceive": "Couldn't receive {name}"
-      },
-      "paste": {
-        "cantPasteHere": "Can't paste here",
-        "readOnly": "This location is read-only.",
-        "someFailed": "Some items weren't pasted",
-        "imageName": "Pasted image",
-        "linkName": "Pasted link",
-        "textName": "Pasted text",
-        "nothing": {
-          "title": "Nothing to paste",
-          "message": "Copy or cut items first, or copy text or an image in another app."
-        },
-        "cantPaste": "Can't paste"
-      },
-      "delete": {
-        "someFailed": "Some items weren't deleted"
-      },
-      "rename": {
-        "cantRename": "Can't rename",
-        "exists": "There is already an item named {name} here.",
-        "cantRenameItem": "Can't rename {name}"
-      },
-      "create": {
-        "newFolderName": "New folder",
-        "cantCreateFolder": "Can't create a folder here",
-        "newTextDocumentName": "New text document",
-        "cantCreateFile": "Can't create a file here"
-      },
-      "import": {
-        "cantImport": "Can't import {name}"
-      },
-      "outOfReach": {
-        "voiceMemos": {
-          "name": "Voice Memos",
-          "reason": "No public API. Share a recording to Tetherly to import it."
-        },
-        "messages": {
-          "name": "Messages",
-          "reason": "No public API reads messages or attachments."
-        },
-        "mail": {
-          "name": "Mail",
-          "reason": "No public API reads mailboxes. Share attachments to import them."
-        },
-        "callHistory": {
-          "name": "Call history",
-          "reason": "No public API reads call history."
-        },
-        "safariHistoryAndBookmarks": {
-          "name": "Safari history and bookmarks",
-          "reason": "No public API reads Safari data."
-        },
-        "notes": {
-          "name": "Notes",
-          "reason": "No public API reads the Notes app."
-        },
-        "health": {
-          "name": "Health",
-          "reason": "HealthKit needs a capability Tetherly is not signed with."
-        },
-        "otherAppsFiles": {
-          "name": "Other apps' files",
-          "reason": "Each app's container is sandboxed (EPERM). Apps that share files appear under Add a location."
-        },
-        "systemLogsAndCrashReports": {
-          "name": "System logs and crash reports",
-          "reason": "Apps can read only their own log (Diagnostics) and MetricKit reports."
-        },
-        "cameraRollFolderDCIM": {
-          "name": "Camera roll folder (DCIM)",
-          "reason": "The raw media folder is sandboxed. Photos shows the same files through PhotoKit."
-        }
+        "providerUnavailable": "The provider didn't make {name} available."
       }
     }
   },
-  "contacts": {
-    "title": "Contacts",
-    "status": {
-      "waitingAccess": "Waiting for Contacts access",
-      "allowAccess": "Allow Contacts access in Settings"
-    },
-    "access": "Access",
-    "allowed": "Allowed",
-    "off": "Off",
-    "sent": "Contacts sent",
-    "about": "The PC keeps a searchable copy of your contacts and shows caller names. Names come first, photos after, then every change as you make it. Works over the cable, Wi-Fi and Bluetooth."
-  },
   "clipboard": {
-    "title": "Clipboard",
-    "status": {
-      "starting": "Starting the shortcut server",
-      "readyKeepAliveOff": "Ready, background audio is off",
-      "ready": "Ready for shortcuts"
-    },
-    "tabs": {
-      "home": "Home",
-      "shortcuts": "Shortcuts",
-      "settings": "Settings",
-      "diagnostics": "Diagnostics"
-    },
-    "home": {
-      "navTitle": "Tetherly",
-      "appSection": "App",
-      "shortcutServer": "Shortcut server",
-      "keepAlive": "Keep-alive",
-      "lastRunSection": "Last run",
-      "pcSection": "PC",
-      "name": "Name",
-      "mode": "Mode",
-      "testConnection": "Test connection",
-      "forgetPC": "Forget PC",
-      "forgetTitle": "Forget this PC?",
-      "forgetMessage": "This removes every saved network. You will need to pair again to sync.",
-      "pairWithPC": "Pair with PC",
-      "pairFooter": "Open Tetherly on Windows and scan its pairing code.",
-      "remove": "Remove",
-      "rename": "Rename",
-      "addNetwork": "Add network",
-      "networksHeader": "Wi-Fi networks",
-      "networksFooter": "The clipboard reaches the PC over Tetherly's connection (cable, Wi-Fi or Bluetooth); the pairing code only proves this phone to the PC. Hold an entry to rename it.",
-      "renameTitle": "Rename network",
-      "renamePlaceholder": "Name"
-    },
-    "pairing": {
-      "navTitle": "Pair with PC",
-      "method": "Method",
-      "scanCode": "Scan code",
-      "enterByHand": "Enter by hand",
-      "pointCamera": "Point the camera at the code in Tetherly on Windows.",
-      "pairWithLink": "Pair with link",
-      "linkHeader": "Pairing link",
-      "linkFooter": "In Tetherly on Windows, copy the pairing link and paste it here.",
-      "pcNamePlaceholder": "PC name (optional)",
-      "addressPlaceholder": "Address, for example 192.168.1.20",
-      "portPlaceholder": "Port",
-      "codePlaceholder": "Pairing code",
-      "pairWithDetails": "Pair with details",
-      "detailsHeader": "Or enter the details",
-      "saveFailed": "Could not save the pairing. Try again."
-    },
-    "camera": {
-      "none": "No camera available",
-      "noneDetail": "Enter the pairing link by hand instead.",
-      "off": "Camera access is off",
-      "offDetail": "Allow camera access in Settings to scan the code, or enter it by hand."
-    },
-    "settings": {
-      "navTitle": "Settings",
-      "debugLog": "Debug log",
-      "openDebugLog": "Open debug log",
-      "debugFooter": "Keeps the last 100 requests and clipboard reads, including their content, on this phone only. Turning it off deletes them.",
-      "fullFidelity": {
-        "title": "Full fidelity",
-        "autoLabel": "Auto",
-        "autoDetail": "Sends what the shortcut passes. Fast and stays in the background.",
-        "alwaysLabel": "Always",
-        "alwaysDetail": "Opens Tetherly to read every format. Slower but lossless."
-      },
-      "keepWindowsFormats": {
-        "title": "Keep Windows formats",
-        "autoLabel": "Auto",
-        "autoDetail": "Pastes the best iPhone format. Windows only formats are dropped.",
-        "alwaysLabel": "Always",
-        "alwaysDetail": "Opens Tetherly to keep Windows formats for pasting back on a PC."
-      }
-    },
-    "diagnostics": {
-      "navTitle": "Diagnostics",
-      "recentRuns": "Recent runs",
-      "recentRunsFooter": "Only counts, sizes, types and timings are kept. Clipboard content is never stored.",
-      "appSection": "App",
-      "protocol": "Protocol",
-      "shortcutPort": "Shortcut port",
-      "pcLink": "PC link",
-      "pcLinkValue": "data link, service \"{service}\"",
-      "mode": "Mode"
-    },
-    "debugLog": {
-      "navTitle": "Debug log",
-      "toggle": "Debug log",
-      "offFooter": "Turn it on, then run a shortcut. Entries appear here as they happen.",
-      "openTraceFiles": "Open trace files in Files",
-      "traceFooter": "One file per request with the exact bytes received and sent. Files app: On My iPhone > Tetherly > Request logs.",
-      "empty": "Nothing logged yet. Run a shortcut.",
-      "entrySummary": "{source}, {count} fields, {time}",
-      "clear": "Clear"
-    },
-    "launch": {
-      "doneHint": "Done closes Tetherly. Tap anywhere else to open it.",
-      "swipeBack": "Tetherly is running. Swipe back to your shortcut.",
-      "route": {
-        "start": "Ready",
-        "send": "Sending",
-        "receive": "Receiving",
-        "pair": "Pairing"
-      }
-    },
-    "profileChoice": {
-      "title": "More than one network works",
-      "countdown": "Pick the one to use. Keeping the checked one in {seconds} s."
+    "intents": {
+      "notSetUp": "Tetherly is not set up with a PC yet. Open Tetherly to set it up.",
+      "notConnected": "Tetherly isn't connected to your PC. Check the connection and try again."
     },
     "runtime": {
       "clipboardEmpty": "Clipboard is empty",
@@ -1475,140 +298,33 @@
       "saveFailed": "Could not save the pairing"
     },
     "statusText": {
-      "mode": {
-        "wired": "Wired (USB)",
-        "wireless": "Wireless (Wi-Fi)",
-        "unknown": "Not known yet"
-      },
-      "kind": {
-        "send": "Send",
-        "receive": "Receive",
-        "status": "Status"
-      },
       "run": {
-        "sent": "Sent",
-        "sentFullFidelity": "Sent with full fidelity",
-        "ready": "Ready to paste",
-        "done": "Copied to clipboard",
-        "empty": "PC clipboard is empty",
-        "failed": "Failed",
-        "kindStatus": "{kind}: {status}",
-        "none": "No runs yet"
-      },
-      "server": {
-        "running": "Running",
-        "stopped": "Stopped"
-      },
-      "keepAlive": {
-        "on": "On",
-        "off": "Off"
-      },
-      "connection": {
-        "defaultName": "PC",
-        "connected": "Connected to {name}",
-        "connectedMode": "Connected to {name}, {mode}",
-        "notReachable": "PC not reachable"
-      }
-    },
-    "health": {
-      "starting": {
-        "headline": "Starting",
-        "detail": "The shortcut server is not running yet."
-      },
-      "notPaired": {
-        "headline": "Not paired",
-        "detail": "Pair with Tetherly on Windows to start syncing."
-      },
-      "keepAliveOff": {
-        "headline": "Keep-alive is off",
-        "detail": "Shortcuts may open the app first. Another app may be using audio."
-      },
-      "ready": {
-        "headline": "Ready for shortcuts",
-        "detail": "Leave Tetherly running in the background."
-      },
-      "howItWorks": "Your shortcuts talk to this app on the phone, so keep it running in the background. If it was closed, the shortcut opens it once and you swipe back."
-    },
-    "pairingError": {
-      "empty": "Enter the pairing link or the fields below.",
-      "notPairingLink": "That is not a Tetherly pairing link.",
-      "wrongVersion": "This pairing link is for a different version. Update both apps.",
-      "missingHost": "Enter the PC address.",
-      "badHost": "The PC address is not valid.",
-      "badPort": "The port must be a number from 1 to 65535.",
-      "missingToken": "Enter the pairing code.",
-      "badToken": "The pairing code is not valid.",
-      "badName": "The PC name is too long."
-    },
-    "format": {
-      "bytes": "{n} B",
-      "kilobytes": "{n} KB",
-      "megabytes": "{n} MB",
-      "gigabytes": "{n} GB",
-      "terabytes": "{n} TB",
-      "milliseconds": "{n} ms",
-      "seconds": "{n} s",
-      "oneItem": "1 item",
-      "items": "{n} items",
-      "justNow": "Just now",
-      "minutesAgo": "{n} min ago",
-      "hoursAgo": "{n} h ago",
-      "daysAgo": "{n} d ago",
-      "none": "None",
-      "uti": {
-        "plainText": "plain text",
-        "link": "link",
-        "html": "HTML",
-        "richText": "rich text",
-        "png": "PNG",
-        "jpeg": "JPEG",
-        "heic": "HEIC",
-        "data": "data",
-        "windows": "Windows {name}"
+        "empty": "PC clipboard is empty"
       }
     }
   },
   "shortcuts": {
-    "navTitle": "Shortcuts",
     "addToControlCenter": "Add to Control Center",
-    "intro": "Two shortcuts sync the clipboard with your PC: Send Clipboard sends the iPhone clipboard to the PC, and Get Clipboard copies the PC clipboard to the iPhone. Install both, then add them to Control Center.",
+    "intro": "Tetherly has two actions that sync the clipboard with your PC. Get Clipboard puts the PC clipboard on your iPhone, and Set Clipboard sends your iPhone clipboard to the PC. They run in the background without opening the app.",
     "setup": {
       "button": "Setup Clipboard Sync",
-      "title": "Setup Clipboard Sync",
-      "installTitle": "Install the shortcuts",
-      "installFooter": "Each button opens the shortcut in Shortcuts. Tap Add Shortcut. If it asks for a folder, pick On My iPhone, then Tetherly.",
-      "linksLoading": "Loading the shortcut links",
-      "linksFailed": "Couldn't load the shortcut links. Check the internet connection and try again.",
-      "retry": "Try again"
+      "title": "Setup Clipboard Sync"
     },
     "send": {
-      "title": "Send Clipboard",
-      "summary": "Sends your iPhone clipboard to the PC.",
-      "addButton": "Add Send shortcut"
+      "title": "Set Clipboard",
+      "summary": "Sends your iPhone clipboard to the PC."
     },
     "receive": {
       "title": "Get Clipboard",
-      "summary": "Copies the PC clipboard to your iPhone.",
-      "addButton": "Add Receive shortcut"
+      "summary": "Puts the PC clipboard on your iPhone."
     },
     "controlCenter": {
-      "step1": "Swipe down from the top right corner to open Control Center.",
-      "step2": "Touch and hold an empty area, then tap Edit Control Center.",
-      "step3": "Tap Add a Control, then tap Shortcuts.",
-      "step4": "Pick {title}."
-    },
-    "faster": {
-      "title": "Start faster",
-      "summary": "If every run opens Tetherly first, the shortcut checks an old folder. Pick this app's folder once.",
-      "step1": "Open the Shortcuts app, touch and hold Send Clipboard, then tap Edit.",
-      "step2": "Find the Get File action that reads heartbeat.txt.",
-      "step3": "Tap its folder and pick On My iPhone, then Tetherly.",
-      "step4": "Keep the path heartbeat.txt and Error If Not Found off, then tap Done.",
-      "step5": "Do the same in Get Clipboard."
-    },
-    "heartbeat": {
-      "current": "Heartbeat file is current.",
-      "missing": "Heartbeat file is missing. Turn Clipboard on."
+      "step1": "Open Control Center: swipe down from the top right corner, or up from the bottom on an iPhone with a Home button.",
+      "step2": "Tap + at the top left, then tap Add a Control at the bottom.",
+      "step3": "Tap Shortcut, then tap Choose.",
+      "step4": "Tap Tetherly, then pick {title}.",
+      "step5": "Do the same again and pick {title}.",
+      "footer": "Control Center controls need iOS 18 or later. The Action button and Lock Screen controls work the same way: choose Shortcut, then Tetherly. Both actions are also in the Shortcuts app under Tetherly."
     }
   },
   "share": {
@@ -1625,31 +341,5 @@
     "unexpectedReply": "Tetherly gave an unexpected reply",
     "fullFidelityAlways": "Full fidelity is set to always. Set it to auto in Tetherly to share from here.",
     "sendFailed": "Could not send"
-  },
-  "status": {
-    "title": "Status",
-    "navTitle": "Status Mirror",
-    "pcConnected": "PC connected",
-    "waitingForPC": "Waiting for the PC",
-    "connectionFooter": "Open Tetherly on the PC with this iPhone plugged in. This app keeps running in the background.",
-    "debugEverySecond": "Send debug rows every second",
-    "debugEverySecondFooter": "Off: the PC gets them on every battery change and at least every 30 seconds.",
-    "batteryDebugSection": "Battery debug: every source, unrounded",
-    "battery": {
-      "section": "Battery",
-      "level": "Level",
-      "levelUnknown": "Unknown",
-      "levelPercent": "{percent}%",
-      "source": "Source",
-      "sourceExact": "Exact",
-      "sourceRounded": "Rounded to 5%",
-      "power": "Power",
-      "powerFull": "Full",
-      "powerCharging": "Charging",
-      "powerPluggedNotCharging": "Plugged in, not charging",
-      "powerOnBattery": "On battery",
-      "lowPowerMode": "Low Power Mode",
-      "thermalState": "Thermal state"
-    }
   }
 }

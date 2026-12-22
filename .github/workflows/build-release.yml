@@ -104,14 +104,23 @@ jobs:
           restore-keys: |
             swiftpm-${{ env.XTOOL_VERSION }}-${{ runner.os }}-
 
+      # app intents on here, off in local xtool builds (see Package.swift)
       - name: build the release app with xtool
         timeout-minutes: 40
+        env:
+          TETHERLY_APP_INTENTS: '1'
+          TETHERLY_CONST_VALUES: ${{ runner.temp }}/Tetherly.swiftconstvalues
         run: |
           # stdin closed: a first-run prompt fails at once instead of waiting out the job
           # the first build of a clean tree can fail once with "Failed to query serialized dependencies"
           xtool dev build -c release < /dev/null || xtool dev build -c release < /dev/null
           test -f xtool/Tetherly.app/Info.plist
           ls xtool/Tetherly.app/PlugIns
+
+      # xcode writes Metadata.appintents, xtool doesn't; iOS won't list the intents without it
+      - name: App Intents metadata
+        run: |
+          bash scripts/appintents-metadata.sh "$RUNNER_TEMP/Tetherly.swiftconstvalues"
 
       - name: pack Payload/Tetherly.app into Tetherly.ipa (unsigned)
         run: |
@@ -122,6 +131,7 @@ jobs:
           # the PC signs every bundle fresh with the user's certificate
           find "$stage/Payload" \( -name _CodeSignature -o -name embedded.mobileprovision -o -name CodeResources \) -prune -exec rm -rf {} +
           (cd "$stage" && zip -qry -X "$GITHUB_WORKSPACE/out/Tetherly.ipa" Payload)
+          unzip -l out/Tetherly.ipa | grep -F 'Metadata.appintents/' || { echo "::error::no Metadata.appintents in the IPA"; exit 1; }
           unzip -l out/Tetherly.ipa | tail -1
 
       - name: checksum

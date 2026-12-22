@@ -75,16 +75,4 @@ enum InputCatalog {
         default: return t.rawValue
         }
     }
-
-    static func report(_ inputs: [InputInfo]) -> String {
-        var lines = ["INPUTS (\(inputs.count))"]
-        for i in inputs {
-            lines.append("\(i.isCurrent ? "*" : " ") \(i.name) [\(i.type)] uid \(i.id) channels \(i.channels)")
-            for d in i.dataSources {
-                let sel = i.selectedDataSource == d.id ? " selected" : ""
-                lines.append("    source \(d.id) \(d.name) \(d.location)/\(d.orientation)\(sel) patterns \(d.supportedPatterns.joined(separator: ",")) current \(d.selectedPattern ?? "none")")
-            }
-        }
-        return lines.joined(separator: "\n")
-    }
 }

@@ -71,8 +71,3 @@ final class KeepAlivePiP {
         KeepAlive.shared.release(Self.owner)
     }
 }
-
-/// The portal hosts the PiP source layer, so this is empty.
-struct KeepAliveHost: View {
-    var body: some View { Color.clear }
-}

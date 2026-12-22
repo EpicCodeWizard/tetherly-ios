@@ -68,11 +68,6 @@ public final class AudioSessionPolicy: @unchecked Sendable {
         return !holders.values.contains(.exclusive)
     }
 
-    public var description: String {
-        lock.lock(); defer { lock.unlock() }
-        return holders.isEmpty ? "free" : holders.keys.sorted().joined(separator: ", ")
-    }
-
     /// As long as iOS allows, so the silent engine wakes about 10 times a second (the microphone's
     /// 1 ms left it at hundreds). Only while the session is free.
     func setKeepAliveIOBuffer(_ seconds: Double) {

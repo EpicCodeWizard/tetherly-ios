@@ -633,12 +633,6 @@ extension TFSIcon {
         case .gallery: return .gallery
         case .libraries: return .libraries
         case .libraryPhotos: return .photos
-        case .libraryMusic: return .music
-        case .libraryContacts: return .contacts
-        case .libraryCalendars: return .calendars
-        case .libraryReminders: return .reminder
-        case .libraryClipboard: return .clipboard
-        case .libraryDiagnostics: return .data
         }
     }
 }

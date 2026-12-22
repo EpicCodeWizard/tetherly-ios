@@ -6,14 +6,6 @@ import os
 
 private let log = Logger(subsystem: "com.tetherly.dev", category: "microphone.audio")
 
-struct GrantRow: Identifiable, Hashable, Sendable {
-    let name: String
-    let requested: String
-    let granted: String
-    var id: String { name }
-    var differs: Bool { requested != "not set" && requested != granted }
-}
-
 struct EngineState: Sendable {
     var running = false
     var unitName = ""
@@ -30,7 +22,6 @@ struct EngineState: Sendable {
     var mode = ""
     var gain: Float = 0
     var gainSettable = false
-    var grants: [GrantRow] = []
     var warnings: [String] = []
 }
 
@@ -48,7 +39,6 @@ final class AudioEngine: @unchecked Sendable {
     private(set) var state = EngineState()
     private(set) var interruption: String?
     private var observers: [NSObjectProtocol] = []
-    private var muted = false
     private var wantRunning = false
     private var deviceName = "iPhone"
     /// The input the running unit was built for; output-only route changes don't rebuild.
@@ -56,7 +46,6 @@ final class AudioEngine: @unchecked Sendable {
     private var installed: (format: cm_format, mode: Int32)?
     /// Stopped but kept (app.keepUnitWarm): the next start only re-activates and starts it.
     private var parked = false
-    var ioOverride: Double?
 
     private var settings: SettingsEngine { .shared }
 
@@ -166,7 +155,6 @@ final class AudioEngine: @unchecked Sendable {
         }
         // re-installed so the first packet carries FORMAT_CHANGED and telemetry restarts
         cm_audio_install(rt, u, inst.format, inst.mode)
-        cm_audio_set_muted(rt, muted)
         guard AudioOutputUnitStart(u) == noErr else {
             restart(reason: reason)
             return
@@ -182,12 +170,6 @@ final class AudioEngine: @unchecked Sendable {
     func dropParkedUnit() {
         guard parked, settings.bool("app.keepUnitWarm") == false else { return }
         teardown()
-    }
-
-    func setMuted(_ on: Bool) {
-        muted = on
-        cm_audio_set_muted(rt, on)
-        publishInfo(announce: true)
     }
 
     private func startNow(reason: String) {
@@ -310,7 +292,7 @@ final class AudioEngine: @unchecked Sendable {
             if let v = settings.double("sess.sampleRate"), s.preferredSampleRate != v { try s.setPreferredSampleRate(v) }
         }
         attempt("sess.ioBufferDuration", &warnings) {
-            if let v = ioOverride ?? settings.double("sess.ioBufferDuration"), s.preferredIOBufferDuration != v {
+            if let v = settings.double("sess.ioBufferDuration"), s.preferredIOBufferDuration != v {
                 try s.setPreferredIOBufferDuration(v)
             }
         }
@@ -521,7 +503,6 @@ final class AudioEngine: @unchecked Sendable {
         let cmf = cm_format(sample_rate: UInt32(rate.rounded()), channels: UInt8(got.mChannelsPerFrame == 0 ? channels : got.mChannelsPerFrame),
                             sample_format: fmt, pad: (0, 0))
         cm_audio_install(rt, u, cmf, sendMode)
-        cm_audio_set_muted(rt, muted)
         let st = AudioOutputUnitStart(u)
         if st != noErr {
             cm_audio_install(rt, nil, cm_format(), 0)
@@ -550,16 +531,6 @@ final class AudioEngine: @unchecked Sendable {
         return AudioStreamBasicDescription(mSampleRate: rate, mFormatID: kAudioFormatLinearPCM, mFormatFlags: flags,
                                            mBytesPerPacket: bytes * channels, mFramesPerPacket: 1, mBytesPerFrame: bytes * channels,
                                            mChannelsPerFrame: channels, mBitsPerChannel: bytes * 8, mReserved: 0)
-    }
-
-    static func orientationName(_ o: AVAudioSession.StereoOrientation) -> String {
-        switch o {
-        case .portrait: return "portrait"
-        case .portraitUpsideDown: return "portraitUpsideDown"
-        case .landscapeLeft: return "landscapeLeft"
-        case .landscapeRight: return "landscapeRight"
-        default: return "none"
-        }
     }
 
     static func formatName(_ f: UInt8) -> String {
@@ -593,42 +564,6 @@ final class AudioEngine: @unchecked Sendable {
         let ds = input?.selectedDataSource ?? s.inputDataSource
         state.dataSourceName = ds?.dataSourceName ?? ""
         state.polarPattern = ds?.selectedPolarPattern.map(InputCatalog.patternName) ?? ""
-
-        func req(_ id: String) -> String { settings.store.state(settings.descriptor(id)!).description }
-        var rows: [GrantRow] = []
-        rows.append(GrantRow(name: "Sample rate", requested: settings.double("sess.sampleRate").map { "\(Int($0)) Hz" } ?? "not set",
-                             granted: "\(Int(s.sampleRate)) Hz"))
-        rows.append(GrantRow(name: "IO buffer", requested: settings.double("sess.ioBufferDuration").map { String(format: "%.2f ms", $0 * 1000) } ?? "not set",
-                             granted: String(format: "%.2f ms (%d frames)", s.ioBufferDuration * 1000, state.ioFrames)))
-        rows.append(GrantRow(name: "Channels", requested: settings.int("fmt.channels").map { "\($0)" } ?? "not set",
-                             granted: "\(state.channels) of \(s.maximumInputNumberOfChannels) max"))
-        rows.append(GrantRow(name: "Format", requested: AudioEngine.formatName(settings.sampleFormat), granted: AudioEngine.formatName(state.sampleFormat)))
-        rows.append(GrantRow(name: "Category", requested: req("sess.category"), granted: s.category.rawValue))
-        rows.append(GrantRow(name: "Mode", requested: req("sess.mode"), granted: s.mode.rawValue))
-        rows.append(GrantRow(name: "Input", requested: settings.string("in.port").map { uid in s.availableInputs?.first { $0.uid == uid }?.portName ?? uid } ?? "not set",
-                             granted: state.inputName))
-        rows.append(GrantRow(name: "Microphone", requested: settings.int("in.dataSource").map { id in
-                                 s.preferredInput?.dataSources?.first { $0.dataSourceID.intValue == id }?.dataSourceName ?? "\(id)" } ?? "not set",
-                             granted: state.dataSourceName.isEmpty ? "none" : state.dataSourceName))
-        rows.append(GrantRow(name: "Polar pattern", requested: settings.string("in.polarPattern") ?? "not set",
-                             granted: state.polarPattern.isEmpty ? "none" : state.polarPattern))
-        rows.append(GrantRow(name: "Input gain", requested: settings.double("sess.inputGain").map { String(format: "%.2f", $0) } ?? "not set",
-                             granted: String(format: "%.2f%@", s.inputGain, s.isInputGainSettable ? "" : " (fixed)")))
-        rows.append(GrantRow(name: "Orientation", requested: settings.string("sess.inputOrientation") ?? "not set",
-                             granted: Self.orientationName(s.inputOrientation)))
-        rows.append(GrantRow(name: "Unit", requested: req("unit.type"), granted: state.unitName))
-        state.grants = rows
-
-        settings.setReadback("sess.sampleRate", "granted \(Int(s.sampleRate)) Hz")
-        settings.setReadback("sess.ioBufferDuration", String(format: "granted %.2f ms", s.ioBufferDuration * 1000))
-        settings.setReadback("fmt.channels", "granted \(state.channels)")
-        settings.setReadback("sess.mode", "now \(s.mode.rawValue)")
-        settings.setReadback("sess.category", "now \(s.category.rawValue)")
-        settings.setReadback("sess.inputGain", String(format: "now %.2f%@", s.inputGain, s.isInputGainSettable ? "" : ", fixed"))
-        settings.setReadback("in.port", "now \(state.inputName)")
-        settings.setReadback("in.dataSource", "now \(state.dataSourceName.isEmpty ? "none" : state.dataSourceName)")
-        settings.setReadback("in.polarPattern", "now \(state.polarPattern.isEmpty ? "none" : state.polarPattern)")
-        settings.setReadback("sess.inputOrientation", "now \(Self.orientationName(s.inputOrientation))")
     }
 
     func publishInfo(announce: Bool) {
@@ -636,7 +571,7 @@ final class AudioEngine: @unchecked Sendable {
         info.sample_format = UInt16(state.sampleFormat)
         info.sample_rate = UInt32(state.sampleRate.rounded())
         info.channels = UInt16(state.channels)
-        info.flags = (state.unitName == "VoiceProcessingIO" ? UInt16(CM_INFO_VOICE_PROCESSING) : 0) | (muted ? UInt16(CM_INFO_MUTED) : 0)
+        info.flags = (state.unitName == "VoiceProcessingIO" ? UInt16(CM_INFO_VOICE_PROCESSING) : 0)
         info.io_buffer_frames = UInt32(state.ioFrames)
         info.input_latency_us = UInt32(max(0, state.inputLatency * 1_000_000))
         let device = Array(deviceName.utf8)

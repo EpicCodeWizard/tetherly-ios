@@ -65,7 +65,6 @@ final class CaptureEngine: @unchecked Sendable {
     private var deviceName: [UInt8] = []
     private var measuredSlices: UInt32 = 0
 
-    var onProgress: (@Sendable (String) -> Void)?
     var onEncoderChanged: (@Sendable (EncoderSetup?, String?) -> Void)?
     // Confined to sessionQueue: the format the last setup was for, and whether it hung.
     private var lastSetupRate: FrameRate?
@@ -138,7 +137,6 @@ final class CaptureEngine: @unchecked Sendable {
 
     /// sessionQueue only.
     var currentDevice: AVCaptureDevice? { input?.device }
-    var hasEncoder: Bool { encoder != nil }
 
     var availablePixelFormats: [OSType] { output.availableVideoPixelFormatTypes }
 
@@ -246,7 +244,6 @@ final class CaptureEngine: @unchecked Sendable {
             sessionQueue.async { [weak self] in self?.registerLiveObjects() }
         }
         do {
-            onProgress?(L("camera.loading.preparingEncoder"))
             try installEncoder(encoderConfig, device: device, rate: sel.frameRate)
             if untested { confirmAfterStreaming(healthKey) }
         } catch {
@@ -558,13 +555,6 @@ final class CaptureEngine: @unchecked Sendable {
         for (id, err) in setup.settingResults { settings.record(id, err) }
     }
 
-    func reconfigureEncoder(_ config: EncoderConfig) throws -> EncoderSetup? {
-        guard let device = input?.device, let rate = encoderSetup?.rate else { return nil }
-        try installEncoder(config, device: device, rate: rate)
-        cf_counter_add(counters, CF_C_GENERATION, 1)
-        return encoderSetup
-    }
-
     private func swapEncoder(_ new: VTCompressionSession?, width: Int32 = 0, height: Int32 = 0, codec: VideoCodec = .h264) {
         let old = encoder
         let video = video
@@ -619,10 +609,6 @@ final class CaptureEngine: @unchecked Sendable {
         if let importance = s.int("thr.transportPrecedence") { cf_transport_set_precedence(video, Int32(clamping: importance)) }
         if let (p, c, k, pre) = s.rtPolicy("thr.captureRT") { cf_video_request_thread_rt(video, 0, p, c, k, pre) }
         if let (p, c, k, pre) = s.rtPolicy("thr.encoderRT") { cf_video_request_thread_rt(video, 1, p, c, k, pre) }
-    }
-
-    var threadPolicyResults: String {
-        "transport \(cf_transport_policy_result(video)), capture \(cf_video_thread_policy_result(video, 0)), encoder \(cf_video_thread_policy_result(video, 1)) (0 = KERN_SUCCESS, -1 = not applied)"
     }
 
     private func encoderCounters() -> String {

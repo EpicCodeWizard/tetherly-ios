@@ -7,6 +7,21 @@ import PackageDescription
 // TETHERLY_HOST_TESTS=1 builds only the Linux-testable cores and their test targets.
 let hostTests = ProcessInfo.processInfo.environment["TETHERLY_HOST_TESTS"] != nil
 
+// app intents (#if APP_INTENTS): off for local xtool builds, CI sets TETHERLY_APP_INTENTS=1
+// TETHERLY_CONST_VALUES: absolute path for the const values scripts/appintents-metadata.sh reads
+let appIntents = ProcessInfo.processInfo.environment["TETHERLY_APP_INTENTS"] == "1"
+let intentsDefine: [SwiftSetting] = appIntents ? [.define("APP_INTENTS")] : []
+let constValuesPath = ProcessInfo.processInfo.environment["TETHERLY_CONST_VALUES"] ?? ""
+let protocolsFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("scripts/appintents-protocols.json").path
+// release only: whole-module builds run one compile job, so one output file
+let constValues: [SwiftSetting] = appIntents && !constValuesPath.isEmpty ? [
+    .unsafeFlags([
+        "-Xfrontend", "-const-gather-protocols-file", "-Xfrontend", protocolsFile,
+        "-emit-const-values-path", constValuesPath,
+    ], .when(configuration: .release)),
+] : []
+
 let swift5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 // release-only flags for the camera and microphone frame and audio paths
 let fastPath: [SwiftSetting] = [
@@ -55,9 +70,6 @@ let cores: [Target] = [
     .target(name: "MicrophoneSettings"),
     // P2P link probe: USB coordination protocol, metrics, stored link (no Network.framework)
     .target(name: "LinkProbeCore", swiftSettings: swift5),
-    // route model and loss-tolerant transport (platform-free, sans-IO): path model, per-class plan,
-    // FEC + selective ARQ + chunk hashes for datagram paths, live media deadlines, stream integrity
-    .target(name: "LinkTransfer", swiftSettings: swift5),
     // permission inventory and result types (no Apple frameworks); host tests check them against Info.plist
     .target(name: "PermissionsCore", swiftSettings: swift5),
     // data link: frames, preamble, control session, mux, keepalive and the
@@ -78,7 +90,6 @@ let hostTestTargets: [Target] = [
     .testTarget(name: "MicrophoneWireTests", dependencies: ["MicrophoneWire"]),
     .testTarget(name: "MicrophoneSettingsTests", dependencies: ["MicrophoneSettings"]),
     .testTarget(name: "LinkProbeCoreTests", dependencies: ["LinkProbeCore"], swiftSettings: swift5),
-    .testTarget(name: "LinkTransferTests", dependencies: ["LinkTransfer"], swiftSettings: swift5),
     .testTarget(name: "PermissionsCoreTests", dependencies: ["PermissionsCore"], swiftSettings: swift5),
     .testTarget(name: "DataLinkCoreTests", dependencies: ["DataLinkCore"], swiftSettings: swift5),
     .testTarget(name: "PhotosWireTests", dependencies: ["PhotosWire"], swiftSettings: swift5),
@@ -104,7 +115,8 @@ let appTargets: [Target] = [
     .target(name: "StatusFeature", dependencies: ["L10n", "Common", "DataLink"], swiftSettings: swift5),
 
     // Clipboard and its share extension
-    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"], swiftSettings: swift5),
+    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"],
+            swiftSettings: swift5 + intentsDefine),
     .target(name: "Share", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
 
     // Camera
@@ -121,7 +133,6 @@ let appTargets: [Target] = [
     .target(
         name: "CameraFeature",
         dependencies: ["CameraRuntime", "CameraSettings", "Common", "DataLink", "L10n"],
-        resources: [.copy("Settings/PrivateCatalogue.json")],
         swiftSettings: fastPath
     ),
 
@@ -157,7 +168,7 @@ let appTargets: [Target] = [
         linkerSettings: [.linkedFramework("Network"), .linkedFramework("CoreBluetooth")]
     ),
 
-    // Every permission in one place: Permissions.inventory, status, request, requestAll (the onboarding calls it)
+    // every permission's status and request; setup asks one at a time
     .target(name: "Permissions", dependencies: ["PermissionsCore", "L10n"], swiftSettings: swift5),
 
     // the app: connect screen and connected screen; the features run without UI
@@ -165,8 +176,8 @@ let appTargets: [Target] = [
         name: "Tetherly",
         dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardCore", "ClipboardFeature",
                        "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
-        swiftSettings: swift5,
-        linkerSettings: linkedOnSDK18
+        swiftSettings: swift5 + intentsDefine + constValues,
+        linkerSettings: linkedOnSDK18 + (appIntents ? [.linkedFramework("AppIntents")] : [])
     ),
 ]
 

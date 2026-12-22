@@ -72,15 +72,6 @@ public enum Address: Hashable, Codable, Sendable {
     }
 }
 
-public struct Crumb: Hashable, Sendable {
-    public let title: String
-    public let address: Address
-    public init(title: String, address: Address) {
-        self.title = title
-        self.address = address
-    }
-}
-
 public struct AddressBook: Sendable {
     public var containerPath: String
     public var bundlePath: String
@@ -90,13 +81,11 @@ public struct AddressBook: Sendable {
     public var locationsTitle: String
     public var libraryTitles: [String: String]
     public var bookmarkNames: [String: String]
-    public var componentTitles: [String: String]
 
     public init(containerPath: String, bundlePath: String, appName: String = "Tetherly",
                 bundleTitle: String = "App bundle", deviceTitle: String = "This iPhone",
                 locationsTitle: String = "Locations",
-                libraryTitles: [String: String] = [:], bookmarkNames: [String: String] = [:],
-                componentTitles: [String: String] = [:]) {
+                libraryTitles: [String: String] = [:], bookmarkNames: [String: String] = [:]) {
         self.containerPath = PathUtil.standardize(containerPath)
         self.bundlePath = PathUtil.standardize(bundlePath)
         self.appName = appName
@@ -105,7 +94,6 @@ public struct AddressBook: Sendable {
         self.locationsTitle = locationsTitle
         self.libraryTitles = libraryTitles
         self.bookmarkNames = bookmarkNames
-        self.componentTitles = componentTitles
     }
 
     /// `/var` and `/private/var` name the same place on iOS.
@@ -134,56 +122,6 @@ public struct AddressBook: Sendable {
 
     private func libraryTitle(_ id: String) -> String {
         libraryTitles[id] ?? (id == Address.librariesID ? "Libraries" : id.capitalized)
-    }
-
-    private func componentTitle(_ c: String) -> String {
-        componentTitles[c] ?? Address.unescape(c)
-    }
-
-    public func crumbs(_ address: Address) -> [Crumb] {
-        switch address {
-        case .home: return [Crumb(title: "Home", address: .home)]
-        case .gallery: return [Crumb(title: "Gallery", address: .gallery)]
-        case .device: return [Crumb(title: deviceTitle, address: .device)]
-        case .locations: return [Crumb(title: locationsTitle, address: .locations)]
-        case .path(let p):
-            // the root always renders as "/" in the breadcrumb
-            let s = PathUtil.standardize(p)
-            var out = [Crumb(title: deviceTitle, address: .device), Crumb(title: "/", address: .path("/"))]
-            if s == "/" { return out }
-            var acc = ""
-            for comp in PathUtil.components(s) {
-                acc += "/" + comp
-                out.append(Crumb(title: comp, address: .path(acc)))
-            }
-            return out
-        case .app(let root, let comps):
-            var out = [Crumb(title: deviceTitle, address: .device),
-                       Crumb(title: root == .container ? appName : bundleTitle, address: .app(root, []))]
-            for i in comps.indices {
-                out.append(Crumb(title: comps[i], address: .app(root, Array(comps[...i]))))
-            }
-            return out
-        case .bookmark(let id, let comps):
-            var out = [Crumb(title: locationsTitle, address: .locations),
-                       Crumb(title: bookmarkNames[id] ?? "Location", address: .bookmark(id, []))]
-            for i in comps.indices {
-                out.append(Crumb(title: comps[i], address: .bookmark(id, Array(comps[...i]))))
-            }
-            return out
-        case .library(let id, let comps):
-            var out = [Crumb(title: libraryTitle(Address.librariesID), address: .libraries)]
-            if id == Address.librariesID { return out }
-            out.append(Crumb(title: libraryTitle(id), address: .library(id, [])))
-            for i in comps.indices {
-                out.append(Crumb(title: componentTitle(comps[i]), address: .library(id, Array(comps[...i]))))
-            }
-            return out
-        }
-    }
-
-    public func title(_ address: Address) -> String {
-        crumbs(address).last?.title ?? ""
     }
 
     public func text(_ address: Address) -> String {

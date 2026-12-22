@@ -4,8 +4,7 @@ public enum IconKind: String, Codable, Sendable, Hashable {
     case folder, image, video, audio, pdf, text, code, archive, word, excel, powerpoint, font
     case executable, calendar, contact, web, data, system, disk, generic, link
     case device, drive, home, gallery, libraries
-    case libraryPhotos, libraryMusic, libraryContacts, libraryCalendars, libraryReminders
-    case libraryDiagnostics, libraryClipboard
+    case libraryPhotos
 }
 
 public enum EntryTarget: Hashable, Sendable {

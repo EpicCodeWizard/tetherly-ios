@@ -109,10 +109,4 @@ bool cf_video_connected(cf_video *v);
 bool cf_sideband_connected(cf_video *v);
 uint32_t cf_video_level(cf_video *v);
 
-// ---- Transport benchmark (loopback, not the real ports) ----
-
-int cf_bench_bsd_send(uint32_t size, uint32_t count, uint32_t gap_us, bool nonblocking, uint64_t *out_ticks);
-
-int cf_bench_connect_drain(uint16_t port);
-
 #endif

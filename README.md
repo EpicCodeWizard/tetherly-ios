@@ -69,7 +69,7 @@ Run the host tests:
 TETHERLY_HOST_TESTS=1 swift test
 ```
 
-They build only the platform-free cores and their tests, so they run on Linux without the iOS SDK. The cores cover the wire formats, settings, the link probe and the transfer logic.
+They build only the platform-free cores and their tests, so they run on Linux without the iOS SDK. The cores cover the wire formats, settings and the link probe.
 
 `protocol/test-vectors` holds the vectors shared with the Windows app. Its `linkxfer` tests read them from a checkout of this repo next to it.
 
@@ -82,7 +82,6 @@ Sources/Tetherly/             the app: connect and connected screens, setup, QR 
 Sources/<Feature>Feature/     one library target per feature
 Sources/DataLink*/            the data link (cable, Wi-Fi and Bluetooth carriers)
 Sources/LinkProbe*/           the phone's half of the Wi-Fi link probe
-Sources/LinkTransfer/         datagram transfer and the route model
 Sources/*Wire/, *Core/        platform-free wire formats and logic, tested on the host
 Sources/*Settings/            camera and microphone settings models, tested on the host
 Sources/*Runtime/             the C camera and microphone frame and audio paths

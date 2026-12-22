@@ -117,6 +117,31 @@ public enum ItemMapping {
         return items
     }
 
+    /// One item from Set Clipboard's input. Text becomes text or a link like the upload's text field,
+    /// images go unnamed, anything else is a file.
+    public static func item(uti: String, filename: String?, data: Data) -> ClipItem? {
+        if textUTIs.contains(uti) {
+            guard !data.isEmpty else { return nil }
+            let string = String(decoding: data, as: UTF8.self)
+            let kind = isSingleAbsoluteURL(string) ? UTI.url : UTI.plainText
+            return ClipItem([ClipRepresentation(uti: kind, data: data)])
+        }
+        if uti == UTI.url {
+            guard !data.isEmpty else { return nil }
+            return ClipItem([ClipRepresentation(uti: UTI.url, data: data)])
+        }
+        if data.isEmpty && filename == nil { return nil }
+        let name: String?
+        if isPhoto(uti) {
+            name = FileNames.wireSafe(filename).map { FileNames.withExtension($0, uti: uti) }
+        } else {
+            name = isImage(uti) ? nil : FileNames.wireSafe(filename)
+        }
+        return ClipItem([ClipRepresentation(uti: uti, name: name, data: data)])
+    }
+
+    static let textUTIs: Set<String> = ["public.plain-text", "public.utf8-plain-text", "public.text"]
+
     static func isImage(_ uti: String) -> Bool { imageUTIs.contains(uti) }
 
     static func isPhoto(_ uti: String) -> Bool { uti == UTI.jpeg || uti == "public.heic" || uti == "public.heif" }

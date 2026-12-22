@@ -585,8 +585,13 @@ public final class FilesServer: @unchecked Sendable {
     /// STAT returns a link to a writable app folder, so the PC's tester can test writes on a fresh install.
     static let benchScratchPath = "/.tether-bench/scratch"
 
+    /// served by the router outside the drive's root, never listed
+    static var benchScratchReal: String {
+        PathUtil.standardize((NSTemporaryDirectory() as NSString).appendingPathComponent("tether-bench-scratch"))
+    }
+
     static func benchScratchDir() -> String? {
-        let dir = (NSTemporaryDirectory() as NSString).appendingPathComponent("tether-bench-scratch")
+        let dir = benchScratchReal
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: dir, isDirectory: &isDir), isDir.boolValue else { return nil }

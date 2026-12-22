@@ -2,27 +2,17 @@
 import AVFoundation
 import Contacts
 import CoreBluetooth
-import EventKit
-import MediaPlayer
 import Network
 import Photos
 import UIKit
 import UserNotifications
 
-/// One place that knows every permission the app can need.
+/// Every permission the app can need. Setup asks one at a time with `request`.
 ///
-///     let report = await Permissions.requestAll { p in ... }
-///     if !report.allRequiredGranted { show(report.needsSettings); Permissions.openSettings() }
-///
-/// Nothing here runs by itself. `requestAll` shows one system dialog at a time and waits for each answer.
-/// Every item is checked against the running bundle first: asking for a permission whose usage
-/// description is missing from Info.plist would terminate the app, so such an item is reported as
-/// `.missingFromPlist` and never asked.
+/// Each item is checked against the running bundle first: asking without its usage description
+/// in Info.plist would terminate the app, so it is reported as `.missingFromPlist` and never asked.
 @MainActor
 public enum Permissions {
-    /// Static data, one entry per item.
-    public static var inventory: [PermissionItem] { PermissionInventory.items }
-
     // MARK: Status
 
     /// Current authorization. Local network keeps the last answer setup observed (the system has no API to read it).
@@ -43,9 +33,6 @@ public enum Permissions {
         case .photos: return map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         case .photosAddOnly: return map(PHPhotoLibrary.authorizationStatus(for: .addOnly))
         case .contacts: return map(CNContactStore.authorizationStatus(for: .contacts))
-        case .calendars: return map(EKEventStore.authorizationStatus(for: .event))
-        case .reminders: return map(EKEventStore.authorizationStatus(for: .reminder))
-        case .music: return map(MPMediaLibrary.authorizationStatus())
         case .bluetooth: return map(CBManager.authorization)
         case .notifications:
             let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -67,12 +54,6 @@ public enum Permissions {
         case .backgroundModes: return .granted
         default: return .notApplicable
         }
-    }
-
-    public static func statusAll() async -> [PermissionID: PermissionStatus] {
-        var out: [PermissionID: PermissionStatus] = [:]
-        for item in PermissionInventory.items { out[item.id] = await status(item.id) }
-        return out
     }
 
     // MARK: Request
@@ -135,14 +116,6 @@ public enum Permissions {
             granted = (await PHPhotoLibrary.requestAuthorization(for: .addOnly)).isGranted
         case .contacts:
             granted = (try? await CNContactStore().requestAccess(for: .contacts)) ?? false
-        case .calendars:
-            granted = (try? await EKEventStore().requestFullAccessToEvents()) ?? false
-        case .reminders:
-            granted = (try? await EKEventStore().requestFullAccessToReminders()) ?? false
-        case .music:
-            granted = await withCheckedContinuation { c in
-                MPMediaLibrary.requestAuthorization { c.resume(returning: $0 == .authorized) }
-            }
         case .notifications:
             granted = (try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
@@ -152,33 +125,6 @@ public enum Permissions {
         let after = await status(id)
         let outcome: PermissionOutcome = after == .limited ? .limited : (granted ? .granted : .denied)
         return PermissionResult(id: id, outcome: outcome, status: after)
-    }
-
-    /// Asks for every required and optional item in `PermissionInventory.requestOrder`, one dialog at a time.
-    /// Items that cannot be asked (paste, Settings toggles, configuration, entitlements, unused items) are in the
-    /// report too, with the outcome that says why.
-    public static func requestAll(progress: (@MainActor (PermissionProgress) -> Void)? = nil) async -> PermissionsReport {
-        let order = PermissionInventory.requestOrder.filter { PermissionInventory.item($0).isRequestable }
-        var results: [PermissionResult] = []
-        for (i, id) in order.enumerated() {
-            progress?(PermissionProgress(index: i + 1, total: order.count, id: id, stage: .willAsk))
-            let r = await request(id)
-            results.append(r)
-            progress?(PermissionProgress(index: i + 1, total: order.count, id: id, stage: .finished(r)))
-        }
-        for item in PermissionInventory.items where !order.contains(item.id) {
-            results.append(await request(item.id))
-        }
-        return PermissionsReport(results: results)
-    }
-
-    /// Opens the main Settings app through the private `App-Prefs:` scheme (sideloaded, so that is
-    /// fine), else this app's page when iOS refuses it.
-    @discardableResult
-    public static func openSettings() async -> Bool {
-        if let root = URL(string: "App-Prefs:"), await UIApplication.shared.open(root) { return true }
-        guard let url = URL(string: UIApplication.openSettingsURLString) else { return false }
-        return await UIApplication.shared.open(url)
     }
 
     // MARK: Helpers
@@ -226,25 +172,6 @@ public enum Permissions {
     private static func map(_ s: CNAuthorizationStatus) -> PermissionStatus {
         // .limited (selected contacts) is iOS 18.0; the baseline is 17.0
         if #available(iOS 18.0, *), s == .limited { return .limited }
-        switch s {
-        case .authorized: return .granted
-        case .denied: return .denied
-        case .restricted: return .restricted
-        default: return .notDetermined
-        }
-    }
-
-    private static func map(_ s: EKAuthorizationStatus) -> PermissionStatus {
-        switch s {
-        case .fullAccess: return .granted
-        case .writeOnly: return .limited
-        case .denied: return .denied
-        case .restricted: return .restricted
-        default: return .notDetermined
-        }
-    }
-
-    private static func map(_ s: MPMediaLibraryAuthorizationStatus) -> PermissionStatus {
         switch s {
         case .authorized: return .granted
         case .denied: return .denied

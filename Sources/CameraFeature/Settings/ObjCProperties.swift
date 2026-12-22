@@ -11,7 +11,6 @@ struct ObjCProp: Sendable, Hashable, Identifiable {
     let name: String
     let kind: Kind
     let readOnly: Bool
-    let isPublic: Bool
     var id: String { "\(declaringClass).\(name)" }
 
     var valueKind: ValueKind {
@@ -33,10 +32,8 @@ struct ObjCProp: Sendable, Hashable, Identifiable {
 }
 
 /// Runtime enumeration and KVC behind an Objective-C exception barrier, so a bad key can't crash the app.
+/// Only names in the public SDK headers (PublicAPI.objcProperties) are listed or touched.
 enum ObjCProperties {
-    static let publicRoots = ["AVCaptureDevice", "AVCaptureDeviceFormat", "AVCaptureSession", "AVCaptureConnection",
-                              "AVCaptureOutput", "AVCaptureVideoDataOutput", "AVCaptureDeviceInput"]
-
     static func properties(of object: AnyObject) -> [ObjCProp] {
         var chain: [AnyClass] = []
         var c: AnyClass? = object_getClass(object)
@@ -56,12 +53,12 @@ enum ObjCProperties {
             for i in 0..<Int(count) {
                 let p = list[i]
                 let name = String(cString: property_getName(p))
-                guard !seen.contains(name), let attrs = property_getAttributes(p).map({ String(cString: $0) }) else { continue }
+                guard publicNames.contains(name), !seen.contains(name), let attrs = property_getAttributes(p).map({ String(cString: $0) }) else { continue }
                 seen.insert(name)
                 let parts = attrs.split(separator: ",").map(String.init)
                 let type = parts.first.map { String($0.dropFirst()) } ?? ""
                 out.append(ObjCProp(declaringClass: NSStringFromClass(cls), name: name, kind: kind(of: type),
-                                    readOnly: parts.contains("R"), isPublic: publicNames.contains(name)))
+                                    readOnly: parts.contains("R")))
             }
         }
         return out.sorted { $0.name < $1.name }
@@ -115,20 +112,5 @@ enum ObjCProperties {
         }
         guard let boxed else { return "value \(value) does not fit type \(prop.kind)" }
         return cf_objc_try { (object as AnyObject).setValue(boxed, forKey: prop.name) }
-    }
-
-    static func writeRaw(_ object: AnyObject, key: String, value: SettingValue) -> String? {
-        let boxed: Any
-        switch value {
-        case .bool(let b): boxed = NSNumber(value: b)
-        case .int(let i): boxed = NSNumber(value: i)
-        case .double(let d): boxed = NSNumber(value: d)
-        case .string(let s): boxed = s as NSString
-        default: return "only bool/int/double/string values are supported for KVC"
-        }
-        guard (object as AnyObject).responds(to: NSSelectorFromString("set" + key.prefix(1).uppercased() + key.dropFirst() + ":")) else {
-            return "no setter for \(key) on \(type(of: object))"
-        }
-        return cf_objc_try { (object as AnyObject).setValue(boxed, forKey: key) }
     }
 }

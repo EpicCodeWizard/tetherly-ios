@@ -87,7 +87,6 @@ struct VTKeyInfo: Sendable, Hashable, Identifiable {
     let maximum: Double?
     let values: [String]    // enumeration values (descriptions)
     let liveValue: String   // VTSessionCopyProperty after warm-up, or "status N"
-    let isPublic: Bool      // named in the public SDK headers
     var id: String { key }
 }
 
@@ -186,21 +185,12 @@ enum FormatHealth {
 
     static func finishAttempt() { UserDefaults.standard.removeObject(forKey: inProgressKey) }
 
-    static let timingFailurePrefix = "FPS ladder: encoder can't keep up"
-
-    static func isTimingFailure(_ key: String) -> Bool {
-        if case .failed(let why)? = status(key) { return why.hasPrefix(timingFailurePrefix) }
-        return false
-    }
-
-    static func clear(_ key: String) { UserDefaults.standard.removeObject(forKey: prefix + key) }
-
     private static let clearedMark = "cleared"
 
-    /// The user cleared a failed mark (seeded ones included): untested again, one more attempt allowed.
+    /// The PC confirmed a failed format (seeded ones included): untested again, one more attempt allowed.
     static func clearFailure(_ key: String) {
         UserDefaults.standard.set(clearedMark, forKey: prefix + key)
-        bootCheckpoint("formatHealth \(key) failed mark cleared by the user")
+        bootCheckpoint("formatHealth \(key) failed mark cleared from the PC")
     }
 
     /// At launch: an attempt that never finished means the app or the phone died during it.
@@ -252,19 +242,6 @@ enum StreamLimits {
             return "\(width)×\(height) @ \(Int(fps.rounded())) fps failed on test: \(why)."
         }
         return nil
-    }
-
-    static func warning(width: Int32, height: Int32, fps: Double) -> String? {
-        guard refusal(width: width, height: height, fps: fps) == nil else { return nil }
-        if case .ok(let note)? = FormatHealth.status(FormatHealth.key(width, height, fps)) {
-            return note.contains("rare slow frames")
-                ? "Streams, but may stutter: a few frames take much longer to encode."
-                : nil
-        }
-        if fps > 60.01 {
-            return "Untested at this frame rate. It may freeze the encoder. Run the FPS ladder to test it."
-        }
-        return "Untested at this frame rate."
     }
 }
 
@@ -568,7 +545,8 @@ enum VideoEncoder {
         var supported: CFDictionary?
         guard VTSessionCopySupportedPropertyDictionary(session, supportedPropertyDictionaryOut: &supported) == noErr,
               let dict = supported as? [String: Any] else { return [] }
-        return dict.keys.sorted().map { key in
+        // keys missing from the public headers are never read or set
+        return dict.keys.filter { PublicAPI.vtKeys.contains($0) }.sorted().map { key in
             let attrs = dict[key] as? [String: Any] ?? [:]
             let type = (attrs[kVTPropertyTypeKey as String] as? String).map { $0.replacingOccurrences(of: "PropertyType_", with: "") } ?? "?"
             let rw = (attrs[kVTPropertyReadWriteStatusKey as String] as? String).map { $0.replacingOccurrences(of: "PropertyReadWriteStatus_", with: "") } ?? "?"
@@ -577,7 +555,7 @@ enum VideoEncoder {
             let values = (attrs[kVTPropertySupportedValueListKey as String] as? [Any])?.map { "\($0)" } ?? []
             let (status, live) = copyPropertyStatus(session, key as CFString)
             return VTKeyInfo(key: key, type: type, readWrite: rw, minimum: minimum, maximum: maximum, values: values,
-                             liveValue: live.map(describe) ?? "status \(status)", isPublic: PublicAPI.vtKeys.contains(key))
+                             liveValue: live.map(describe) ?? "status \(status)")
         }
     }
 

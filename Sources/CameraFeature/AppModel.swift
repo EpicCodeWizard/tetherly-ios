@@ -15,30 +15,16 @@ final class AppModel {
     enum Phase: Equatable { case starting, unauthorized, noCamera, running }
 
     private(set) var phase: Phase = .starting
-    private(set) var loadingStatus = L("camera.loading.starting")
-    private(set) var notice: String?
     private(set) var cameraPaused = false
-    /// Applies still running on the session queue; buttons spin and stay disabled above zero.
-    private(set) var pendingApplies = 0
-    var isApplying: Bool { pendingApplies > 0 }
     private(set) var devices: [DeviceInfo] = []
     private(set) var absentDeviceTypes: [String] = []
     private(set) var outputPixelFormats: [OSType] = []
     private(set) var applied: AppliedState?
-    private(set) var lastError: String?
     private(set) var telemetry = TelemetrySnapshot()
-    private(set) var thermal = ProcessInfo.processInfo.thermalState.name
     private(set) var pressure = "nominal"
-    var previewEnabled = true {
-        didSet { background.renderer.enabled = previewEnabled }
-    }
     private(set) var backgroundStatus = ""
     private(set) var inBackground = false
-    private(set) var transportError: String?
-    private(set) var benchStatus: String?
-    private(set) var benchResults: [String] = []
     private(set) var encoderSetup: EncoderSetup?
-    private(set) var lastRebuildMillis: Double?
 
     @ObservationIgnored let engine = CaptureEngine()
     @ObservationIgnored let background = BackgroundCamera()
@@ -72,7 +58,6 @@ final class AppModel {
         }
         parts.append("BACKGROUND " + backgroundStatus)
         parts.append(telemetryReport)
-        parts.append(contentsOf: benchResults)
         return parts.joined(separator: "\n\n")
     }
 
@@ -101,7 +86,6 @@ final class AppModel {
         case .notDetermined:
             guard !requestingAccess else { return }
             requestingAccess = true
-            loadingStatus = L("camera.loading.waitingPermission")
             Task {
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
                 requestingAccess = false
@@ -133,8 +117,6 @@ final class AppModel {
     }
 
     func apply(_ sel: CaptureSelection) {
-        pendingApplies += 1
-        if phase == .starting { loadingStatus = L("camera.loading.startingCamera") }
         let engine = engine
         engine.sessionQueue.async {
             bootCheckpoint("apply: begin")
@@ -162,39 +144,24 @@ final class AppModel {
         SettingsEngine.shared.onChange = { [weak self] d in
             Task { @MainActor in self?.settingChanged(d) }
         }
-        engine.onEncoderChanged = { [weak self] setup, error in
-            Task { @MainActor in
-                self?.encoderSetup = setup
-                self?.lastError = error
-            }
+        engine.onEncoderChanged = { [weak self] setup, _ in
+            Task { @MainActor in self?.encoderSetup = setup }
         }
         engine.setPreview(background.renderer)
         engine.installSessionObservers()
         background.onChange = { [weak self] in self?.refreshBackgroundStatus() }
         background.start()
-        engine.onProgress = { [weak self] status in
-            Task { @MainActor in
-                if self?.phase == .starting { self?.loadingStatus = status }
-            }
-        }
-        loadingStatus = L("camera.loading.startingConnection")
         bootCheckpoint("boot: starting transport")
         let err = engine.startTransport(deviceName: UIDevice.current.name)
         bootCheckpoint("boot: transport started, status \(err)")
         if err != 0 {
-            transportError = L("camera.errors.connectionFailed")
             log.error("Transport start failed: \(String(cString: strerror(err)), privacy: .public)")
         } else {
             // the data link's "camera" channels go to the transport from now on
             CameraLink.shared.attach(engine.video)
         }
-        loadingStatus = L("camera.loading.findingCameras")
         aggregator.start { [weak self] snap in
             Task { @MainActor in self?.telemetryUpdated(snap) }
-        }
-        NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            let name = ProcessInfo.processInfo.thermalState.name
-            MainActor.assumeIsolated { self?.thermal = name }
         }
         engine.sessionQueue.async {
             // default camera first; the full catalogue is probed after the first apply
@@ -268,7 +235,6 @@ final class AppModel {
             break
         }
         let done = DispatchSemaphore(value: 0)
-        pendingApplies += 1
         engine.sessionQueue.async {
             var failure: String?
             switch d.scope {
@@ -293,7 +259,6 @@ final class AppModel {
                 engine.onEncoderChanged?(engine.encoderSetup, "SETTING \(id): \(failure)")
             }
             done.signal()
-            Task { @MainActor in self.pendingApplies = max(0, self.pendingApplies - 1) }
         }
         guard gated else { return }
         // watchdog for gated applies (encoder rebuilds have their own)
@@ -301,11 +266,6 @@ final class AppModel {
             if done.wait(timeout: .now() + 8) == .timedOut {
                 SettingsEngine.shared.store.markFailed(id, "apply did not finish within 8 s")
                 bootCheckpoint("settings: gated \(id) apply hung > 8 s; marked failed on this device")
-                Task { @MainActor in
-                    let message = L("camera.errors.settingFroze")
-                    self.lastError = message
-                    self.notice = message
-                }
             }
         }
     }
@@ -327,32 +287,6 @@ final class AppModel {
         }
     }
 
-    var userMessage: String? {
-        if let transportError { return transportError }
-        if let notice { return notice }
-        if phase == .running, encoderSetup == nil, benchStatus == nil {
-            if let first = lastError?.split(separator: "\n").first.map(String.init) {
-                let trimmed = first.range(of: #"^[A-Z ]+: "#, options: .regularExpression).map { String(first[$0.upperBound...]) } ?? first
-                return L("camera.errors.streamingStopped", ["reason": trimmed])
-            }
-            return L("camera.errors.streamingStoppedRestart")
-        }
-        return nil
-    }
-
-    func dismissNotice() { notice = nil }
-
-    func previewTorchLevel(_ level: Double) {
-        let engine = engine
-        engine.sessionQueue.async {
-            guard let d = engine.currentDevice, d.hasTorch, d.torchMode == .on else { return }
-            let clamped = Float(min(max(level, 0.01), Double(AVCaptureDevice.maxAvailableTorchLevel)))
-            guard (try? d.lockForConfiguration()) != nil else { return }
-            try? d.setTorchModeOn(level: clamped)
-            d.unlockForConfiguration()
-        }
-    }
-
     /// Applies dev.torchMode and dev.torchLevel now; returns once the session queue has, so an
     /// answer built afterwards carries the result (iOS refuses the torch when the phone is hot).
     func applyTorchNow() async {
@@ -370,7 +304,6 @@ final class AppModel {
         ScreenAwake.shared.set("camera", phase == .running && idleTimerWanted)
         VideoEncoder.setupTimeout = SettingsEngine.shared.double("enc.setupTimeout") ?? 10
         let engine = engine
-        pendingApplies += 1
         engine.sessionQueue.async {
             engine.applySocketSettings()
             engine.applyThreadSettings()
@@ -378,7 +311,6 @@ final class AppModel {
             do { try engine.reapplyEncoderSettings() } catch {
                 engine.onEncoderChanged?(engine.encoderSetup, "SETTINGS: \(error.localizedDescription)")
             }
-            Task { @MainActor in self.pendingApplies = max(0, self.pendingApplies - 1) }
         }
     }
 
@@ -476,30 +408,15 @@ final class AppModel {
         pollProfileRequest()
         watchdogs(snap)
         refreshBackgroundStatus()
-        // During a bench the bench owns the rebuild measurements (it pairs each with its switch).
-        if benchStatus == nil, let ms = engine.collectRebuild() { lastRebuildMillis = ms }
+        _ = engine.collectRebuild()
         let slices = UInt32(snap.avgSlices.rounded())
         guard slices > 0 else { return }
         let engine = engine
         engine.sessionQueue.async { engine.setMeasuredSlices(slices) }
     }
 
-    func runEncoderBench() {
-        guard benchStatus == nil else { return }
-        benchStatus = L("camera.bench.encoderStarting")
-        let engine = engine
-        let aggregator = aggregator
-        engine.sessionQueue.async {
-            let result = Benchmarks.runEncoder(engine: engine, aggregator: aggregator) { status in
-                Task { @MainActor in self.benchStatus = status }
-            }
-            let setup = engine.encoderSetup
-            Task { @MainActor in self.benchFinished(result, setup: setup) }
-        }
-    }
-
     private func watchdogs(_ snap: TelemetrySnapshot) {
-        guard phase == .running, benchStatus == nil else { return }
+        guard phase == .running else { return }
         let now = Date()
         if snap.framesTotal != lastFrames {
             lastFrames = snap.framesTotal
@@ -518,66 +435,6 @@ final class AppModel {
                 engine.sessionQueue.async { engine.recoverEncoder(reason: "\(delta) encoder errors in 0.1 s") }
             }
         }
-    }
-
-    func runLatencyBench() {
-        guard benchStatus == nil, let base = applied?.selection else { return }
-        benchStatus = L("camera.bench.latencyStarting")
-        let engine = engine
-        let aggregator = aggregator
-        let preview = background.renderer
-        engine.sessionQueue.async {
-            let result = Benchmarks.runLatency(engine: engine, aggregator: aggregator, base: base, preview: preview) { status in
-                Task { @MainActor in self.benchStatus = status }
-            }
-            let setup = engine.encoderSetup
-            Task { @MainActor in self.benchFinished(result, setup: setup) }
-        }
-    }
-
-    func runFPSLadder() {
-        guard benchStatus == nil else { return }
-        benchStatus = L("camera.bench.fpsLadderStarting")
-        let engine = engine
-        let aggregator = aggregator
-        engine.sessionQueue.async {
-            let result = Benchmarks.runLadder(engine: engine, aggregator: aggregator) { status in
-                Task { @MainActor in self.benchStatus = status }
-            }
-            let setup = engine.encoderSetup
-            Task { @MainActor in self.benchFinished(result, setup: setup) }
-        }
-    }
-
-    func runSwitchBench() {
-        guard benchStatus == nil else { return }
-        benchStatus = L("camera.bench.switchStarting")
-        let engine = engine
-        engine.sessionQueue.async {
-            let result = Benchmarks.runSwitches(engine: engine) { status in
-                Task { @MainActor in self.benchStatus = status }
-            }
-            let setup = engine.encoderSetup
-            Task { @MainActor in self.benchFinished(result, setup: setup) }
-        }
-    }
-
-    func runTransportBench() {
-        guard benchStatus == nil else { return }
-        benchStatus = L("camera.bench.transportStarting")
-        DispatchQueue.global(qos: .userInitiated).async {
-            let result = Benchmarks.runTransport { status in
-                Task { @MainActor in self.benchStatus = status }
-            }
-            Task { @MainActor in self.benchFinished(result, setup: nil) }
-        }
-    }
-
-    private func benchFinished(_ result: String, setup: EncoderSetup?) {
-        benchStatus = nil
-        if let setup { encoderSetup = setup }
-        benchResults.append(result)
-        for line in result.split(separator: "\n") { log.info("\(line, privacy: .public)") }
     }
 
     func applyProfileSelection(reason: String) {
@@ -634,7 +491,6 @@ final class AppModel {
     }
 
     private func finishApply(_ result: Result<AppliedState, any Error>, pixelFormats: [OSType], engineSetup: EncoderSetup?) {
-        pendingApplies = max(0, pendingApplies - 1)
         bootCheckpoint("finishApply on main")
         let firstApply = outputPixelFormats.isEmpty
         outputPixelFormats = pixelFormats
@@ -642,11 +498,9 @@ final class AppModel {
         case .success(let state):
             applied = state
             encoderSetup = engineSetup
-            lastError = nil
             observePressure(deviceID: state.selection.deviceID)
             for w in state.warnings { log.warning("\(w, privacy: .public)") }
         case .failure(let error):
-            lastError = error.localizedDescription
             log.error("apply failed: \(error.localizedDescription, privacy: .public)")
         }
         phase = applied == nil ? .noCamera : .running

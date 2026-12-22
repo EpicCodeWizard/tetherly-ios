@@ -27,7 +27,6 @@
 #define NAME_MAX_BYTES 1024
 #define TX_BYTES 65536
 #define RX_BYTES CM_MAX_MESSAGE_SIZE
-#define RECORDER_BYTES (8u << 20)
 
 #define CL _Alignas(64)
 
@@ -60,10 +59,7 @@ struct cm_audio {
     send_state io_send;
     cm_ring *io_ring;
     uint64_t *counters;
-    cm_byte_ring *rec_ring;
-    uint32_t recording;   // atomic
     uint32_t muted;       // atomic
-    uint32_t peak_bits[2];  // atomic, float bits
     // Opus (low class links): encoded inline here. libopus with USE_ALLOCA never allocates, locks
     // or makes a syscall, and a 5 ms CELT mono frame at complexity 5 costs tens of microseconds,
     // so no encoder thread (and no extra hop) is needed.
@@ -141,7 +137,6 @@ cm_audio *cm_audio_create(void) {
     a->counters = cm_counters_create();
     a->io_ring = cm_ring_create(4096);
     a->sender_ring = cm_ring_create(4096);
-    a->rec_ring = cm_byte_ring_create(RECORDER_BYTES);
     // Every buffer the audio thread touches is allocated and faulted in here, never later.
     posix_memalign((void **)&a->pkt, 64, PACKET_BYTES);
     memset(a->pkt, 0, PACKET_BYTES);
@@ -189,18 +184,8 @@ cm_audio *cm_audio_create(void) {
 uint64_t *cm_audio_counters(cm_audio *a) { return a->counters; }
 cm_ring *cm_audio_io_ring(cm_audio *a) { return a->io_ring; }
 cm_ring *cm_audio_sender_ring(cm_audio *a) { return a->sender_ring; }
-cm_byte_ring *cm_audio_recorder_ring(cm_audio *a) { return a->rec_ring; }
-uint64_t cm_audio_generation(cm_audio *a) { return __atomic_load_n(&a->generation, __ATOMIC_ACQUIRE); }
 
 void cm_audio_set_muted(cm_audio *a, bool muted) { __atomic_store_n(&a->muted, muted ? 1 : 0, __ATOMIC_RELAXED); }
-void cm_audio_set_recording(cm_audio *a, bool on) { __atomic_store_n(&a->recording, on ? 1 : 0, __ATOMIC_RELEASE); }
-
-void cm_audio_take_peaks(cm_audio *a, float out[2]) {
-    for (int c = 0; c < 2; c++) {
-        uint32_t bits = __atomic_exchange_n(&a->peak_bits[c], 0, __ATOMIC_RELAXED);
-        memcpy(&out[c], &bits, 4);
-    }
-}
 
 void cm_audio_set_sender_policy(cm_audio *a, uint32_t period_us, uint32_t computation_us, uint32_t constraint_us,
                                 bool join_workgroup) {
@@ -208,11 +193,6 @@ void cm_audio_set_sender_policy(cm_audio *a, uint32_t period_us, uint32_t comput
     a->sender_computation_us = computation_us;
     a->sender_constraint_us = constraint_us;
     a->sender_join = join_workgroup ? 1 : 0;
-}
-
-void cm_audio_sender_status(cm_audio *a, int32_t *policy, int32_t *workgroup) {
-    *policy = __atomic_load_n(&a->sender_policy_result, __ATOMIC_RELAXED);
-    *workgroup = __atomic_load_n(&a->sender_wg_result, __ATOMIC_RELAXED);
 }
 
 
@@ -248,66 +228,6 @@ static uint32_t send_packet(cm_audio *a, send_state *s, uint8_t *pkt, size_t len
     return outcome;
 }
 
-
-static float sample_peak(const uint8_t *p, uint32_t frames, uint32_t channels, uint8_t fmt, int ch) {
-    float peak = 0;
-    if ((uint32_t)ch >= channels) return 0;
-    switch (fmt) {
-    case CM_FMT_F32: {
-        const float *s = (const float *)p;
-        for (uint32_t i = 0; i < frames; i++) {
-            float v = fabsf(s[i * channels + (uint32_t)ch]);
-            if (v > peak) peak = v;
-        }
-        break;
-    }
-    case CM_FMT_S16: {
-        const int16_t *s = (const int16_t *)p;
-        int32_t m = 0;
-        for (uint32_t i = 0; i < frames; i++) {
-            int32_t v = s[i * channels + (uint32_t)ch];
-            if (v < 0) v = -v;
-            if (v > m) m = v;
-        }
-        peak = (float)m / 32768.0f;
-        break;
-    }
-    case CM_FMT_S24: {
-        int32_t m = 0;
-        for (uint32_t i = 0; i < frames; i++) {
-            const uint8_t *b = p + ((size_t)i * channels + (uint32_t)ch) * 3;
-            int32_t v = (int32_t)((uint32_t)b[0] << 8 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 24) >> 8;
-            if (v < 0) v = -v;
-            if (v > m) m = v;
-        }
-        peak = (float)m / 8388608.0f;
-        break;
-    }
-    case CM_FMT_S32: {
-        const int32_t *s = (const int32_t *)p;
-        int64_t m = 0;
-        for (uint32_t i = 0; i < frames; i++) {
-            int64_t v = s[i * channels + (uint32_t)ch];
-            if (v < 0) v = -v;
-            if (v > m) m = v;
-        }
-        peak = (float)((double)m / 2147483648.0);
-        break;
-    }
-    }
-    return peak;
-}
-
-static void update_peak(cm_audio *a, int ch, float v) {
-    uint32_t old_bits = __atomic_load_n(&a->peak_bits[ch], __ATOMIC_RELAXED);
-    float old;
-    memcpy(&old, &old_bits, 4);
-    if (v > old) {
-        uint32_t bits;
-        memcpy(&bits, &v, 4);
-        __atomic_store_n(&a->peak_bits[ch], bits, __ATOMIC_RELAXED);
-    }
-}
 
 // The input callback's Opus path: the buffer joins the encoder's FIFO and every whole frame goes
 // out at once as its own packet (seq +1 each, so the PC conceals exactly the frames it misses).
@@ -421,12 +341,7 @@ static OSStatus input_callback(void *ref, AudioUnitRenderActionFlags *flags, con
     if (__atomic_load_n(&a->muted, __ATOMIC_RELAXED)) {
         memset(payload, 0, bytes);
         pflags |= CM_PKT_MUTED;
-    } else {
-        update_peak(a, 0, sample_peak(payload, frames, a->fmt.channels, a->fmt.sample_format, 0));
-        if (a->fmt.channels > 1) update_peak(a, 1, sample_peak(payload, frames, a->fmt.channels, a->fmt.sample_format, 1));
     }
-    if (__atomic_load_n(&a->recording, __ATOMIC_RELAXED) && !cm_byte_ring_write(a->rec_ring, payload, bytes))
-        cm_counter_add(a->counters, CM_C_REC_DROPPED, 1);
 
     // A new connection restarts seq at 1; the first packet it gets carries no stale spill.
     const uint32_t cg = __atomic_load_n(&a->conn_gen, __ATOMIC_ACQUIRE);
@@ -602,29 +517,6 @@ void cm_audio_install(cm_audio *a, AudioUnit unit, cm_format fmt, int send_mode)
     }
     __atomic_add_fetch(&a->generation, 1, __ATOMIC_ACQ_REL);
     __atomic_store_n(&a->unit, unit, __ATOMIC_RELEASE);
-}
-
-
-static int make_listener(uint16_t port, int *err) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) {
-        *err = errno;
-        return -1;
-    }
-    int one = 1;
-    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    struct sockaddr_in addr = {0};
-    addr.sin_len = sizeof addr;
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(port);
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(fd, (struct sockaddr *)&addr, sizeof addr) != 0 || listen(fd, 1) != 0) {
-        *err = errno;
-        close(fd);
-        return -1;
-    }
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
-    return fd;
 }
 
 // -1 fields keep the OS default. SO_NOSIGPIPE and non-blocking mode are always applied.
@@ -1016,61 +908,3 @@ void cm_transport_set_info(cm_audio *a, const cm_stream_info *info, const uint8_
 
 bool cm_audio_connected(cm_audio *a) { return __atomic_load_n(&a->audio_fd, __ATOMIC_RELAXED) >= 0; }
 bool cm_sideband_connected(cm_audio *a) { return __atomic_load_n(&a->side_up, __ATOMIC_RELAXED) != 0; }
-
-
-static void *drain_main(void *arg) {
-    int fd = (int)(intptr_t)arg;
-    static uint8_t sink[1 << 16];
-    while (recv(fd, sink, sizeof sink, 0) > 0) {}
-    close(fd);
-    return NULL;
-}
-
-int cm_bench_send(uint32_t size, uint32_t count, uint32_t gap_us, uint64_t *out_ticks) {
-    int err = 0;
-    int l = make_listener(0, &err);
-    if (l < 0) return err;
-    struct sockaddr_in addr = {0};
-    socklen_t alen = sizeof addr;
-    getsockname(l, (struct sockaddr *)&addr, &alen);
-    int c = socket(AF_INET, SOCK_STREAM, 0);
-    if (c < 0 || connect(c, (struct sockaddr *)&addr, sizeof addr) != 0) {
-        err = errno;
-        if (c >= 0) close(c);
-        close(l);
-        return err;
-    }
-    pthread_t t;
-    if ((err = pthread_create(&t, NULL, drain_main, (void *)(intptr_t)c)) != 0) {
-        close(c);
-        close(l);
-        return err;
-    }
-    pthread_detach(t);
-    struct pollfd p = {.fd = l, .events = POLLIN};
-    poll(&p, 1, 1000);
-    int s = accept(l, NULL, NULL);
-    close(l);
-    if (s < 0) return errno;
-    int one = 1, sndbuf = 8192;
-    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-    setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
-    setsockopt(s, SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof sndbuf);
-    fcntl(s, F_SETFL, fcntl(s, F_GETFL) | O_NONBLOCK);
-    uint8_t *payload = malloc(size);
-    memset(payload, 0x5A, size);
-    for (uint32_t i = 0; i < count; i++) {
-        uint64_t t0 = mach_continuous_time();
-        size_t off = 0;
-        while (off < size) {
-            ssize_t w = send(s, payload + off, size - off, MSG_DONTWAIT);
-            if (w > 0) off += (size_t)w;
-            else if (w < 0 && errno != EAGAIN && errno != EINTR) break;
-        }
-        out_ticks[i] = mach_continuous_time() - t0;
-        if (gap_us) usleep(gap_us);
-    }
-    free(payload);
-    close(s);
-    return 0;
-}

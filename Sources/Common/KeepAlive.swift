@@ -108,11 +108,6 @@ public final class KeepAlive: NSObject {
     }
 
     public var isEngineRunning: Bool { (engine?.isRunning ?? false) && (player?.isPlaying ?? false) }
-    public var isHeld: Bool { !holders.isEmpty }
-    public var summary: String {
-        let names = holders.keys.sorted().joined(separator: ", ")
-        return names.isEmpty ? "Off" : "On for \(names)"
-    }
 
     @discardableResult
     public func observeEngine(_ handler: @escaping (Bool) -> Void) -> UUID {

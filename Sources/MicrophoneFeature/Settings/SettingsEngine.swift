@@ -8,8 +8,6 @@ final class SettingsEngine: @unchecked Sendable {
 
     let store: SettingsStore
     let staticByID: [String: SettingDescriptor]
-    private let lock = NSLock()
-    private var readbacks: [String: String] = [:]
     var onChange: (@Sendable (SettingDescriptor) -> Void)?
 
     private init() {
@@ -23,9 +21,6 @@ final class SettingsEngine: @unchecked Sendable {
 
     func descriptor(_ id: String) -> SettingDescriptor? { staticByID[id] }
     var allDescriptors: [SettingDescriptor] { StaticCatalogue.all }
-    /// The microphone has no private API settings, so every user sees the whole list.
-    var userDescriptors: [SettingDescriptor] { allDescriptors }
-    var descriptorsByID: [String: SettingDescriptor] { staticByID }
 
     // MARK: Values
 
@@ -39,9 +34,6 @@ final class SettingsEngine: @unchecked Sendable {
     func int(_ id: String) -> Int? { value(id)?.intValue.map { Int($0) } }
     func double(_ id: String) -> Double? { value(id)?.doubleValue }
     func string(_ id: String) -> String? { value(id)?.stringValue }
-
-    func setReadback(_ id: String, _ text: String) { lock.withLock { readbacks[id] = text } }
-    func readback(_ id: String) -> String? { lock.withLock { readbacks[id] } }
 
     func record(_ id: String, _ error: String?) {
         if let error {
@@ -110,12 +102,6 @@ final class SettingsEngine: @unchecked Sendable {
         }
     }
 
-    func systemStateLines() -> [String] {
-        [
-            "Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled ? "on" : "off")",
-            "Thermal state: \(ProcessInfo.processInfo.thermalState.name)",
-        ]
-    }
 }
 
 extension ProcessInfo.ThermalState {
@@ -127,13 +113,5 @@ extension ProcessInfo.ThermalState {
         case .critical: "critical"
         @unknown default: "unknown"
         }
-    }
-}
-
-enum BuildFlags {
-    static var summary: String {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let modes = (info["UIBackgroundModes"] as? [String]) ?? []
-        return "background modes [\(modes.joined(separator: ", "))]"
     }
 }

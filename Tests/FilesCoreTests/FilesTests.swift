@@ -496,7 +496,7 @@ private func Glibc_or_Darwin_close(_ fd: Int32) {
     }
 }
 
-// MARK: Virtual roots + router (Tether-Libraries / Tether-Locations)
+// MARK: The drive root + router (library roots, location roots, unavailable roots)
 
 private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
     let rootNodes: [TFSVirtualNode]
@@ -527,13 +527,16 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try? Data(Array(UInt8(0)...UInt8(15))).write(to: root.appendingPathComponent("hello.txt"))
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        try? Data([7, 8, 9]).write(to: root.appendingPathComponent("sub/inner.bin"))
         return (root, FilesDiskBackend(base: root.path))
     }
 
+    // "Lib" stands for a library root (Photos), "Docs" for a picked location at the backend's /sub
     private func makeSource() -> MockVirtualSource {
         let roots = [
-            TFSVirtualNode(name: "Tether-Libraries", isDir: true, handle: "lib"),
-            TFSVirtualNode(name: "Tether-Locations", isDir: true, handle: "loc"),
+            TFSVirtualNode(name: "Lib", isDir: true, handle: "lib"),
+            TFSVirtualNode(name: "Docs", isDir: true, icon: .drive, realPath: "/sub"),
+            TFSVirtualNode(name: "Gone (unavailable)", isDir: true, icon: .drive, unavailable: true),
         ]
         let child: [String: [TFSVirtualNode]] = [
             "lib": [TFSVirtualNode(name: "Photos", isDir: true, handle: "lib/photos"),
@@ -542,7 +545,6 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
                     // over-read bug); the router must clamp the read to the declared size.
                     TFSVirtualNode(name: "Overshoot.bin", isDir: false, size: 3, handle: "leaf:over")],
             "lib/photos": [TFSVirtualNode(name: "IMG_0001.HEIC", isDir: false, size: 10, handle: "leaf:img")],
-            "loc": [],   // no granted locations
         ]
         let leaves: [String: [UInt8]] = [
             "leaf:img": Array(UInt8(0)...UInt8(9)),
@@ -559,56 +561,94 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
         defer { try? FileManager.default.removeItem(at: root) }
         let source = makeSource()
         let router = FilesRouter(real: real, virtual: source)
-        #expect(router.enumerate("/Tether-Libraries/Photos").1.map(\.name) == ["IMG_0001.HEIC"])
+        #expect(router.enumerate("/Lib/Photos").1.map(\.name) == ["IMG_0001.HEIC"])
         let afterListing = source.childrenCalls
         for _ in 0..<50 {
-            let (st, bytes) = router.read("/Tether-Libraries/Photos/IMG_0001.HEIC", offset: 2, length: 3)
+            let (st, bytes) = router.read("/Lib/Photos/IMG_0001.HEIC", offset: 2, length: 3)
             #expect(st == .ok)
             #expect(bytes == [2, 3, 4])
         }
-        #expect(router.stat("/Tether-Libraries/Photos/IMG_0001.HEIC").1?.size == 10)
+        #expect(router.stat("/Lib/Photos/IMG_0001.HEIC").1?.size == 10)
         #expect(source.childrenCalls == afterListing)   // all served from resolved paths
         // A path never listed still resolves (walks once, then is cached).
-        #expect(router.read("/Tether-Libraries/All contacts.vcf", offset: 0, length: 5).1 == Array("BEGIN".utf8))
+        #expect(router.read("/Lib/All contacts.vcf", offset: 0, length: 5).1 == Array("BEGIN".utf8))
         let afterFirst = source.childrenCalls
-        _ = router.read("/Tether-Libraries/All contacts.vcf", offset: 0, length: 5)
+        _ = router.read("/Lib/All contacts.vcf", offset: 0, length: 5)
         #expect(source.childrenCalls == afterFirst)
     }
 
-    @Test func rootListingIncludesBothVirtualFolders() {
+    @Test func rootListsOnlyTheRoots() {
         let (root, real) = makeReal()
         defer { try? FileManager.default.removeItem(at: root) }
         let router = FilesRouter(real: real, virtual: makeSource())
         let (status, entries) = router.enumerate("/")
         #expect(status == .ok)
-        let names = entries.map(\.name)
-        #expect(names.contains("hello.txt"))          // real children still served
-        #expect(names.contains("sub"))
-        #expect(names.contains("Tether-Libraries"))    // virtual roots appended
-        #expect(names.contains("Tether-Locations"))
-        #expect(entries.first { $0.name == "Tether-Libraries" }?.isDir == true)
+        #expect(entries.map(\.name) == ["Lib", "Docs", "Gone (unavailable)"])   // no real children of "/"
+        let docs = entries.first { $0.name == "Docs" }
+        #expect(docs?.isDir == true)
+        #expect(docs?.isSymlink == false)          // a plain folder, not a link to its real path
+        #expect(docs?.readOnly == false)           // writable inside
+        #expect(entries.first { $0.name == "Gone (unavailable)" }?.readOnly == true)
+        #expect(router.stat("/").1?.isDir == true)
+        #expect(router.stat("/Docs").1?.name == "Docs")
     }
 
-    @Test func routesVirtualVsRealPaths() {
+    @Test func routesLibraryLocationAndUnavailableRoots() {
         let (root, real) = makeReal()
         defer { try? FileManager.default.removeItem(at: root) }
         let router = FilesRouter(real: real, virtual: makeSource())
 
-        // Virtual: Tether-Libraries lists the mock sources.
-        let lib = router.enumerate("/Tether-Libraries")
+        let lib = router.enumerate("/Lib")
         #expect(lib.0 == .ok)
         #expect(lib.1.map(\.name) == ["Photos", "All contacts.vcf", "Overshoot.bin"])
         #expect(lib.1.first?.isDir == true)
-        #expect(router.enumerate("/Tether-Libraries/Photos").1.map(\.name) == ["IMG_0001.HEIC"])
+        #expect(router.enumerate("/Lib/Photos").1.map(\.name) == ["IMG_0001.HEIC"])
 
-        // Real: a real subdir still routes to the real backend.
-        #expect(router.enumerate("/sub").0 == .ok)
-        #expect(router.stat("/hello.txt").0 == .ok)
-        #expect(router.stat("/hello.txt").1?.size == 16)
+        // a location serves its real folder in place
+        #expect(router.enumerate("/Docs").1.map(\.name) == ["inner.bin"])
+        #expect(router.stat("/Docs/inner.bin").1?.size == 3)
+        #expect(router.read("/Docs/inner.bin", offset: 1, length: 9).1 == [8, 9])
+        #expect(router.streamPath("/Docs/inner.bin") == root.appendingPathComponent("sub/inner.bin").path)
+        // Windows paths ignore case
+        #expect(router.stat("/docs/inner.bin").0 == .ok)
 
-        // An empty virtual folder lists nothing but is Ok.
-        #expect(router.enumerate("/Tether-Locations").0 == .ok)
-        #expect(router.enumerate("/Tether-Locations").1.isEmpty)
+        // nothing outside the roots, and no climbing out of a location
+        #expect(router.stat("/hello.txt").0 == .notFound)
+        #expect(router.enumerate("/sub").0 == .notFound)
+        #expect(router.stat("/Docs/../hello.txt").0 == .notFound)
+
+        // an unresolved bookmark is listed but never opened
+        #expect(router.enumerate("/Gone (unavailable)").0 == .accessDenied)
+        #expect(router.stat("/Gone (unavailable)/x").0 == .notFound)
+    }
+
+    @Test func writesInsideALocationReachItsRealFolder() {
+        let (root, real) = makeReal()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let router = FilesRouter(real: real, virtual: makeSource())
+        #expect(router.create("/Docs/new.txt", directory: false) == .ok)
+        #expect(router.write("/Docs/new.txt", offset: 0, data: Array("hi".utf8)).1 == 2)
+        #expect(router.create("/Docs/folder", directory: true) == .ok)
+        #expect(router.rename("/Docs/new.txt", to: "/Docs/folder/moved.txt") == .ok)
+        #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("sub/folder/moved.txt").path))
+        #expect(router.truncate("/Docs/folder/moved.txt", size: 1) == .ok)
+        #expect(router.stat("/Docs/folder/moved.txt").1?.size == 1)
+        #expect(router.delete("/Docs/folder/moved.txt") == .ok)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("sub/folder/moved.txt").path))
+
+        // the root and its entries are fixed; library trees are read-only
+        #expect(router.create("/new", directory: true) == .accessDenied)
+        #expect(router.delete("/Docs") == .accessDenied)
+        #expect(router.rename("/Docs", to: "/Other") == .accessDenied)
+        #expect(router.setAttributes("/Docs", modified: 0, flags: 0) == .accessDenied)
+        #expect(router.write("/Lib/x", offset: 0, data: [1]).0 == .accessDenied)
+        #expect(router.rename("/Docs/inner.bin", to: "/Lib/inner.bin") == .accessDenied)
+        #expect(router.create("/Gone (unavailable)/x", directory: false) == .accessDenied)
+    }
+
+    @Test func rootNamesAreUniqueIgnoringCase() {
+        #expect(TFSRootNames.unique(["Photos", "Downloads", "downloads", "Photos", "a/b", "", "Downloads"])
+                == ["Photos", "Downloads", "downloads (2)", "Photos (2)", "a-b", "-", "Downloads (3)"])
     }
 
     @Test func statAndReadVirtualLeaves() {
@@ -616,17 +656,17 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
         defer { try? FileManager.default.removeItem(at: root) }
         let router = FilesRouter(real: real, virtual: makeSource())
 
-        #expect(router.stat("/Tether-Libraries/Photos").1?.isDir == true)
-        let leaf = router.stat("/Tether-Libraries/Photos/IMG_0001.HEIC")
+        #expect(router.stat("/Lib/Photos").1?.isDir == true)
+        let leaf = router.stat("/Lib/Photos/IMG_0001.HEIC")
         #expect(leaf.0 == .ok)
         #expect(leaf.1?.isDir == false)
         #expect(leaf.1?.size == 10)
-        #expect(router.stat("/Tether-Libraries/nope").0 == .notFound)
+        #expect(router.stat("/Lib/nope").0 == .notFound)
 
-        #expect(router.read("/Tether-Libraries/Photos/IMG_0001.HEIC", offset: 0, length: 100).1 == Array(UInt8(0)...UInt8(9)))
-        #expect(router.read("/Tether-Libraries/Photos/IMG_0001.HEIC", offset: 2, length: 3).1 == [2, 3, 4])
-        #expect(router.read("/Tether-Libraries/Photos", offset: 0, length: 10).0 == .accessDenied)   // a folder
-        #expect(router.read("/Tether-Libraries/Photos/none", offset: 0, length: 10).0 == .notFound)
+        #expect(router.read("/Lib/Photos/IMG_0001.HEIC", offset: 0, length: 100).1 == Array(UInt8(0)...UInt8(9)))
+        #expect(router.read("/Lib/Photos/IMG_0001.HEIC", offset: 2, length: 3).1 == [2, 3, 4])
+        #expect(router.read("/Lib/Photos", offset: 0, length: 10).0 == .accessDenied)   // a folder
+        #expect(router.read("/Lib/Photos/none", offset: 0, length: 10).0 == .notFound)
     }
 
     @Test func virtualLeafSizeMatchesReadBytes() {
@@ -636,14 +676,14 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
 
         // The invariant cfapi needs: a leaf's reported size equals the total bytes a full read returns,
         // so the cloud placeholder is sized correctly and hydrates (no "metadata corrupt" error).
-        for path in ["/Tether-Libraries/All contacts.vcf", "/Tether-Libraries/Photos/IMG_0001.HEIC"] {
+        for path in ["/Lib/All contacts.vcf", "/Lib/Photos/IMG_0001.HEIC"] {
             let size = router.stat(path).1?.size
             let full = router.read(path, offset: 0, length: .max).1
             #expect(size == UInt64(full.count), "size == read bytes for \(path)")
             #expect((size ?? 0) > 0, "a leaf with content never reports size 0 for \(path)")
         }
         // A range read within the declared size returns exactly that slice.
-        #expect(router.read("/Tether-Libraries/Photos/IMG_0001.HEIC", offset: 3, length: 4).1 == [3, 4, 5, 6])
+        #expect(router.read("/Lib/Photos/IMG_0001.HEIC", offset: 3, length: 4).1 == [3, 4, 5, 6])
     }
 
     @Test func readNeverExceedsDeclaredSize() {
@@ -653,10 +693,10 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
 
         // The source would hand back 10 bytes, but the leaf declared size 3: the router clamps so a
         // full read returns exactly the declared 3 bytes (cfapi rejects an over-read as corrupt).
-        #expect(router.stat("/Tether-Libraries/Overshoot.bin").1?.size == 3)
-        #expect(router.read("/Tether-Libraries/Overshoot.bin", offset: 0, length: 100).1 == [0, 1, 2])
-        #expect(router.read("/Tether-Libraries/Overshoot.bin", offset: 1, length: 100).1 == [1, 2])
-        #expect(router.read("/Tether-Libraries/Overshoot.bin", offset: 3, length: 100).1.isEmpty)
+        #expect(router.stat("/Lib/Overshoot.bin").1?.size == 3)
+        #expect(router.read("/Lib/Overshoot.bin", offset: 0, length: 100).1 == [0, 1, 2])
+        #expect(router.read("/Lib/Overshoot.bin", offset: 1, length: 100).1 == [1, 2])
+        #expect(router.read("/Lib/Overshoot.bin", offset: 3, length: 100).1.isEmpty)
     }
 
     @Test func hugeOffsetOnAVirtualLeafReturnsEmptyWithoutTrapping() {
@@ -664,7 +704,7 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
         defer { try? FileManager.default.removeItem(at: root) }
         let router = FilesRouter(real: real, virtual: makeSource())
         // A client-controlled offset > Int.max must not crash the readLeaf slice.
-        let r = router.read("/Tether-Libraries/All contacts.vcf", offset: 0x8000_0000_0000_0000, length: 100)
+        let r = router.read("/Lib/All contacts.vcf", offset: 0x8000_0000_0000_0000, length: 100)
         #expect(r.0 == .ok)
         #expect(r.1.isEmpty)
     }
@@ -675,7 +715,7 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
         let router = FilesRouter(real: real, virtual: makeSource())
         // Drive the TREE path: every leaf the walk emits must read back exactly its declared size (the
         // contacts over-read regression was a tree chunk sizing a leaf that READ then over-returned).
-        _ = router.walkTree(root: "/Tether-Libraries") { dir, entries, _ in
+        _ = router.walkTree(root: "/Lib") { dir, entries, _ in
             for e in entries where !e.isDir {
                 let path = dir == "/" ? "/" + e.name : dir + "/" + e.name
                 let read = router.read(path, offset: 0, length: .max).1
@@ -686,7 +726,7 @@ private final class MockVirtualSource: FilesVirtualSource, @unchecked Sendable {
     }
 }
 
-// MARK: Device info, stable library filenames, and Tether-Locations symlinks
+// MARK: Device info, stable library filenames, and links inside locations
 
 private struct StubBackend: FilesBackend {
     let info: TFSDeviceInfo
@@ -738,38 +778,46 @@ private struct StubBackend: FilesBackend {
         #expect(d?.info == deviceInfoVector)
     }
 
-    @Test func stableNamesAreOrderIndependentAndCollisionFree() {
-        let items = [(id: "A", base: "John Smith"), (id: "B", base: "John Smith"), (id: "C", base: "Jane Doe")]
-        let m1 = StableNames.assign(items, ext: "vcf")
-        let m2 = StableNames.assign(items.reversed(), ext: "vcf")
-        #expect(m1 == m2)                                  // order-independent: same id -> same filename
-        #expect(m1["C"] == "Jane Doe.vcf")                 // a unique base keeps the plain name
-        #expect(m1["A"] != m1["B"])                        // colliding names get distinct, stable files
-        #expect(Set(m1.values).count == 3)                 // all unique
-        #expect(m1["A"]?.hasPrefix("John Smith (") == true && m1["A"]?.hasSuffix(").vcf") == true)
+    @Test func linksInsideALocationPointIntoTheDrive() {
+        let backend = LinkStubBackend()
+        let roots = [TFSVirtualNode(name: "Docs", isDir: true, realPath: "/real/docs")]
+        let router = FilesRouter(real: backend, virtual: MockVirtualSource(rootNodes: roots, childMap: [:], leafBytes: [:]))
+        let byName = Dictionary(uniqueKeysWithValues: router.enumerate("/Docs").1.map { ($0.name, $0) })
+        #expect(byName["inside"]?.isSymlink == true)
+        #expect(byName["inside"]?.symlinkTarget == "/Docs/a/b")     // the drive's path, not the phone's
+        #expect(byName["outside"]?.isSymlink == false)              // served as what it points at
+        #expect(byName["outside"]?.symlinkTarget == "")
+        #expect(byName["relative"]?.symlinkTarget == "../x")        // relative targets resolve on the PC
+        #expect(backend.paths.last == "/real/docs")
     }
 
-    @Test func locationShortcutIsASymlinkLeaf() {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tfs-loc-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let target = "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs"
-        let roots = [TFSVirtualNode(name: "Tether-Locations", isDir: true, handle: "loc")]
-        let child: [String: [TFSVirtualNode]] = [
-            "loc": [TFSVirtualNode(name: "com~apple~CloudDocs", isDir: true, isSymlink: true,
-                                   symlinkTarget: target, handle: "F:cloud")],
-        ]
-        let router = FilesRouter(real: FilesDiskBackend(base: dir.path),
-                                    virtual: MockVirtualSource(rootNodes: roots, childMap: child, leafBytes: [:]))
-        // Enumerate emits it as a symlink with the real target.
-        let e = router.enumerate("/Tether-Locations").1.first
-        #expect(e?.isSymlink == true)
-        #expect(e?.symlinkTarget == target)
-        // The tree walk lists it but does not recurse into it (symlinks are leaves).
-        var dirs: [String] = []
-        _ = router.walkTree(root: "/Tether-Locations") { d, _, _ in dirs.append(d); return true }
-        #expect(dirs == ["/Tether-Locations"])
+    @Test func benchScratchStaysReachableButUnlisted() {
+        let backend = LinkStubBackend()
+        let router = FilesRouter(real: backend, virtual: MockVirtualSource(rootNodes: [], childMap: [:], leafBytes: [:]))
+        let p = FilesServer.benchScratchReal + "/probe"
+        #expect(router.create(p, directory: true) == .ok)
+        #expect(backend.paths.last == p)
+        #expect(router.create("/private/elsewhere/probe", directory: true) == .accessDenied)
+        #expect(backend.paths.last == p)
+        #expect(router.enumerate("/").1.isEmpty)
     }
+}
+
+/// Records the real paths it is asked for; lists three links.
+private final class LinkStubBackend: FilesBackend, @unchecked Sendable {
+    private let lock = NSLock()
+    private var seen: [String] = []
+    var paths: [String] { lock.lock(); defer { lock.unlock() }; return seen }
+    private func note(_ p: String) { lock.lock(); seen.append(p); lock.unlock() }
+    func enumerate(_ path: String) -> (TFSStatus, [TFSEntry]) {
+        note(path)
+        return (.ok, [TFSEntry(name: "inside", isSymlink: true, symlinkTarget: "/real/docs/a/b"),
+                      TFSEntry(name: "outside", isDir: true, isSymlink: true, symlinkTarget: "/private/var/elsewhere"),
+                      TFSEntry(name: "relative", isSymlink: true, symlinkTarget: "../x")])
+    }
+    func stat(_ path: String) -> (TFSStatus, TFSEntry?) { note(path); return (.ok, TFSEntry(name: "x", isDir: true)) }
+    func read(_ path: String, offset: UInt64, length: UInt32) -> (TFSStatus, [UInt8]) { (.notFound, []) }
+    func create(_ path: String, directory: Bool) -> TFSStatus { note(path); return .ok }
 }
 
 // MARK: Recursive tree walk (ReqEnumerateTree -> RespTreeChunk* -> RespTreeEnd)
@@ -808,20 +856,25 @@ private struct StubBackend: FilesBackend {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tfs-treev-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let roots = [TFSVirtualNode(name: "Tether-Libraries", isDir: true, handle: "lib"),
-                     TFSVirtualNode(name: "Tether-Locations", isDir: true, handle: "loc")]
+        try? FileManager.default.createDirectory(at: dir.appendingPathComponent("docs/inner"), withIntermediateDirectories: true)
+        let roots = [TFSVirtualNode(name: "Lib", isDir: true, handle: "lib"),
+                     TFSVirtualNode(name: "Docs", isDir: true, realPath: "/docs"),
+                     TFSVirtualNode(name: "Gone", isDir: true, unavailable: true)]
         let child: [String: [TFSVirtualNode]] = [
             "lib": [TFSVirtualNode(name: "Photos", isDir: true, handle: "lp"),
                     TFSVirtualNode(name: "All contacts.vcf", isDir: false, size: 3, handle: "lv")],
             "lp": [TFSVirtualNode(name: "IMG.HEIC", isDir: false, size: 2, handle: "li")],
-            "loc": [],
         ]
         let router = FilesRouter(real: FilesDiskBackend(base: dir.path),
                                     virtual: MockVirtualSource(rootNodes: roots, childMap: child, leafBytes: [:]))
         var dirs: [String] = []
-        let complete = router.walkTree(root: "/Tether-Libraries") { d, _, _ in dirs.append(d); return true }
+        let complete = router.walkTree(root: "/Lib") { d, _, _ in dirs.append(d); return true }
         #expect(complete)
-        #expect(dirs == ["/Tether-Libraries", "/Tether-Libraries/Photos"])   // leaves (vcf, IMG) not recursed
+        #expect(dirs == ["/Lib", "/Lib/Photos"])   // leaves (vcf, IMG) not recursed
+        // from the top: library and location subtrees, an unavailable root is skipped
+        var all: [String] = []
+        _ = router.walkTree(root: "/") { d, _, _ in all.append(d); return true }
+        #expect(all == ["/", "/Lib", "/Docs", "/Lib/Photos", "/Docs/inner"])
     }
 
     @Test func streamsOverTheSocket() {
@@ -906,25 +959,6 @@ private struct StubBackend: FilesBackend {
         #expect(b.setAttributes("/x", modified: 0, flags: 0) == .accessDenied)
     }
 
-    private func emptyVirtual() -> MockVirtualSource {
-        MockVirtualSource(rootNodes: [TFSVirtualNode(name: "Tether-Libraries", isDir: true, handle: "lib"),
-                                      TFSVirtualNode(name: "Tether-Locations", isDir: true, handle: "loc")],
-                          childMap: ["lib": [], "loc": []], leafBytes: [:])
-    }
-
-    @Test func routerRejectsVirtualWritesButForwardsRealOnes() {
-        let root = tempDir()
-        defer { try? FileManager.default.removeItem(at: root) }
-        let router = FilesRouter(real: FilesDiskBackend(base: root.path), virtual: emptyVirtual())
-        #expect(router.create("/Tether-Libraries/x", directory: false) == .accessDenied)
-        #expect(router.write("/Tether-Locations/x", offset: 0, data: [1]).0 == .accessDenied)
-        #expect(router.delete("/Tether-Libraries/x") == .accessDenied)
-        #expect(router.rename("/real.txt", to: "/Tether-Libraries/x") == .accessDenied)   // destination virtual
-        #expect(router.create("/real.txt", directory: false) == .ok)                       // real forwarded
-        let w = router.write("/real.txt", offset: 0, data: Array("hi".utf8))
-        #expect(w.0 == .ok && w.1 == 2)
-    }
-
     @Test func inaccessibleFilesAreExcludedButUsableAndEmptyDirsKept() {
         if geteuid() == 0 { return }   // root bypasses permission bits
         let root = tempDir()
@@ -988,27 +1022,13 @@ private struct StubBackend: FilesBackend {
         #expect(b.icon("/pic.jpg")?.icon == .image)
         #expect(b.icon("/sub")?.icon == .folder)
 
-        let roots = [TFSVirtualNode(name: "Tether-Libraries", isDir: true, icon: .libraries, handle: "lib")]
+        let roots = [TFSVirtualNode(name: "Lib", isDir: true, icon: .libraries, handle: "lib"),
+                     TFSVirtualNode(name: "Docs", isDir: true, icon: .drive, realPath: "/")]
         let child: [String: [TFSVirtualNode]] = ["lib": [TFSVirtualNode(name: "Photos", isDir: true, icon: .photos, handle: "lp")]]
         let router = FilesRouter(real: b, virtual: MockVirtualSource(rootNodes: roots, childMap: child, leafBytes: [:]))
-        #expect(router.icon("/Tether-Libraries")?.icon == .libraries)
-        #expect(router.icon("/Tether-Libraries/Photos")?.icon == .photos)
-        #expect(router.icon("/pic.jpg")?.icon == .image)   // real path forwarded
-    }
-}
-
-@Suite struct FilesCloudTests {
-    @Test func cloudItemsMapToEntriesIncludingNotDownloaded() {
-        let base = "/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs"
-        let items = [CloudItem(name: "Downloads", isDir: true),
-                     CloudItem(name: "Doc.pages", isDir: false, size: 1234, downloaded: false),
-                     CloudItem(name: "Numbers", isDir: true, downloaded: true)]
-        let es = CloudMap.entries(items, under: base)
-        #expect(es.map(\.name) == ["Downloads", "Doc.pages", "Numbers"])
-        #expect(es[0].isFolder == true)
-        #expect(es[1].isFolder == false && es[1].size == 1234)
-        #expect(es[1].note == "iCloud, not downloaded")   // not-yet-downloaded is shown and flagged
-        #expect(es[2].note == nil)
-        #expect(es[1].filePath == base + "/Doc.pages")      // files read through the real path
+        #expect(router.icon("/Lib")?.icon == .libraries)
+        #expect(router.icon("/Lib/Photos")?.icon == .photos)
+        #expect(router.icon("/Docs")?.icon == .drive)
+        #expect(router.icon("/Docs/pic.jpg")?.icon == .image)   // real path forwarded
     }
 }

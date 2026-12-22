@@ -32,7 +32,7 @@ struct RootView: View {
                 ConnectedView(transport: link.activeTransport ?? lastTransport, reconnecting: !shownConnected)
                     .transition(.opacity)
             } else {
-                ConnectView(askingPermissions: portal.askingPermissions)
+                ConnectView()
                     .transition(.opacity)
             }
         }
@@ -133,7 +133,6 @@ private struct BluetoothNoteCard: View {
 }
 
 private struct ConnectView: View {
-    let askingPermissions: Bool
     @State private var scanning = false
 
     var body: some View {
@@ -170,18 +169,9 @@ private struct ConnectView: View {
                 Button(L("connect.scanButton")) { scanning = true }
                     .buttonStyle(.borderedProminent)
 
-                if askingPermissions {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(L("connect.askingAccess"))
-                            .foregroundStyle(.secondary)
-                    }
+                Text(L("connect.keepOpen"))
                     .font(.footnote)
-                } else {
-                    Text(L("connect.keepOpen"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 32)

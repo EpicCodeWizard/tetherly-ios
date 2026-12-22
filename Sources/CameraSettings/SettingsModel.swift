@@ -101,7 +101,6 @@ public enum ApplyScope: String, Codable, Sendable, CaseIterable {
 
 public enum GateKind: String, Codable, Sendable {
     case hangsThisDevice      // known to hang the encoder / reboot this iPhone
-    case privateAPI
     case realTimePolicy
     case receiverMayMisparse  // changes the wire format
 }

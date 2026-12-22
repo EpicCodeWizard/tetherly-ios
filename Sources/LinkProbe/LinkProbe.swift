@@ -1,5 +1,5 @@
-// Public API of the P2P link probe for the onboarding. Nothing runs until `start` or `reconnect`
-// is called: no listener, no Bonjour, no Local Network prompt, no Bluetooth connection.
+// Public API of the P2P link probe. Nothing runs until `ensureListening` is called: no listener,
+// no Bonjour, no Local Network prompt, no Bluetooth connection.
 
 import Foundation
 import Observation
@@ -12,15 +12,6 @@ public enum LinkTransport: String, Sendable {
     case auto
     /// the cable only; no Bluetooth link
     case wiredOnly
-}
-
-/// Result of `revalidateBestProfile`.
-public struct ProfileRevalidation: Equatable, Sendable {
-    /// the profile whose link answered (or the last one tried)
-    public var profile: Profile?
-    public var result: Revalidation
-    /// names of the profiles tried, in order
-    public var tried: [String]
 }
 
 @MainActor
@@ -87,18 +78,7 @@ public final class LinkProbe {
 
     public init() {}
 
-    public var isRunning: Bool { outcome == .running }
-
-    /// The link chosen in an earlier probe, if any.
-    public var storedLink: StoredLink? { store.load() }
-
     // MARK: - profiles
-
-    /// Every profile the PC has sent, in the order stored.
-    public var profiles: [Profile] { _ = profilesVersion; return profileStore.profiles }
-
-    /// The profile the PC marked active (the last one it sent or one used successfully).
-    public var activeProfile: Profile? { _ = profilesVersion; return profileStore.active }
 
     /// Removes the stored profiles on this phone only; the PC sends them again on the next reconnect.
     public func forgetProfiles() { profileStore.clear(); profilesVersion += 1 }
@@ -108,50 +88,18 @@ public final class LinkProbe {
     private static let transportKey = "linkprobe.transport"
 
     /// Where this phone offers the coordination channel. Default `.auto`; takes effect the next
-    /// time `start` or `reconnect` runs.
+    /// time the listener starts.
     public var transport: LinkTransport {
-        get { UserDefaults.standard.string(forKey: Self.transportKey).flatMap(LinkTransport.init(rawValue:)) ?? .auto }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: Self.transportKey) }
+        UserDefaults.standard.string(forKey: Self.transportKey).flatMap(LinkTransport.init(rawValue:)) ?? .auto
     }
 
-    // MARK: - start and reconnect
-
-    /// Starts listening on 127.0.0.1:47130 for the PC (over the USB cable) and, unless
-    /// `transport` is `.wiredOnly`, connects to the PC's Bluetooth link service; boots both probe
-    /// engines, which triggers the Local Network prompt on first use. `progress` is called on the
-    /// main thread on every change. Returns false if already running or the port is taken.
-    @discardableResult
-    public func start(progress: ((Progress) -> Void)? = nil) -> Bool {
-        reconnectMode = false
-        guard begin(progress: progress) else { return false }
-        // boot right away: Local Network permission and STUN run while the PC side gets going
-        backend?.prepare(part: { _ in }, offer: { _, _ in })
-        notify()
-        return true
-    }
-
-    /// The phone half of Reconnect. Listens like `start` (cable and Bluetooth) but boots no probe
-    /// engine: the PC sends the profile list and the active profile (new token included), the
-    /// phone stores them, then tests the profile's link itself (`reconnectCheck`). If the PC's own
-    /// test fails it connects again for a full probe on the same listener and `outcome` follows
-    /// that probe. The listener closes 3 minutes after the last PC session. Returns false if
-    /// already running or the port is taken.
-    @discardableResult
-    public func reconnect(progress: ((Progress) -> Void)? = nil) -> Bool {
-        reconnectMode = true
-        reconnectCheck = nil
-        guard begin(progress: progress) else { return false }
-        self.progress.message = "Waiting for the PC (cable or Bluetooth)"
-        notify()
-        return true
-    }
+    // MARK: - listening
 
     /// The light listener for the connectivity prompts: listens on 127.0.0.1:47130 for the PC
     /// over the cable and connects to the PC's Bluetooth link service (unless `.wiredOnly`), with no probe
     /// engine booted and no network traffic of its own; a PC session that starts a probe boots
-    /// the engines then, as with `reconnect`. Call when the app comes to the foreground. Kept
-    /// until `cancel`; a run started by `start` or `reconnect` takes the port over and the light
-    /// listener comes back when that run ends. Does nothing if something already listens.
+    /// the engines then. Call when the app comes to the foreground. A PC that sends a profile
+    /// gets the reconnect handling (`reconnectCheck`). Does nothing if something already listens.
     /// `fresh` (coming back to the foreground): restart the listener unless a PC is attached,
     /// since iOS may have reclaimed its socket while suspended.
     public func ensureListening(fresh: Bool = false) {
@@ -246,57 +194,8 @@ public final class LinkProbe {
         #endif
     }
 
-    /// Stops listening and probing. The stored link and profiles are kept.
-    public func cancel() {
-        shutdown()
-        outcome = .idle
-        progress.message = "Cancelled"
-        notify()
-        resumeListening()
-    }
-
     /// Deletes the stored link.
     public func forgetLink() { store.clear() }
-
-    // MARK: - revalidation without the cable
-
-    /// Checks the stored link without the cable (a PING over the stored method and address).
-    public func revalidate() async -> Revalidation {
-        guard let l = store.load() else { return .noStoredLink }
-        return await revalidateLink(l)
-    }
-
-    /// Revalidates; if that fails, starts the full probe again (the PC must be connected).
-    /// Returns the revalidation result; watch `outcome` for the re-probe.
-    public func revalidateOrReprobe(progress: ((Progress) -> Void)? = nil) async -> Revalidation {
-        let r = await revalidate()
-        if case .ok = r { return r }
-        start(progress: progress)
-        return r
-    }
-
-    /// No cable and no PC: tries the stored profiles' links until one answers. Order: profiles
-    /// whose network is the one the phone is on now (the Wi-Fi subnet it was stored or used on),
-    /// most recently used first, then the others by recent use. On cellular, same-network links
-    /// are skipped (no shared Wi-Fi). The answering profile counts as used and becomes active.
-    public func revalidateBestProfile() async -> ProfileRevalidation {
-        let path: PathInfo = await withCheckedContinuation { c in DispatchQueue.global().async { c.resume(returning: currentPathInfo()) } }
-        let order = ProfileOrder.candidates(profileStore.profiles, subnet: path.wifiSubnet, onCellular: path.onCellular)
-        var last: Revalidation = .noStoredLink
-        var tried: [String] = []
-        for p in order {
-            guard let link = p.link else { continue }
-            tried.append(p.name)
-            let r = await revalidateLink(link)
-            last = r
-            if case .ok = r {
-                try? profileStore.markUsed(id: p.id, subnet: path.wifiSubnet)
-                profilesVersion += 1
-                return ProfileRevalidation(profile: profileStore.profile(id: p.id), result: r, tried: tried)
-            }
-        }
-        return ProfileRevalidation(profile: nil, result: last, tried: tried)
-    }
 
     // MARK: - events
 

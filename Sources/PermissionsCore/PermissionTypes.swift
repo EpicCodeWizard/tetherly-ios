@@ -4,7 +4,7 @@ import Foundation
 public enum PermissionID: String, CaseIterable, Sendable, Codable {
     case camera, microphone
     case photos, photosAddOnly
-    case contacts, calendars, reminders, music
+    case contacts
     case localNetwork, bluetooth, notifications, pasteboard
     case files, backgroundModes, backgroundRefresh
     case liveActivities, location, motion, speech, faceID, tracking
@@ -41,7 +41,7 @@ public enum PermissionMechanism: String, Sendable, Codable {
 public enum PermissionStatus: String, Sendable, Codable {
     case notDetermined
     case granted
-    /// Limited photos, limited contacts, write-only calendar.
+    /// Limited photos or limited contacts.
     case limited
     case denied
     /// Blocked by parental controls or a profile; the user cannot change it.
@@ -121,41 +121,5 @@ public struct PermissionResult: Sendable, Identifiable {
 
     public init(id: PermissionID, outcome: PermissionOutcome, status: PermissionStatus, detail: String = "") {
         self.id = id; self.outcome = outcome; self.status = status; self.detail = detail
-    }
-}
-
-public struct PermissionProgress: Sendable {
-    public enum Stage: Sendable { case willAsk, finished(PermissionResult) }
-    /// 1-based position among the items being asked.
-    public let index: Int
-    public let total: Int
-    public let id: PermissionID
-    public let stage: Stage
-
-    public init(index: Int, total: Int, id: PermissionID, stage: Stage) {
-        self.index = index; self.total = total; self.id = id; self.stage = stage
-    }
-}
-
-public struct PermissionsReport: Sendable {
-    public let results: [PermissionResult]
-
-    public init(results: [PermissionResult]) { self.results = results }
-
-    public func result(_ id: PermissionID) -> PermissionResult? { results.first { $0.id == id } }
-
-    /// Required items that are not usable. Empty means the app can do everything it must.
-    public var requiredMissing: [PermissionID] { missing(.required) }
-    /// Optional items that are not usable.
-    public var optionalMissing: [PermissionID] { missing(.optional) }
-    /// Items the user can only fix in Settings (denied or restricted).
-    public var needsSettings: [PermissionID] {
-        results.filter { $0.status == .denied || $0.status == .restricted }.map(\.id)
-    }
-    public var allRequiredGranted: Bool { requiredMissing.isEmpty }
-
-    private func missing(_ n: PermissionNecessity) -> [PermissionID] {
-        let wanted = Set(PermissionInventory.items.filter { $0.necessity == n && $0.isRequestable }.map(\.id))
-        return results.filter { wanted.contains($0.id) && !$0.status.isUsable && $0.outcome != .triggered }.map(\.id)
     }
 }

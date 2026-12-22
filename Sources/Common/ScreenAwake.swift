@@ -17,7 +17,4 @@ public final class ScreenAwake {
             UIApplication.shared.isIdleTimerDisabled = want
         }
     }
-
-    public func wants(_ owner: String) -> Bool { owners.contains(owner) }
-    public var isAwake: Bool { !owners.isEmpty }
 }

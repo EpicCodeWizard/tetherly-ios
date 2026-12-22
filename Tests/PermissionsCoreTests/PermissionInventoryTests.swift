@@ -81,15 +81,6 @@ private enum Pkg {
             #expect(info[key] == nil, "\(key) is in Info.plist but nothing needs it")
         }
     }
-
-    @Test func requestOrderCoversEveryRequestableItem() {
-        let order = PermissionInventory.requestOrder
-        #expect(Set(order).count == order.count)
-        let requestable = Set(PermissionInventory.items.filter(\.isRequestable).map(\.id))
-        #expect(Set(order) == requestable)
-        // read and write first, so add only is already satisfied
-        #expect(order.firstIndex(of: .photos)! < order.firstIndex(of: .photosAddOnly)!)
-    }
 }
 
 @Suite struct InfoPlistTests {
@@ -174,22 +165,5 @@ private enum Pkg {
         }
         let share = try Pkg.plist("Share-Info.plist")
         #expect(share["NSAppTransportSecurity"] != nil)
-    }
-}
-
-@Suite struct ReportTests {
-    @Test func reportSeparatesRequiredFromOptional() {
-        let report = PermissionsReport(results: [
-            PermissionResult(id: .camera, outcome: .granted, status: .granted),
-            PermissionResult(id: .microphone, outcome: .denied, status: .denied),
-            PermissionResult(id: .localNetwork, outcome: .triggered, status: .unknown),
-            PermissionResult(id: .contacts, outcome: .alreadyDenied, status: .denied),
-            PermissionResult(id: .photos, outcome: .limited, status: .limited),
-        ])
-        #expect(report.requiredMissing == [.microphone])
-        #expect(report.optionalMissing == [.contacts])
-        #expect(Set(report.needsSettings) == [.microphone, .contacts])
-        #expect(!report.allRequiredGranted)
-        #expect(report.result(.photos)?.status.isUsable == true)
     }
 }

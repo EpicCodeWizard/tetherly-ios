@@ -33,3 +33,6 @@ docs/
 
 # local WSL build and install helpers
 /tools/
+
+# removed code kept locally
+/attic/

@@ -20,8 +20,6 @@ struct StageReading: Sendable, Identifiable {
 }
 
 struct TelemetrySnapshot: Sendable {
-    var tenSecond = ""
-    var warmingUp = true
     var framesTotal: UInt64 = 0
     var stages: [StageReading] = []
     var measuredFPS = 0.0
@@ -83,7 +81,6 @@ final class TelemetryAggregator: @unchecked Sendable {
     private var generation: UInt64 = 0
     private var lastPTS: Double?
     private var postWarmup: UInt64 = 0
-    private var collector: Collector?
     private var lastIDRRequests: UInt64 = 0
     private var lastIDRCheck = 0
     // 10-second windows: ISP, encode, enc out -> sent, sensor -> sent (µs).
@@ -96,13 +93,6 @@ final class TelemetryAggregator: @unchecked Sendable {
     private let lockedFPS: @Sendable () -> Double
     private var statTicks = 0
     private var lastStages: [StageReading] = []
-
-    private struct Collector {
-        let generation: UInt64
-        let count: Int
-        var samples: [cf_frame_times] = []
-        let done: @Sendable ([cf_frame_times]) -> Void
-    }
 
     init(engine: CaptureEngine) {
         ring = engine.ring
@@ -121,10 +111,6 @@ final class TelemetryAggregator: @unchecked Sendable {
         timer.setEventHandler { [unowned self] in publish(self.drain()) }
         timer.resume()
         self.timer = timer
-    }
-
-    func collect(generation: UInt64, count: Int, done: @escaping @Sendable ([cf_frame_times]) -> Void) {
-        queue.async { self.collector = Collector(generation: generation, count: count, done: done) }
     }
 
     private func drain() -> TelemetrySnapshot {
@@ -165,15 +151,6 @@ final class TelemetryAggregator: @unchecked Sendable {
                 tenSec[2].append(micros(t.encode_first_callback, t.last_byte))
                 tenSec[3].append(micros(ptsTicks(t, offset), t.last_byte))
             }
-            if var c = collector, c.generation == t.generation {
-                c.samples.append(t)
-                if c.samples.count >= c.count {
-                    collector = nil
-                    c.done(c.samples)
-                } else {
-                    collector = c
-                }
-            }
         }
         if let latest = bytes.last?.pts { bytes.removeAll { $0.pts < latest - 1.0 } }
 
@@ -210,8 +187,6 @@ final class TelemetryAggregator: @unchecked Sendable {
         }
 
         var snap = TelemetrySnapshot()
-        snap.tenSecond = lastTenSec
-        snap.warmingUp = postWarmup == 0
         snap.framesTotal = load(CF_C_FRAMES)
         snap.dropLate = load(CF_C_DROP_LATE)
         snap.dropOutOfBuffers = load(CF_C_DROP_OUT_OF_BUFFERS)

@@ -12,14 +12,7 @@ public enum PermissionInventory {
     ]
 
     /// UIBackgroundModes in Info.plist.
-    public static let backgroundModes: [String] = ["audio", "voip", "processing", "bluetooth-central"]
-
-    /// The order `requestAll` asks in: the cable features first (camera, microphone), then the network, then
-    /// Bluetooth, then the library permissions from the most to the least used, notifications last.
-    public static let requestOrder: [PermissionID] = [
-        .camera, .microphone, .localNetwork, .bluetooth,
-        .photos, .photosAddOnly, .contacts, .calendars, .reminders, .music, .notifications,
-    ]
+    public static let backgroundModes: [String] = ["audio", "voip", "bluetooth-central"]
 
     public static func item(_ id: PermissionID) -> PermissionItem {
         items.first { $0.id == id }!
@@ -64,26 +57,9 @@ public enum PermissionInventory {
         make(.contacts, "Contacts", .optional, .requestAPI,
              keys: ["NSContactsUsageDescription"],
              api: "CNContactStore.requestAccess(for: .contacts)", min: "9.0",
-             feature: "Files: contacts as vCard files; Contacts: the PC's searchable copy and caller names",
-             fallback: "Files hides Contacts; the PC keeps its last copy and shows the access hint",
+             feature: "Contacts: the PC's searchable copy and caller names",
+             fallback: "The PC keeps its last copy and shows the access hint",
              notes: "CNAuthorizationStatus.limited exists from iOS 18.0 and is read behind #available."),
-        make(.calendars, "Calendars", .optional, .requestAPI,
-             keys: ["NSCalendarsFullAccessUsageDescription"],
-             api: "EKEventStore.requestFullAccessToEvents", min: "17.0",
-             feature: "Files: calendars as iCalendar files",
-             fallback: "Files hides Calendars",
-             notes: "NSCalendarsUsageDescription (the pre iOS 17 key) stays in Info.plist; the baseline ignores it."),
-        make(.reminders, "Reminders", .optional, .requestAPI,
-             keys: ["NSRemindersFullAccessUsageDescription"],
-             api: "EKEventStore.requestFullAccessToReminders", min: "17.0",
-             feature: "Files: reminder lists as iCalendar files",
-             fallback: "Files hides Reminders",
-             notes: "NSRemindersUsageDescription (the pre iOS 17 key) stays in Info.plist; the baseline ignores it."),
-        make(.music, "Media library", .optional, .requestAPI,
-             keys: ["NSAppleMusicUsageDescription"],
-             api: "MPMediaLibrary.requestAuthorization", min: "9.3",
-             feature: "Files: music library as files",
-             fallback: "Files hides Music"),
         make(.localNetwork, "Local network", .required, .triggerByUse,
              keys: ["NSLocalNetworkUsageDescription", "NSBonjourServices"],
              bonjour: bonjourServices,
@@ -114,15 +90,15 @@ public enum PermissionInventory {
              fallback: "none needed; no permission dialog exists for the picker",
              notes: "Security scoped bookmarks keep picked locations."),
         make(.backgroundModes, "Background modes", .required, .configuration,
-             keys: ["UIBackgroundModes", "BGTaskSchedulerPermittedIdentifiers"], modes: backgroundModes,
-             api: "Info.plist only", min: "4.0 (processing: 13.0)",
-             feature: "audio: keep-alive, PiP, microphone; voip: background camera; processing: Files scan; bluetooth-central: the Bluetooth link to the PC",
+             keys: ["UIBackgroundModes"], modes: backgroundModes,
+             api: "Info.plist only", min: "4.0",
+             feature: "audio: keep-alive, PiP, microphone; voip: background camera; bluetooth-central: the Bluetooth link to the PC",
              fallback: "Features stop when the app is not in front",
              notes: "voip is only used to unlock multitasking camera access (iOS 18 SDK link); there is no CallKit or PushKit. No entitlement is involved."),
-        make(.backgroundRefresh, "Background app refresh", .optional, .settingsToggle,
+        make(.backgroundRefresh, "Background app refresh", .notNeeded, .settingsToggle,
              api: "UIApplication.backgroundRefreshStatus", min: "7.0",
-             feature: "Files: BGProcessingTask scan",
-             fallback: "The scan runs only while the app is open"),
+             feature: "none (no background tasks are scheduled)",
+             fallback: "none needed"),
         make(.liveActivities, "Live Activities", .notNeeded, .settingsToggle,
              api: "ActivityAuthorizationInfo().areActivitiesEnabled", min: "16.1",
              feature: "none (needs a widget extension target, which the package does not have)",

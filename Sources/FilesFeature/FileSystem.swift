@@ -1,7 +1,10 @@
 import Foundation
+import OSLog
 import UIKit
 import FilesCore
 import L10n
+
+let log = Logger(subsystem: "com.tetherly.dev", category: "files")
 
 enum FileSystem {
     static let keys: [URLResourceKey] = [
@@ -13,25 +16,18 @@ enum FileSystem {
     static var container: URL { URL(fileURLWithPath: NSHomeDirectory()) }
     static var documents: URL { container.appendingPathComponent("Documents") }
     static var received: URL { documents.appendingPathComponent("Received") }
-    static var scans: URL { documents.appendingPathComponent("Scans") }
     static var support: URL { container.appendingPathComponent("Library/Application Support/Tether") }
-    static var metricKit: URL { container.appendingPathComponent("Library/Application Support/MetricKit") }
 
     static func prepareFolders() {
-        for u in [documents, received, support, metricKit] {
+        for u in [documents, received, support] {
             try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         }
-    }
-
-
-    static func knownChildren(of path: String) -> [String] {
-        SystemPaths.children(of: path)
     }
 
     /// list() renders exactly this set, so it also decides whether the folder is openable.
     static func foldedChildren(of path: String, store: AccessStore?, grantedRoots: Set<String> = []) -> [String] {
         // deduped by canonical path across the /private symlink
-        Fold.children(of: path, known: knownChildren(of: path),
+        Fold.children(of: path, known: [],
                       cached: store?.cachedChildren(path) ?? [], granted: grantedRoots)
     }
 
@@ -92,8 +88,7 @@ enum FileSystem {
         var listing = Listing()
         let path = PathUtil.standardize(url.path)
         let probe = store?.state(path) ?? PathProbe.probe(path).record
-        let known = knownChildren(of: path)
-        if !probe.isDirectory && known.isEmpty {
+        if !probe.isDirectory {
             listing.banner = Banner(text: probe.blocked
                 ? L("files.fs.blockedLocation", ["reason": probe.reason.map { " (\($0))" } ?? ""])
                 : L("files.fs.isFile"))
@@ -220,178 +215,6 @@ enum FileSystem {
             isSymlink: isLink, cloud: cloud, itemCount: isDir ? itemCount : nil
         )
     }
-
-
-    static let wellKnown = SystemPaths.known
-
-    static func appFolders(book: AddressBook) -> [(String, Address)] {
-        [(L("files.fs.appFolders.appStorage"), .app(.container, [])),
-         (L("files.fs.appFolders.documents"), .app(.container, ["Documents"])),
-         (L("files.fs.appFolders.received"), .app(.container, ["Documents", "Received"])),
-         (L("files.fs.appFolders.scans"), .app(.container, ["Documents", "Scans"])),
-         (L("files.fs.appFolders.library"), .app(.container, ["Library"])),
-         (L("files.fs.appFolders.applicationSupport"), .app(.container, ["Library", "Application Support"])),
-         (L("files.fs.appFolders.caches"), .app(.container, ["Library", "Caches"])),
-         (L("files.fs.appFolders.preferences"), .app(.container, ["Library", "Preferences"])),
-         ("tmp", .app(.container, ["tmp"])),
-         (L("files.fs.appFolders.appBundle"), .app(.bundle, [])),
-         (L("files.fs.appFolders.appBundleContainer"), book.normalize(path: Bundle.main.bundleURL.deletingLastPathComponent().path)),
-         (L("files.fs.appFolders.dataContainers"), book.normalize(path: container.deletingLastPathComponent().path))]
-    }
-
-    static func probeEntry(title: String, path: String, address: Address, group: String, store: AccessStore) -> Entry {
-        let r = store.state(path)
-        var note = r.status == .readable ? L("files.fs.readable") : (r.reason ?? r.status.label)
-        if let t = r.linkTarget { note += L("files.fs.linkToSuffix", ["target": t]) }
-        let blocked = r.blocked
-        let isDir = r.isDirectory || (r.status != .readable && !path.contains("."))
-        return Entry(
-            id: group + ":" + path, name: title, isFolder: isDir,
-            size: r.isDirectory || r.status == .missing ? nil : r.size,
-            typeName: blocked ? r.status.label : (r.isDirectory ? (r.isSymlink ? L("files.fs.linkToFolder") : L("files.fs.fileFolder")) : nil),
-            icon: isDir ? .folder : nil,
-            target: r.isDirectory ? .address(address) : .file(path),
-            denied: blocked ? note : nil,
-            note: blocked ? nil : note,
-            group: group, isSymlink: r.isSymlink,
-            itemCount: r.isDirectory ? r.childCount : nil,
-            details: [Detail(L("files.details.path"), path), Detail(L("files.details.probe"), r.status.label),
-                      Detail("errno", r.errno == 0 ? "0" : Errno.describe(r.errno))]
-        )
-    }
-
-
-    static func prewarmSystem(store: AccessStore, book: AddressBook, grantedRoots: Set<String>) -> [Address: Listing] {
-        var warm: [Address: Listing] = [:]
-        for raw in ["/"] + wellKnown {
-            let p = PathUtil.standardize(raw)
-            let addr = book.normalize(path: p)
-            if warm[addr] != nil { continue }
-            let listing: Listing
-            if let rec = store.cached(p), rec.blocked {
-                listing = foldedListing(path: p, store: store, grantedRoots: grantedRoots) { addr.appending($0) ?? .home }
-            } else {
-                listing = list(url: URL(fileURLWithPath: p), store: store, grantedRoots: grantedRoots) { addr.appending($0) ?? .home }
-            }
-            warm[addr] = listing
-        }
-        return warm
-    }
-
-    static func drives() -> [DriveInfo] {
-        var out: [DriveInfo] = []
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityKey,
-                                         .volumeAvailableCapacityForImportantUsageKey, .volumeLocalizedNameKey,
-                                         .volumeLocalizedFormatDescriptionKey]
-        for (name, url) in [(L("files.fs.dataVolume"), container), (L("files.fs.systemVolume"), URL(fileURLWithPath: "/"))] {
-            guard let v = try? url.resourceValues(forKeys: keys), let total = v.volumeTotalCapacity else { continue }
-            let free = Int64(v.volumeAvailableCapacity ?? 0)
-            out.append(DriveInfo(name: name + (v.volumeLocalizedName.map { " (\($0))" } ?? ""),
-                                 total: Int64(total), free: free,
-                                 important: v.volumeAvailableCapacityForImportantUsage ?? free,
-                                 fsType: v.volumeLocalizedFormatDescription ?? statfsType(url.path)))
-        }
-        return out
-    }
-
-    static func statfsType(_ path: String) -> String {
-        var s = statfs()
-        guard statfs(path, &s) == 0 else { return "" }
-        return withUnsafeBytes(of: s.f_fstypename) { raw in
-            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
-        }
-    }
-
-
-    static func search(in url: URL, query: String, store: AccessStore?, grantedRoots: Set<String> = [], child: @escaping (String) -> Address,
-                       limit: Int = 3000, cancelled: () -> Bool) -> [Entry] {
-        var out: [Entry] = []
-        guard let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: [],
-                                                      errorHandler: { _, _ in true }) else { return [] }
-        let base = url.standardizedFileURL.path
-        for case let item as URL in en {
-            if cancelled() || out.count >= limit { break }
-            guard item.lastPathComponent.localizedCaseInsensitiveContains(query) else { continue }
-            let rel = String(item.standardizedFileURL.path.dropFirst(base.count)).split(separator: "/").map(String.init)
-            var e = entry(for: item, store: store, grantedRoots: grantedRoots, child: { _ in child(rel.joined(separator: "/")) })
-            if e.isFolder { e.target = .address(child(rel.joined(separator: "/"))) }
-            e.note = L("files.fs.inFolder", ["folder": rel.dropLast().isEmpty ? url.lastPathComponent : rel.dropLast().joined(separator: "/")])
-            out.append(e)
-        }
-        return out
-    }
-
-
-    static func properties(path: String) -> [(String, [Detail])] {
-        let fm = FileManager.default
-        let url = URL(fileURLWithPath: path)
-        var general: [Detail] = []
-        var security: [Detail] = []
-        let attrs = (try? fm.attributesOfItem(atPath: path)) ?? [:]
-        let rv = try? url.resourceValues(forKeys: [.contentTypeKey, .totalFileAllocatedSizeKey, .fileAllocatedSizeKey,
-                                                   .contentAccessDateKey, .isExcludedFromBackupKey, .fileProtectionKey,
-                                                   .isUbiquitousItemKey, .isDirectoryKey, .fileSizeKey,
-                                                   .creationDateKey, .contentModificationDateKey])
-        let isDir = rv?.isDirectory ?? ((attrs[.type] as? FileAttributeType) == .typeDirectory)
-        general.append(Detail(L("files.details.type"), rv?.contentType?.localizedDescription ?? FileTypes.describe(name: url.lastPathComponent, isFolder: isDir).name))
-        general.append(Detail(L("files.details.location"), url.deletingLastPathComponent().path))
-        if !isDir {
-            if let s = rv?.fileSize { general.append(Detail(L("files.details.size"), ByteFormat.full(Int64(s)))) }
-            if let s = rv?.totalFileAllocatedSize ?? rv?.fileAllocatedSize { general.append(Detail(L("files.details.sizeOnDisk"), ByteFormat.full(Int64(s)))) }
-        }
-        if let d = rv?.creationDate { general.append(Detail(L("files.details.created"), DateFormatter.longExplorer.string(from: d))) }
-        if let d = rv?.contentModificationDate { general.append(Detail(L("files.details.modified"), DateFormatter.longExplorer.string(from: d))) }
-        if let d = rv?.contentAccessDate { general.append(Detail(L("files.details.accessed"), DateFormatter.longExplorer.string(from: d))) }
-        let acc = PathProbe.access(path)
-        var flags: [String] = []
-        if !acc.write { flags.append(L("files.fs.attr.readOnly")) }
-        if url.lastPathComponent.hasPrefix(".") { flags.append(L("files.fs.attr.hidden")) }
-        if rv?.isExcludedFromBackup == true { flags.append(L("files.fs.attr.excludedFromBackup")) }
-        if rv?.isUbiquitousItem == true { flags.append(L("files.fs.attr.iCloudItem")) }
-        general.append(Detail(L("files.details.attributes"), flags.isEmpty ? L("files.fs.attr.none") : flags.joined(separator: ", ")))
-
-        if let m = PathProbe.mode(path) {
-            security.append(Detail(L("files.details.permissions"), PathProbe.permissionString(mode: m) + String(format: " (%o)", m & 0o7777)))
-        }
-        if let o = attrs[.ownerAccountName] as? String { security.append(Detail(L("files.details.owner"), o + ((attrs[.ownerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
-        if let g = attrs[.groupOwnerAccountName] as? String { security.append(Detail(L("files.details.group"), g + ((attrs[.groupOwnerAccountID] as? NSNumber).map { " (\($0))" } ?? ""))) }
-        security.append(Detail(L("files.details.thisAppCan"), [acc.read ? L("files.fs.access.read") : nil, acc.write ? L("files.fs.access.write") : nil, acc.execute ? (isDir ? L("files.fs.access.traverse") : L("files.fs.access.execute")) : nil]
-            .compactMap { $0 }.joined(separator: ", ").ifEmpty(L("files.fs.access.nothing"))))
-        let probe = PathProbe.probe(path, sampleFiles: isDir ? 8 : 0)
-        security.append(Detail(L("files.details.probe"), probe.reason ?? probe.status.label))
-        if let p = rv?.fileProtection { security.append(Detail(L("files.details.dataProtection"), protectionName(p))) }
-        if let inode = attrs[.systemFileNumber] as? NSNumber { security.append(Detail(L("files.details.inode"), "\(inode)")) }
-        if let dev = attrs[.systemNumber] as? NSNumber { security.append(Detail(L("files.details.device"), "\(dev)")) }
-        if let links = attrs[.referenceCount] as? NSNumber { security.append(Detail(L("files.details.hardLinks"), "\(links)")) }
-        if let dest = try? fm.destinationOfSymbolicLink(atPath: path) { security.append(Detail(L("files.details.linkTarget"), dest)) }
-        return [("General", general), ("Security", security)]
-    }
-
-    static func protectionName(_ p: URLFileProtection) -> String {
-        switch p {
-        case .complete: return L("files.fs.protection.complete")
-        case .completeUnlessOpen: return L("files.fs.protection.completeUnlessOpen")
-        case .completeUntilFirstUserAuthentication: return L("files.fs.protection.untilFirstUnlock")
-        case .none: return L("files.fs.protection.none")
-        default: return p.rawValue
-        }
-    }
-
-    static func folderTotals(_ url: URL, cancelled: () -> Bool) -> (bytes: Int64, onDisk: Int64, files: Int, folders: Int, errors: Int) {
-        var bytes: Int64 = 0, disk: Int64 = 0, files = 0, folders = 0, errors = 0
-        let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey, .totalFileAllocatedSizeKey],
-                                                options: [], errorHandler: { _, _ in errors += 1; return true })
-        while let item = en?.nextObject() as? URL {
-            if cancelled() { break }
-            let rv = try? item.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .totalFileAllocatedSizeKey])
-            if rv?.isDirectory == true { folders += 1 } else {
-                files += 1
-                bytes += Int64(rv?.fileSize ?? 0)
-                disk += Int64(rv?.totalFileAllocatedSize ?? 0)
-            }
-        }
-        return (bytes, disk, files, folders, errors)
-    }
 }
 
 extension String {
@@ -420,4 +243,19 @@ enum Exports {
         let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
         return cleaned.trimmingCharacters(in: .whitespaces).ifEmpty(L("files.fs.untitled"))
     }
+}
+
+extension DateFormatter {
+    /// "11/4/2026 3:05 PM" in the user's locale.
+    static let explorer: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .short
+        f.timeStyle = .short
+        return f
+    }()
+}
+
+func explorerDate(_ d: Date?) -> String {
+    guard let d else { return "" }
+    return DateFormatter.explorer.string(from: d)
 }

@@ -3,6 +3,9 @@ bundleID: com.tetherly.dev
 product: Tetherly
 infoPath: Info.plist
 iconPath: Resources/AppIcon.png
+# copied to the bundle root (a SwiftPM resource would land in a nested .bundle)
+resources:
+  - Resources/PrivacyInfo.xcprivacy
 extensions:
   - product: Share
     bundleID: com.tetherly.dev.share

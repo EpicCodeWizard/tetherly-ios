@@ -6,8 +6,7 @@ let book = AddressBook(
     containerPath: "/var/mobile/Containers/Data/Application/ABC",
     bundlePath: "/private/var/containers/Bundle/Application/XYZ/Tetherly.app",
     libraryTitles: ["libraries": "Libraries", "photos": "Photos", "music": "Music"],
-    bookmarkNames: ["b1": "iCloud Drive"],
-    componentTitles: ["albums": "Albums"]
+    bookmarkNames: ["b1": "iCloud Drive"]
 )
 
 @Suite struct AddressTests {
@@ -19,26 +18,6 @@ let book = AddressBook(
                 == .app(.bundle, ["Info.plist"]))
         #expect(book.normalize(path: "/System//Library/./Fonts/") == .path("/System/Library/Fonts"))
         #expect(book.normalize(path: "/var/mobile/Containers/Data/Application/ABCD") == .path("/var/mobile/Containers/Data/Application/ABCD"))
-    }
-
-    @Test func crumbsForPaths() {
-        let c = book.crumbs(.path("/System/Library/Fonts"))
-        // The root shows as "/" in every path breadcrumb: This iPhone > / > System > Library > Fonts.
-        #expect(c.map(\.title) == ["This iPhone", "/", "System", "Library", "Fonts"])
-        #expect(c[1].address == .path("/"))
-        #expect(c[3].address == .path("/System/Library"))
-        #expect(book.crumbs(.path("/")).map(\.title) == ["This iPhone", "/"])
-        #expect(Address.path("/System").parent == .path("/"))
-        #expect(Address.path("/").parent == .home)   // up from the root listing goes to Home
-        #expect(book.normalize(path: "/") == .path("/"))
-    }
-
-    @Test func crumbsForAppAndLibraries() {
-        #expect(book.crumbs(.app(.container, ["Documents"])).map(\.title) == ["This iPhone", "Tetherly", "Documents"])
-        #expect(book.crumbs(.library("photos", ["albums", "a%2Fb"])).map(\.title) == ["Libraries", "Photos", "Albums", "a/b"])
-        #expect(book.crumbs(.bookmark("b1", ["Docs"])).map(\.title) == ["Locations", "iCloud Drive", "Docs"])
-        #expect(book.title(.libraries) == "Libraries")
-        #expect(book.crumbs(.locations).map(\.title) == ["Locations"])
     }
 
     @Test func textRoundTrips() {
@@ -90,14 +69,6 @@ let book = AddressBook(
 }
 
 @Suite struct FormatTests {
-    @Test func columnSizes() {
-        #expect(ByteFormat.column(0) == "0 KB")
-        #expect(ByteFormat.column(1) == "1 KB")
-        #expect(ByteFormat.column(1024) == "1 KB")
-        #expect(ByteFormat.column(1025) == "2 KB")
-        #expect(ByteFormat.column(12_345 * 1024) == "12,345 KB")
-    }
-
     @Test func shortSizes() {
         #expect(ByteFormat.short(0) == "0 bytes")
         #expect(ByteFormat.short(1) == "1 byte")
@@ -128,13 +99,6 @@ let book = AddressBook(
         #expect(UniqueName.copy(of: "b.txt", existing: ["a.txt"]) == "b.txt")
     }
 
-    @Test func nameRules() {
-        #expect(NameRules.problem(with: "ok.txt") == nil)
-        #expect(NameRules.problem(with: " ") != nil)
-        #expect(NameRules.problem(with: "a/b") != nil)
-        #expect(NameRules.problem(with: "..") != nil)
-    }
-
     @Test func fileTypes() {
         #expect(FileTypes.describe(name: "x.PNG", isFolder: false).name == "PNG file")
         #expect(FileTypes.describe(name: "x.png", isFolder: false).icon == .image)
@@ -142,35 +106,6 @@ let book = AddressBook(
         #expect(FileTypes.describe(name: ".hidden", isFolder: false).name == "File")
         #expect(FileTypes.describe(name: "a.qqq", isFolder: false).name == "QQQ file")
         #expect(FileTypes.describe(name: "x", isFolder: true).name == "File folder")
-    }
-}
-
-@Suite struct SortTests {
-    func e(_ name: String, folder: Bool = false, size: Int64? = nil, date: Double = 0) -> Entry {
-        Entry(id: name, name: name, isFolder: folder, size: size, modified: Date(timeIntervalSince1970: date),
-              target: .file("/" + name))
-    }
-
-    @Test func naturalOrder() {
-        #expect(EntrySort.natural("file2", "file10") == .orderedAscending)
-        #expect(EntrySort.natural("File10", "file9") == .orderedDescending)
-        #expect(EntrySort.natural("a", "B") == .orderedAscending)
-        #expect(EntrySort.natural("x007", "x7") != .orderedSame)
-    }
-
-    @Test func foldersFirstAscendingLastDescending() {
-        let items = [e("b.txt"), e("Zeta", folder: true), e("a10.txt"), e("a2.txt"), e("alpha", folder: true)]
-        let asc = EntrySort.sorted(items, by: .name, ascending: true).map(\.name)
-        #expect(asc == ["alpha", "Zeta", "a2.txt", "a10.txt", "b.txt"])
-        let desc = EntrySort.sorted(items, by: .name, ascending: false).map(\.name)
-        #expect(desc == asc.reversed())
-    }
-
-    @Test func sizeAndDate() {
-        let items = [e("big", size: 100), e("small", size: 1), e("none"), e("dir", folder: true)]
-        #expect(EntrySort.sorted(items, by: .size, ascending: true).map(\.name) == ["dir", "none", "small", "big"])
-        let dated = [e("old", date: 1), e("new", date: 5), e("mid", date: 3)]
-        #expect(EntrySort.sorted(dated, by: .modified, ascending: false).map(\.name) == ["new", "mid", "old"])
     }
 }
 
@@ -244,54 +179,6 @@ let book = AddressBook(
     }
 }
 
-@Suite struct CrawlerTests {
-    @Test func crawlsCountsAndDedupes() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tether-crawl-\(UUID().uuidString)")
-        let fm = FileManager.default
-        try fm.createDirectory(at: dir.appendingPathComponent("a/b"), withIntermediateDirectories: true)
-        try Data(count: 10).write(to: dir.appendingPathComponent("one.txt"))
-        try Data(count: 300).write(to: dir.appendingPathComponent("a/two.png"))
-        try Data(count: 5).write(to: dir.appendingPathComponent("a/b/three"))
-        try fm.createSymbolicLink(atPath: dir.appendingPathComponent("loop").path, withDestinationPath: dir.path)
-        defer { try? fm.removeItem(at: dir) }
-
-        var visited: [String] = []
-        let crawler = Crawler(roots: [dir.path, dir.appendingPathComponent("a").path])
-        let s = crawler.run(progress: { _ in }, visit: { p, kind, _, _ in if kind == "file" { visited.append(p) } })
-        #expect(s.files == 3)
-        #expect(s.folders == 3)
-        #expect(s.symlinks == 1)
-        #expect(s.bytes == 315)
-        #expect(s.largest.first?.size == 300)
-        #expect(s.byType["png"]?.count == 1)
-        #expect(s.byType["(none)"]?.bytes == 5)
-        #expect(visited.count == 3)
-        #expect(s.typesBySize.first?.ext == "png")
-    }
-
-    @Test func recordsMissingRoot() {
-        let s = Crawler(roots: ["/nope/never"]).run(progress: { _ in })
-        #expect(s.denied.first?.errno == ENOENT)
-        #expect(s.files == 0)
-    }
-
-    @Test func cancels() {
-        let s = Crawler(roots: ["/usr"]).run(progress: { _ in }, cancelled: { true })
-        #expect(s.cancelled)
-    }
-
-    @Test func csvIndex() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("idx-\(UUID().uuidString).csv")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let w = try CSVIndexWriter(url: url)
-        w.write(path: "/a,b", kind: "file", size: 3, mtime: 0)
-        w.close()
-        let text = try String(contentsOf: url, encoding: .utf8)
-        #expect(text == "path,kind,size,modified_utc\n\"/a,b\",file,3,1970-01-01T00:00:00Z\n")
-        #expect(CSVIndexWriter.field("say \"hi\"") == "\"say \"\"hi\"\"\"")
-    }
-}
-
 @Suite struct StoreTests {
     @Test func locationsDedupeAndRename() {
         var l = LocationList()
@@ -309,78 +196,24 @@ let book = AddressBook(
     }
 
     @Test func persistence() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("tether-\(UUID().uuidString)/pins.json")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("tether-\(UUID().uuidString)/locations.json")
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        let store = JSONStore<PinList>(url: url)
+        let store = JSONStore<LocationList>(url: url)
         #expect(store.load() == nil)
-        var pins = PinList()
-        pins.pin(.app(.container, ["Documents"]))
-        pins.pin(.app(.container, ["Documents"]))
-        pins.pin(.bookmark("x", []))
-        try store.save(pins)
+        var list = LocationList()
+        let a = list.add(name: "Docs", bookmark: Data([1]), path: "/a")
+        _ = list.add(name: "More", bookmark: Data([2]), path: "/b")
+        try store.save(list)
         var loaded = try #require(store.load())
         #expect(loaded.items.count == 2)
-        loaded.removeBookmark("x")
-        #expect(loaded.items == [.app(.container, ["Documents"])])
+        loaded.remove(id: a.id)
+        #expect(loaded.items.map(\.path) == ["/b"])
         try Data("garbage".utf8).write(to: url)
         #expect(store.load() == nil)
     }
-
-    @Test func recents() {
-        var r = RecentList()
-        r.limit = 2
-        r.add(name: "a", parent: .home)
-        r.add(name: "b", parent: .home)
-        r.add(name: "a", parent: .home)
-        r.add(name: "c", parent: .home)
-        #expect(r.items.map(\.name) == ["c", "a"])
-    }
 }
 
-@Suite struct SystemPathsTests {
-    @Test func listIsDedupedAndStandardized() {
-        let k = SystemPaths.known
-        #expect(k.count == Set(k).count)
-        #expect(k.allSatisfy { $0 == PathUtil.standardize($0) })
-        #expect(k.contains("/Library"))
-        #expect(k.contains("/private/var/mobile/Media"))
-    }
-
-    // The regression: browsing /Library must reveal its known children inline.
-    @Test func libraryChildrenAreFoldedIn() {
-        let kids = Set(SystemPaths.children(of: "/Library"))
-        for p in ["/Library/Preferences", "/Library/Caches", "/Library/Ringtones",
-                  "/Library/Managed Preferences", "/Library/Logs", "/Library/Application Support"] {
-            #expect(kids.contains(p), "missing \(p)")
-        }
-        #expect(kids.allSatisfy { PathUtil.parent($0) == "/Library" })
-        // Only direct children, not grandchildren.
-        #expect(!kids.contains("/Library"))
-    }
-
-    @Test func rootAndDeepParentsFoldCorrectly() {
-        let root = Set(SystemPaths.children(of: "/"))
-        for p in ["/Library", "/System", "/usr", "/private", "/var", "/Applications", "/bin"] {
-            #expect(root.contains(p), "root missing \(p)")
-        }
-        let sys = Set(SystemPaths.children(of: "/System/Library"))
-        for p in ["/System/Library/Frameworks", "/System/Library/Fonts", "/System/Library/Caches"] {
-            #expect(sys.contains(p), "system library missing \(p)")
-        }
-        let media = Set(SystemPaths.children(of: "/private/var/mobile/Media"))
-        for p in ["/private/var/mobile/Media/DCIM", "/private/var/mobile/Media/PhotoData"] {
-            #expect(media.contains(p), "media missing \(p)")
-        }
-        #expect(SystemPaths.children(of: "/no/such/parent").isEmpty)
-    }
-
-    @Test func everyKnownPathSurfacesUnderItsParent() {
-        // No known path silently disappears: each one is a child of its own parent directory.
-        for p in SystemPaths.known where p != "/" {
-            #expect(SystemPaths.children(of: PathUtil.parent(p)).contains(p), "orphaned \(p)")
-        }
-    }
-
+@Suite struct FoldTests {
     @Test func canonicalCollapsesPrivateSymlinks() {
         #expect(PathUtil.canonical("/var/mobile") == PathUtil.canonical("/private/var/mobile"))
         #expect(PathUtil.canonical("/var/mobile") == "/private/var/mobile")
@@ -449,31 +282,6 @@ let book = AddressBook(
 
     @Test func deniedLeafIsAlwaysDeadEnd() {
         #expect(AccessStyle.deadEnd(isDirectory: false, status: .denied, hasKnownChildren: true, hasReadableDescendant: true))
-    }
-
-    // /Library and every list parent are denied on a stock device but must stay openable.
-    @Test func blockedRealParentsStayOpenable() {
-        for dir in ["/Library", "/private/var", "/private/var/mobile", "/System/Library"] {
-            let has = !SystemPaths.children(of: dir).isEmpty
-            #expect(has, "\(dir) should have folded children")
-            #expect(AccessStyle.directoryOpenable(status: .denied, hasKnownChildren: has, hasReadableDescendant: false))
-            #expect(!AccessStyle.deadEnd(isDirectory: true, status: .denied, hasKnownChildren: has, hasReadableDescendant: false))
-        }
-    }
-
-    // Media is openable (has known children) and opens to children that are themselves dead ends.
-    @Test func mediaOpensToGreyedDeadEnds() {
-        let media = "/private/var/mobile/Media"
-        let kids = SystemPaths.children(of: media)
-        #expect(kids.contains("/private/var/mobile/Media/DCIM"))
-        #expect(AccessStyle.directoryOpenable(status: .denied, hasKnownChildren: !kids.isEmpty, hasReadableDescendant: false))
-        for child in kids {
-            // No deeper known children: DCIM, PhotoData, Recordings, ... are true dead ends.
-            let deeper = !SystemPaths.children(of: child).isEmpty
-            #expect(!deeper, "\(child) should have no known children")
-            #expect(AccessStyle.deadEnd(isDirectory: true, status: .denied, hasKnownChildren: deeper, hasReadableDescendant: false))
-            #expect(!AccessStyle.directoryOpenable(status: .denied, hasKnownChildren: deeper, hasReadableDescendant: false))
-        }
     }
 }
 
@@ -570,33 +378,5 @@ let book = AddressBook(
         // back to a fresh (incomplete) cache, which re-runs the blocking first-launch probe.
         let old = #"{"osVersion":"26.0","complete":true,"records":{}}"#
         #expect((try? JSONDecoder().decode(AccessCache.self, from: Data(old.utf8))) == nil)
-    }
-}
-
-@Suite struct ICSTests {
-    @Test func escapesAndFolds() {
-        #expect(ICS.escape("a,b;c\\d\ne") == "a\\,b\\;c\\\\d\\ne")
-        let long = "SUMMARY:" + String(repeating: "é", count: 60)
-        let folded = ICS.fold(long)
-        for line in folded.components(separatedBy: "\r\n") {
-            #expect(line.utf8.count <= 75)
-        }
-        #expect(folded.replacingOccurrences(of: "\r\n ", with: "") == long)
-    }
-
-    @Test func calendarBody() {
-        let start = Date(timeIntervalSince1970: 1_700_000_000)
-        let text = ICS.calendar(name: "Work", events: [
-            ICSEvent(uid: "1", title: "Lunch, team", start: start, end: start.addingTimeInterval(3600)),
-            ICSEvent(uid: "2", title: "Holiday", start: start, end: start, allDay: true),
-        ], todos: [ICSTodo(uid: "t", title: "Buy milk", isCompleted: true, priority: 5)],
-           now: start, timeZone: TimeZone(identifier: "UTC")!)
-        #expect(text.hasPrefix("BEGIN:VCALENDAR\r\n"))
-        #expect(text.hasSuffix("END:VCALENDAR\r\n"))
-        #expect(text.contains("DTSTART:20231114T221320Z"))
-        #expect(text.contains("SUMMARY:Lunch\\, team"))
-        #expect(text.contains("DTSTART;VALUE=DATE:20231114\r\nDTEND;VALUE=DATE:20231115"))
-        #expect(text.contains("STATUS:COMPLETED"))
-        #expect(text.contains("X-WR-CALNAME:Work"))
     }
 }

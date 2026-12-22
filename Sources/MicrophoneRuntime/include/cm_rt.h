@@ -59,21 +59,6 @@ static inline bool cm_ring_pop(cm_ring *r, cm_packet_times *out) {
     return true;
 }
 
-// Single-producer single-consumer byte ring (recordings). Writes are all or nothing.
-typedef struct {
-    uint64_t head;
-    uint64_t pad0[7];
-    uint64_t tail;
-    uint64_t pad1[7];
-    uint64_t mask;
-    uint8_t *bytes;
-} cm_byte_ring;
-
-cm_byte_ring *cm_byte_ring_create(uint64_t capacity_pow2);
-bool cm_byte_ring_write(cm_byte_ring *r, const void *p, uint64_t n);
-uint64_t cm_byte_ring_read(cm_byte_ring *r, void *out, uint64_t cap);
-void cm_byte_ring_clear(cm_byte_ring *r);  // consumer side only
-
 // Relaxed counters: written by the capture path and the transport thread, sampled by telemetry.
 #define CM_C_CALLBACKS 0
 #define CM_C_RENDER_ERR 1
@@ -91,7 +76,7 @@ void cm_byte_ring_clear(cm_byte_ring *r);  // consumer side only
 #define CM_C_PINGS 13
 #define CM_C_PROTO_ERR 14
 #define CM_C_OVERSIZE 15        // buffer larger than the packet buffer (never expected)
-#define CM_C_REC_DROPPED 16     // recording bytes dropped (writer fell behind)
+// 16: unused (was recorder drops)
 #define CM_C_HANDOFF_OVF 17     // handoff ring full
 #define CM_C_INTERRUPTIONS 18
 #define CM_C_ROUTE_CHANGES 19

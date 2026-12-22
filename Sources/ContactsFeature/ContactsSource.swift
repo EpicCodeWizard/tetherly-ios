@@ -40,11 +40,6 @@ final class ContactsSource: @unchecked Sendable {
             ?? ContactsJournal()
     }
 
-    var count: Int {
-        lock.lock(); defer { lock.unlock() }
-        return journal.fields.count
-    }
-
     static var authorized: Bool {
         let s = CNContactStore.authorizationStatus(for: .contacts)
         if s == .authorized { return true }

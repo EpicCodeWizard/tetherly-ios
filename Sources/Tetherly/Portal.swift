@@ -1,5 +1,4 @@
 import Observation
-import Permissions
 import SwiftUI
 import Common
 
@@ -7,15 +6,11 @@ import Common
 @MainActor @Observable
 final class Portal {
     let features: [any FeatureModule]
-    /// true while the first-launch permission dialogs are up
-    private(set) var askingPermissions = false
     private(set) var started = false
 
     @ObservationIgnored private var launched = false
-    /// URLs that arrive before the features start (a cold launch from a shortcut)
+    /// URLs that arrive before the features start (cold launch from the share extension)
     @ObservationIgnored private var pendingURLs: [URL] = []
-
-    static let askedKey = "tetherly.permissions.asked"
 
     init(features: [any FeatureModule]) {
         self.features = features

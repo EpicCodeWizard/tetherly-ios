@@ -176,12 +176,17 @@ enum CameraSettingsLink {
             return .failure(Refusal(body: fail("\(d.name) does not offer \(w)×\(h) at \(fmt(fps)) fps.")))
         }
         let rate = pick.rate
-        if let why = StreamLimits.failedMark(width: w, height: h, fps: rate.fps) {
-            return .failure(Refusal(body: fail("\(why) Clear the mark in Formats on the iPhone to try it once more.")))
+        // a failed mark asks first; confirming clears it and allows one more attempt
+        let failedWhy = StreamLimits.failedMark(width: w, height: h, fps: rate.fps)
+        if !confirmed, let why = failedWhy {
+            let risk = DeviceCatalog.rateRisk(width: w, height: h, fps: rate.fps, base: DeviceCatalog.baseBitRate())
+            let message = [why, risk?.message, "Try it once more?"].compactMap { $0 }.joined(separator: "\n\n")
+            return .failure(Refusal(body: confirm(RiskWarning(title: "Failed before", message: message))))
         }
         if !confirmed, let warn = DeviceCatalog.rateRisk(width: w, height: h, fps: rate.fps, base: DeviceCatalog.baseBitRate()) {
             return .failure(Refusal(body: confirm(warn)))
         }
+        if failedWhy != nil { FormatHealth.clearFailure(FormatHealth.key(w, h, rate.fps)) }
         let pref = CapturePreference(deviceID: d.id, width: w, height: h, fps: rate.fps)
         pref.save()
         // a model that has loaded its catalogue has booted; before that catalogLoaded reads the preference
@@ -363,7 +368,7 @@ enum CameraSettingsLink {
             "id": d.id, "group": d.group, "title": d.title, "info": d.info, "scope": d.scope.label,
             "readOnly": d.scope == .readOnly || d.scope == .unavailable,
             "explicit": st != d.shipped,
-            "risky": Risks.isRisky(d), "private": SettingsEngine.isDeveloperOnly(d),
+            "risky": Risks.isRisky(d),
             "value": jsonValue(st.value, d.kind), "shipped": jsonValue(d.shipped.value, d.kind),
         ]
         switch d.kind {

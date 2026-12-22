@@ -26,9 +26,6 @@ final class BackgroundCamera: NSObject {
     private var usingForeignSession = false
     private var keepAlive: SilentAudioKeepAlive?
     private var possibleObservation: NSKeyValueObservation?
-    private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
-    private var rotationObservation: NSKeyValueObservation?
-    private var trackedDeviceID: String?
     private var observers: [NSObjectProtocol] = []
     var onChange: (() -> Void)?
 
@@ -56,21 +53,10 @@ final class BackgroundCamera: NSObject {
         updateKeepAlive()
         if let pip {
             pip.canStartPictureInPictureAutomaticallyFromInline = SettingsEngine.shared.bool("app.pipAutoStart") ?? false
-            applyControlsStyle(pip)
         }
         renderer.divisor = max(1, SettingsEngine.shared.int("app.previewDivisor") ?? 1)
         renderer.direct = SettingsEngine.shared.bool("app.previewDirect") ?? false
         onChange?()
-    }
-
-    private func applyControlsStyle(_ controller: AVPictureInPictureController) {
-        guard SettingsEngine.shared.bool("app.pipHideControls") == true else { return }
-        guard controller.responds(to: NSSelectorFromString("setControlsStyle:")) else {
-            SettingsEngine.shared.record("app.pipHideControls", "controlsStyle not available on this iOS")
-            return
-        }
-        let err = cf_objc_try { controller.setValue(1, forKey: "controlsStyle") }
-        SettingsEngine.shared.record("app.pipHideControls", err)
     }
 
     override init() {
@@ -172,7 +158,6 @@ final class BackgroundCamera: NSObject {
         controller.delegate = self
         controller.canStartPictureInPictureAutomaticallyFromInline = SettingsEngine.shared.bool("app.pipAutoStart") ?? false
         controller.requiresLinearPlayback = true
-        applyControlsStyle(controller)
         possibleObservation = controller.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] c, _ in
             let possible = c.isPictureInPicturePossible
             MainActor.assumeIsolated {
@@ -278,19 +263,6 @@ final class BackgroundCamera: NSObject {
             bootCheckpoint("background: silent audio keepalive stopped")
         }
         onChange?()
-    }
-
-    func track(deviceID: String) {
-        guard deviceID != trackedDeviceID, let device = AVCaptureDevice(uniqueID: deviceID) else { return }
-        trackedDeviceID = deviceID
-        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewView.displayLayer)
-        rotationCoordinator = coordinator
-        rotationObservation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak self] c, _ in
-            let angle = c.videoRotationAngleForHorizonLevelPreview
-            MainActor.assumeIsolated {
-                self?.previewView.rotationDegrees = angle
-            }
-        }
     }
 
     // MARK: Interruptions
@@ -408,22 +380,6 @@ final class SampleBufferView: UIView {
         guard visible != lastVisible else { return }
         lastVisible = visible
         onVisibilityChange?(visible)
-    }
-
-    var rotationDegrees: CGFloat = 0 {
-        didSet { superview?.setNeedsLayout() }
-    }
-}
-
-final class PreviewContainer: UIView {
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        guard let child = subviews.first as? SampleBufferView else { return }
-        let quarter = Int((child.rotationDegrees / 90).rounded()) % 2 != 0
-        child.transform = .identity
-        child.bounds = CGRect(origin: .zero, size: quarter ? CGSize(width: bounds.height, height: bounds.width) : bounds.size)
-        child.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        child.transform = CGAffineTransform(rotationAngle: child.rotationDegrees * .pi / 180)
     }
 }
 
@@ -586,24 +542,5 @@ final class SilentAudioKeepAlive {
     func stop() {
         player.stop()
         engine.stop()
-    }
-}
-
-/// SwiftUI host for the single shared preview view (it must stay the same instance for PiP).
-struct SampleBufferPreview: UIViewRepresentable {
-    let view: SampleBufferView
-
-    func makeUIView(context: Context) -> PreviewContainer {
-        let container = PreviewContainer()
-        container.backgroundColor = .black
-        container.clipsToBounds = true
-        view.removeFromSuperview()
-        container.addSubview(view)
-        return container
-    }
-
-    func updateUIView(_ uiView: PreviewContainer, context: Context) {
-        if view.superview !== uiView { uiView.addSubview(view) }
-        uiView.setNeedsLayout()
     }
 }

@@ -10,14 +10,6 @@ public struct PairingProfile: Sendable, Equatable, Codable, Identifiable {
     }
 }
 
-public enum ProfilePick: Sendable, Equatable {
-    /// Nothing answered (PC off, PC in wired mode, or no network). Keep the current profile.
-    case none
-    case one(UUID)
-    /// Several answered: `chosen` is used until the user picks; `options` keeps the input order.
-    case several(chosen: UUID, options: [UUID])
-}
-
 public enum ProfileList {
     /// Phones put their hotspot clients in 172.20.10.0/28.
     public static func isHotspotAddress(_ host: String) -> Bool { host.hasPrefix("172.20.10.") }
@@ -41,37 +33,5 @@ public enum ProfileList {
         let p = PairingProfile(name: defaultName(for: record, existing: list), record: record)
         out.append(p)
         return (out, p.id)
-    }
-
-    public static func cleanName(_ name: String, for profile: PairingProfile, in list: [PairingProfile]) -> String {
-        let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? defaultName(for: profile.record, existing: list.filter { $0.id != profile.id }) : String(t.prefix(40))
-    }
-}
-
-public enum ProfileSelector {
-    public static func pick(working: [UUID], current: UUID?) -> ProfilePick {
-        switch working.count {
-        case 0: return .none
-        case 1: return .one(working[0])
-        default:
-            let chosen = current.flatMap { working.contains($0) ? $0 : nil } ?? working[0]
-            return .several(chosen: chosen, options: working)
-        }
-    }
-
-    /// Probes every profile at once. Returns the ids that answered, in the input order.
-    public static func probeAll(_ profiles: [PairingProfile], timeout: Duration,
-                                probe: @escaping @Sendable (PairingRecord, Duration) async -> Bool) async -> [UUID] {
-        let ok = await withTaskGroup(of: (UUID, Bool).self) { group in
-            for p in profiles {
-                let record = p.record, id = p.id
-                group.addTask { (id, await probe(record, timeout)) }
-            }
-            var set = Set<UUID>()
-            for await (id, works) in group where works { set.insert(id) }
-            return set
-        }
-        return profiles.map(\.id).filter(ok.contains)
     }
 }

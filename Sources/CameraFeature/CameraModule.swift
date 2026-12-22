@@ -11,10 +11,6 @@ public final class CameraModule: FeatureModule {
     static let audioOwner = "camera"
 
     public let id = "camera"
-    public var title: String { L("camera.title") }
-    public let systemImage = "camera"
-    public let portraitOnly = true
-    public let feed = StatusFeed()
     public private(set) var isRunning = false
 
     private var _model: AppModel?
@@ -45,7 +41,6 @@ public final class CameraModule: FeatureModule {
         guard !isRunning else { return }
         isRunning = true
         if pcChannels > 0 { beginCapture() }
-        refreshStatus()
     }
 
     /// From `CameraLink` as each PC channel opens and ends.
@@ -74,7 +69,6 @@ public final class CameraModule: FeatureModule {
         capturing = true
         KeepAlive.shared.yieldPiP(id, true)
         model.pcStarted()
-        refreshStatus()
     }
 
     private func endCapture() {
@@ -87,7 +81,6 @@ public final class CameraModule: FeatureModule {
         AudioSessionPolicy.shared.release(Self.audioOwner)
         KeepAlive.shared.release(AppModel.backgroundKeepAliveOwner)
         KeepAlive.shared.yieldPiP(id, false)
-        refreshStatus()
     }
 
     public func stop() {
@@ -103,21 +96,6 @@ public final class CameraModule: FeatureModule {
         AudioSessionPolicy.shared.release(Self.audioOwner)
         KeepAlive.shared.release(AppModel.backgroundKeepAliveOwner)
         KeepAlive.shared.yieldPiP(id, false)
-        refreshStatus()
-    }
-
-    public func currentStatus() -> FeatureStatus {
-        guard capturing else { return .running(L("camera.status.ready")) }
-        guard let m = _model else { return .starting(L("camera.status.starting")) }
-        switch m.phase {
-        case .starting: return .starting(m.loadingStatus)
-        case .unauthorized: return .error(L("camera.status.accessOff"))
-        case .noCamera: return .error(L("camera.status.noCamera"))
-        case .running:
-            if let e = m.transportError { return .error(e) }
-            if m.cameraPaused { return .attention(L("camera.status.paused")) }
-            return m.telemetry.videoConnected ? .connected(L("camera.status.streaming")) : .running(L("camera.status.waiting"))
-        }
     }
 
     /// Never stops the camera on leaving the app: it keeps streaming in PiP or the background.
@@ -145,9 +123,5 @@ public final class CameraModule: FeatureModule {
     public var pipSourceView: UIView? {
         guard isRunning, capturing, let m = _model, m.phase == .running else { return nil }
         return m.background.previewView
-    }
-
-    public func makeRootView() -> AnyView {
-        AnyView(ContentView())
     }
 }

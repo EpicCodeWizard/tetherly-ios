@@ -25,38 +25,4 @@ import Testing
         let (three, _) = ProfileList.upsert(rec("172.20.10.3", port: 5000), into: two)
         #expect(three.count == 3)
     }
-
-    @Test func cleanNameFallsBackWhenEmpty() {
-        let p = PairingProfile(name: "x", record: rec("172.20.10.3"))
-        #expect(ProfileList.cleanName("  ", for: p, in: [p]) == "Hotspot")
-        #expect(ProfileList.cleanName(" Home ", for: p, in: [p]) == "Home")
-    }
-
-    @Test func pickRules() {
-        let a = UUID(), b = UUID()
-        #expect(ProfileSelector.pick(working: [], current: a) == .none)
-        #expect(ProfileSelector.pick(working: [b], current: a) == .one(b))
-        #expect(ProfileSelector.pick(working: [a, b], current: b) == .several(chosen: b, options: [a, b]))
-        #expect(ProfileSelector.pick(working: [a, b], current: nil) == .several(chosen: a, options: [a, b]))
-    }
-
-    @Test func probeAllKeepsInputOrderAndRunsInParallel() async {
-        let ps = ["10.0.0.1", "10.0.0.2", "10.0.0.3"].map { PairingProfile(name: $0, record: rec($0)) }
-        let gauge = Gauge()
-        let ok = await ProfileSelector.probeAll(ps, timeout: .seconds(1)) { r, _ in
-            await gauge.enter()
-            try? await Task.sleep(for: .milliseconds(300))
-            await gauge.leave()
-            return r.host != "10.0.0.2"
-        }
-        #expect(ok == [ps[0].id, ps[2].id])
-        #expect(await gauge.peak == 3)
-    }
-}
-
-private actor Gauge {
-    private(set) var peak = 0
-    private var now = 0
-    func enter() { now += 1; peak = max(peak, now) }
-    func leave() { now -= 1 }
 }

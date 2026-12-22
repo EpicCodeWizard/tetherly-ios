@@ -1,6 +1,7 @@
 import ClipboardFeature
 import CoreBluetooth
 import DataLink
+import FilesFeature
 import Foundation
 import LinkProbe
 import Observation
@@ -117,6 +118,12 @@ final class Setup {
     /// After the app is active again, how long the PC gets to see the answer (it sends
     /// `"off": false` once ANCS subscribes) before the sheet shows.
     private static let grantGrace: TimeInterval = 5
+    /// The PC's file access step: the drive picker screen shows while it is set.
+    var fileAccess = false
+    /// The locations the PC's drive serves, by name, for that screen.
+    private(set) var fileLocations: [String] = []
+    /// Picks the last try could not add.
+    private(set) var fileFailed: [String] = []
     /// The PC's checklist, exactly as the desktop shows it.
     private(set) var steps: [SetupStep] = []
     private(set) var pcName: String?
@@ -395,6 +402,27 @@ final class Setup {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: w)
     }
 
+    /// Choose drives: the folder picker, each pick saved as a location the PC's drive serves.
+    func chooseDrives() {
+        FilesModule.shared.chooseLocations { [weak self] granted, failed in
+            guard let self else { return }
+            self.fileLocations = granted
+            self.fileFailed = failed
+            SetupLog.add("file access: \(granted.count) locations\(failed.isEmpty ? "" : ", \(failed.count) failed")")
+        }
+    }
+
+    /// Done or Skip on the file access screen: the PC's step settles with the count or off.
+    func endFileAccess(skipped: Bool) {
+        fileAccess = false
+        fileFailed = []
+        let count = FilesModule.shared.grantedLocations.count
+        SetupLog.add(skipped ? "file access: skipped" : "file access: done, \(count) locations")
+        var line: [String: Any] = ["type": "file_access", "outcome": skipped ? "skipped" : "done"]
+        if !skipped { line["count"] = count }
+        sendPC(line)
+    }
+
     /// "Continue without it": the PC marks the step off for now and goes on.
     func skipGrant() {
         guard let step = grantOff else { return }
@@ -500,6 +528,7 @@ final class Setup {
         setDone(false, "the PC removed this iPhone")
         steps = []
         grantOff = nil
+        fileAccess = false
         heldGrant = nil
         heldGrantTimer?.cancel()
         markAssumedStale()
@@ -980,6 +1009,7 @@ final class Setup {
                 bluetoothUpgrade = false
                 token = nil
                 grantOff = nil
+                fileAccess = false
                 heldGrant = nil
                 heldGrantTimer?.cancel()
                 UserDefaults.standard.removeObject(forKey: Self.tokenKey)
@@ -1021,6 +1051,10 @@ final class Setup {
             }
             let finished = obj["finished"] as? Bool ?? false
             let ok = obj["ok"] as? Bool ?? false
+            // skipped on the PC or the run ended: close the drive picker
+            if fileAccess, finished || steps.contains(where: { $0.id == "file_access" && ($0.state == "done" || $0.state == "skipped") }) {
+                fileAccess = false
+            }
             if let w = obj["wired"] as? Bool { pcWired(w) }
             // Pair Bluetooth after a wired setup: setup stays complete while it runs
             if let r = (obj["run_id"] as? NSNumber)?.uint64Value, r != pcRun {
@@ -1088,6 +1122,13 @@ final class Setup {
             // Done here or Continue on the PC: the forget steps end and the pairing starts
             if repair == nil || repair == .forget { startRepair(.pairing) }
             pairBluetoothNow(token: obj["token"] as? String ?? "", name: obj["name"] as? String)
+        case "file_access":
+            // re-sent on every hello until answered; keep a screen that's already up
+            guard !fileAccess else { return }
+            fileLocations = FilesModule.shared.grantedLocations
+            fileFailed = []
+            fileAccess = true
+            SetupLog.add("file access: the PC asks (\(fileLocations.count) locations saved)")
         case "permission":
             // one dialog per checklist step (nothing shows for one answered before); the PC asks
             // again on every hello until it has the answer, so a dialog up now is not asked twice
@@ -1096,7 +1137,6 @@ final class Setup {
             Task { @MainActor in
                 let r = await Permissions.request(id)
                 self.asking.remove(raw)
-                UserDefaults.standard.set(true, forKey: Portal.askedKey)
                 SetupLog.add("permission \(raw): \(r.outcome.rawValue) (\(r.status.rawValue))")
                 self.sendPC(["type": "permission", "id": raw, "outcome": r.outcome.rawValue, "status": r.status.rawValue])
             }
@@ -1761,6 +1801,126 @@ struct SetupView: View {
         .sheet(isPresented: Binding(get: { setup.grantOff != nil }, set: { if !$0 { setup.grantOff = nil } })) {
             GrantOffSheet(kind: setup.grantOff ?? "contacts", pcName: setup.pcName ?? L("setup.yourPC"),
                           skip: { setup.skipGrant() })
+        }
+        .fullScreenCover(isPresented: Binding(get: { setup.fileAccess }, set: { _ in })) {
+            FileAccessView(setup: setup)
+        }
+    }
+}
+
+/// The PC's file access step: how to grant each drive in the folder picker, Choose drives, the
+/// locations granted so far, then Done (the count goes to the PC) or Skip.
+struct FileAccessView: View {
+    let setup: Setup
+
+    private var pcName: String { setup.pcName ?? L("setup.yourPC") }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(spacing: 10) {
+                    Image(systemName: "externaldrive")
+                        .font(.system(size: 56))
+                        .foregroundStyle(SetupColors.tether)
+                        .accessibilityHidden(true)
+                    Text(L("fileAccess.title"))
+                        .font(.title.bold())
+                    Text(L("fileAccess.intro", ["name": pcName]))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 32)
+
+                steps
+
+                Text(L("fileAccess.server"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(action: { setup.chooseDrives() }) {
+                    Text(L("fileAccess.choose")).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+
+                ForEach(setup.fileFailed, id: \.self) { name in
+                    Text(L("fileAccess.failed", ["name": name]))
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+
+                granted
+
+                VStack(spacing: 10) {
+                    Button(action: { setup.endFileAccess(skipped: false) }) {
+                        Text(L("common.done")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .disabled(setup.fileLocations.isEmpty)
+                    Button(L("fileAccess.skip")) { setup.endFileAccess(skipped: true) }
+                        .buttonStyle(.borderless)
+                        .font(.subheadline)
+                        .foregroundStyle(SetupColors.brandInk)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 32)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    /// The picker steps, numbered, in the setup screen's card.
+    private var steps: some View {
+        let lines = [L("fileAccess.steps.choose"), L("fileAccess.steps.browse"), L("fileAccess.steps.drive"),
+                     L("fileAccess.steps.open"), L("fileAccess.steps.repeat")]
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { i, line in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("\(i + 1)")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(SetupColors.brandInk)
+                        .frame(width: 22)
+                    Text(line)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+            }
+        }
+        .padding(.vertical, 4)
+        .background(SetupColors.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The locations granted so far, saved ones included.
+    private var granted: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("fileAccess.granted"))
+                .font(.headline)
+            if setup.fileLocations.isEmpty {
+                Text(L("fileAccess.none"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(setup.fileLocations.enumerated()), id: \.offset) { _, name in
+                        Label(name, systemImage: "folder")
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.vertical, 4)
+                .background(SetupColors.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
         }
     }
 }

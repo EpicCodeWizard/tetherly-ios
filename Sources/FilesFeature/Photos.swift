@@ -11,7 +11,6 @@ protocol LibraryProvider: AnyObject {
     var icon: IconKind { get }
     func list(_ comps: [String]) async -> Listing
     func materialize(_ key: String) async throws -> URL
-    func requestAccess() async
     /// Exact bytes of a small serialized leaf, used for both its size and its content so a cloud
     /// placeholder gets the right size. Must be deterministic. nil for streamed assets.
     func leafData(_ key: String) async -> Data?
@@ -39,13 +38,6 @@ final class PhotosProvider: LibraryProvider {
 
     init() {
         if Self.status == .authorized || Self.status == .limited {
-            PhotoResourceCache.shared.warmInBackground()
-        }
-    }
-
-    func requestAccess() async {
-        let st = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        if st == .authorized || st == .limited {
             PhotoResourceCache.shared.warmInBackground()
         }
     }
@@ -301,42 +293,6 @@ final class PhotosProvider: LibraryProvider {
             leaf?.finish(ok: error == nil)
         })
         return leaf
-    }
-
-    func delete(_ entries: [Entry]) async throws {
-        let ids = Set(entries.compactMap { e -> String? in
-            if case .virtual(let k) = e.target, k.hasPrefix("photos|") {
-                return k.split(separator: "|").dropFirst().first.map(String.init)
-            }
-            return nil
-        })
-        guard !ids.isEmpty else { return }
-        let assets = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids), options: nil)
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetChangeRequest.deleteAssets(assets)
-        }
-    }
-
-    let imageManager = PHCachingImageManager()
-
-    @discardableResult
-    func thumbnail(_ localID: String, side: CGFloat, done: @escaping (UIImage?) -> Void) -> PHImageRequestID? {
-        guard let a = PHAsset.fetchAssets(withLocalIdentifiers: [localID], options: nil).firstObject else {
-            done(nil)
-            return nil
-        }
-        return thumbnail(a, side: side, done: done)
-    }
-
-    @discardableResult
-    func thumbnail(_ a: PHAsset, side: CGFloat, done: @escaping (UIImage?) -> Void) -> PHImageRequestID {
-        let o = PHImageRequestOptions()
-        o.deliveryMode = .opportunistic
-        o.isNetworkAccessAllowed = true
-        o.resizeMode = .fast
-        let scale = UIScreen.main.scale
-        return imageManager.requestImage(for: a, targetSize: CGSize(width: side * scale, height: side * scale),
-                                         contentMode: .aspectFill, options: o) { img, _ in done(img) }
     }
 }
 

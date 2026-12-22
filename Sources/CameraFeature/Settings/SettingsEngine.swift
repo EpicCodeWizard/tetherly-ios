@@ -18,7 +18,6 @@ final class SettingsEngine: @unchecked Sendable {
     /// Camera settings the app applied this run (per device), so "not set" can restore the default.
     private var appliedDevice: [String: Set<String>] = [:]
     private(set) var vtKeys: [VTKeyInfo] = []
-    private var readbacks: [String: String] = [:]
     var onChange: (@Sendable (SettingDescriptor) -> Void)?
 
     private init() {
@@ -68,10 +67,7 @@ final class SettingsEngine: @unchecked Sendable {
         return StaticCatalogue.all + dyn.sorted { $0.id < $1.id }
     }
 
-    /// Everything except private API, which stays behind developer mode.
-    var userDescriptors: [SettingDescriptor] { allDescriptors.filter { !Self.isDeveloperOnly($0) } }
-
-    static func isDeveloperOnly(_ d: SettingDescriptor) -> Bool { d.gate?.kind == .privateAPI || d.group == "Private API" }
+    static func isDeveloperOnly(_ d: SettingDescriptor) -> Bool { d.id.hasPrefix("vt.") || d.id.hasPrefix("objc.") }
 
     var descriptorsByID: [String: SettingDescriptor] {
         var d = staticByID
@@ -95,11 +91,9 @@ final class SettingsEngine: @unchecked Sendable {
                 }
                 var info = "VideoToolbox \(k.type), \(k.readWrite). Live: \(k.liveValue)."
                 if let mn = k.minimum, let mx = k.maximum { info += " Range \(mn)…\(mx)." }
-                if !k.isPublic { info += " Not in the public headers." }
-                dynamic[id] = SettingDescriptor(id, group: k.isPublic ? "VideoToolbox (live session)" : "Private API",
+                dynamic[id] = SettingDescriptor(id, group: "VideoToolbox (live session)",
                                                 title: k.key, info: info, kind: kind,
-                                                scope: writable ? .encoderRebuild : .readOnly,
-                                                gate: k.isPublic ? nil : Gate(.privateAPI, "Private VideoToolbox key", evidence: StaticCatalogue.privateEvidenceText))
+                                                scope: writable ? .encoderRebuild : .readOnly)
             }
         }
     }
@@ -111,11 +105,10 @@ final class SettingsEngine: @unchecked Sendable {
                 let id = "objc.\(target).\(p.name)"
                 objcProps[id] = p
                 let kind = p.valueKind
-                dynamic[id] = SettingDescriptor(id, group: p.isPublic ? "Runtime: \(target)" : "Private API",
+                dynamic[id] = SettingDescriptor(id, group: "Runtime: \(target)",
                                                 title: "\(target).\(p.name)",
-                                                info: "Objective-C property on \(p.declaringClass) (\(p.isPublic ? "public" : "not in the public headers"))\(p.writable ? "" : ", read-only"). Set through KVC with an exception barrier.",
+                                                info: "Public Objective-C property on \(p.declaringClass)\(p.writable ? "" : ", read-only"). Set through KVC with an exception barrier.",
                                                 kind: kind, scope: p.writable ? (target == "device" ? .live : .sessionReconfigure) : .readOnly,
-                                                gate: p.isPublic ? nil : Gate(.privateAPI, "Private Objective-C property", evidence: StaticCatalogue.privateEvidenceText),
                                                 perDevice: perDevice)
             }
         }
@@ -135,9 +128,6 @@ final class SettingsEngine: @unchecked Sendable {
     func int(_ id: String, device: String? = nil) -> Int? { value(id, device: device)?.intValue.map { Int($0) } }
     func double(_ id: String, device: String? = nil) -> Double? { value(id, device: device)?.doubleValue }
     func string(_ id: String, device: String? = nil) -> String? { value(id, device: device)?.stringValue }
-
-    func setReadback(_ id: String, _ text: String) { lock.withLock { readbacks[id] = text } }
-    func readback(_ id: String) -> String? { lock.withLock { readbacks[id] } }
 
     func record(_ id: String, _ error: String?) {
         if let error {
@@ -196,7 +186,7 @@ final class SettingsEngine: @unchecked Sendable {
         x.warmupFrames = int("enc.warmupFrames")
         x.realTimeInHFR = bool("enc.realTimeInHFR") ?? false
         let byID = descriptorsByID
-        for (id, d) in byID where id.hasPrefix("vt.") && d.scope == .encoderRebuild {
+        for (id, d) in byID where id.hasPrefix("vt.") && d.scope == .encoderRebuild && PublicAPI.vtKeys.contains(String(id.dropFirst(3))) {
             if let v = store.shouldApply(d) { x.vtOverrides[String(id.dropFirst(3))] = v }
         }
         let profileName = x.profileName ?? "ConstrainedBaseline_AutoLevel"
@@ -268,10 +258,6 @@ final class SettingsEngine: @unchecked Sendable {
         func u(_ k: String) -> UInt32 { UInt32(clamping: d[k]?.intValue ?? 0) }
         return (u("period"), u("computation"), u("constraint"), Int32(d["preemptible"]?.intValue ?? 1))
     }
-}
-
-extension StaticCatalogue {
-    static var privateEvidenceText: String { "Private API: undocumented, may change or crash across iOS releases. Set through KVC/VTSessionSetProperty with an exception barrier." }
 }
 
 // MARK: - Applying capture settings
@@ -349,7 +335,6 @@ extension SettingsEngine {
             if conn.isVideoStabilizationSupported || m == .off {
                 if conn.isVideoStabilizationSupported { conn.preferredVideoStabilizationMode = m }
                 record("conn.stabilization", nil)
-                setReadback("conn.stabilization", "active \(conn.activeVideoStabilizationMode.name)")
             } else {
                 record("conn.stabilization", "stabilization not supported on this connection/format")
             }
@@ -514,7 +499,6 @@ extension SettingsEngine {
                 "needs auto or continuous auto exposure") {
                 device.activeMaxExposureDuration = CMTime(seconds: clamped, preferredTimescale: 1_000_000)
             }
-            setReadback("dev.maxExposureDuration", String(format: "%.5f s", device.activeMaxExposureDuration.seconds))
         }
         if let raw = int("dev.wbMode", device: dev), let m = AVCaptureDevice.WhiteBalanceMode(rawValue: raw) {
             set("dev.wbMode", device.isWhiteBalanceModeSupported(m)) { device.whiteBalanceMode = m }
@@ -555,7 +539,6 @@ extension SettingsEngine {
             } else { record("dev.centerStage", "control mode is user: change it in Control Center or set the control mode") }
         }
         applyObjC(target: "device", object: device, device: dev)
-        applyPrivateCustom(target: "device", object: device)
         restoreUnsetDeviceSettings(device)
     }
 
@@ -617,31 +600,5 @@ extension SettingsEngine {
             let err = ObjCProperties.write(object, p, v)
             record(id, err)
         }
-    }
-
-    func applyPrivateCustom(target: String, object: AnyObject) {
-        guard case .dict(let d)? = value("priv.custom"), d["target"]?.stringValue == target,
-              let key = d["key"]?.stringValue, let v = d["value"] else { return }
-        let err = ObjCProperties.writeRaw(object, key: key, value: v)
-        record("priv.custom", err)
-    }
-
-    func systemStateLines(device: AVCaptureDevice?) -> [String] {
-        var lines: [String] = []
-        lines.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled ? "ON (CPU/GPU throttled)" : "off")")
-        lines.append("Thermal state: \(ProcessInfo.processInfo.thermalState.name)")
-        if let device {
-            lines.append("System pressure: \(device.systemPressureState.level.rawValue) factors \(device.systemPressureState.factors.rawValue)")
-            lines.append("Portrait effect active: \(device.isPortraitEffectActive) (change in Control Center)")
-            lines.append("Studio light active: \(device.isStudioLightActive) (change in Control Center)")
-            lines.append("Reaction effects in progress: \(device.reactionEffectsInProgress.count)")
-            lines.append("Background replacement active: \(device.backgroundReplacementOn) (change in Control Center)")
-            lines.append("Center Stage: enabled \(AVCaptureDevice.isCenterStageEnabled), control mode \(AVCaptureDevice.centerStageControlMode.rawValue), active \(device.isCenterStageActive)")
-            lines.append("Video HDR enabled: \(device.activeFormat.isVideoHDRSupported ? "\(device.isVideoHDREnabled)" : "not supported by format")")
-            lines.append("Low-light boost: supported \(device.isLowLightBoostSupported), enabled \(device.isLowLightBoostEnabled)")
-            lines.append("Exposure: mode \(device.exposureMode.rawValue), duration \(String(format: "%.5f", device.exposureDuration.seconds)) s, max \(String(format: "%.5f", device.activeMaxExposureDuration.seconds)) s, ISO \(device.iso)")
-            lines.append("Binned format: \(device.activeFormat.isVideoBinned)")
-        }
-        return lines
     }
 }

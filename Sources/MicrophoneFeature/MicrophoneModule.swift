@@ -12,10 +12,6 @@ public final class MicrophoneModule: FeatureModule {
     public static let shared = MicrophoneModule()
 
     public let id = "microphone"
-    public var title: String { L("microphone.title") }
-    public let systemImage = "mic"
-    public let portraitOnly = true
-    public let feed = StatusFeed()
     public private(set) var isRunning = false
 
     private var _model: AppModel?
@@ -45,7 +41,6 @@ public final class MicrophoneModule: FeatureModule {
         model.start()
         model.setServed(true)
         if pcChannels > 0 { beginCapture() }
-        refreshStatus()
     }
 
     /// From `LinkService` as each PC channel opens and ends.
@@ -77,14 +72,12 @@ public final class MicrophoneModule: FeatureModule {
             AudioSessionPolicy.shared.claim("microphone", .exclusive)
         }
         model.setCapture(true)
-        refreshStatus()
     }
 
     private func endCapture() {
         guard capturing else { return }
         capturing = false
         _model?.setCapture(false)
-        refreshStatus()
     }
 
     public func stop() {
@@ -96,27 +89,8 @@ public final class MicrophoneModule: FeatureModule {
         _model?.setCapture(false)
         if let m = _model {
             m.setServed(false)
-            if m.isRecording { m.toggleRecording() }
             let engine = m.engine
             engine.queue.async { engine.stop(reason: "switched off in Tetherly") }
-        }
-        refreshStatus()
-    }
-
-    public func currentStatus() -> FeatureStatus {
-        guard let m = _model else { return .starting(L("microphone.status.starting")) }
-        if !capturing, m.phase != .unauthorized, m.transportError == nil {
-            return .running(L("microphone.status.ready"))
-        }
-        switch m.phase {
-        case .starting: return .starting(m.loadingStatus)
-        case .unauthorized: return .error(L("microphone.status.accessOff"))
-        case .noInput: return .error(L("microphone.status.noMicrophone"))
-        case .running:
-            if let e = m.transportError { return .error(e) }
-            if m.micPaused { return .attention(L("microphone.status.paused")) }
-            if !m.engineState.running { return .attention(L("microphone.status.captureStopped")) }
-            return m.telemetry.audioConnected ? .connected(L("microphone.status.streaming")) : .running(L("microphone.status.waiting"))
         }
     }
 
@@ -132,9 +106,5 @@ public final class MicrophoneModule: FeatureModule {
         default:
             break
         }
-    }
-
-    public func makeRootView() -> AnyView {
-        AnyView(ContentView())
     }
 }

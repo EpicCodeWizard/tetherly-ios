@@ -22,11 +22,6 @@ final class StatusServer: @unchecked Sendable {
     private var last = Data()
     private var started = false
 
-    var clientCount: Int {
-        lock.lock(); defer { lock.unlock() }
-        return clients.count
-    }
-
     /// Once, at launch: the PC learns the phone's services when its session comes up.
     func register() {
         DataLink.shared.register(Self.service, highBandwidth: false) { [weak self] ch in
@@ -54,10 +49,6 @@ final class StatusServer: @unchecked Sendable {
         lock.unlock()
         all.forEach { $0.finish() }
         onClientsChanged?(0)
-    }
-
-    func broadcast(_ line: Data) {
-        queue.async { self.broadcastOnQueue(line) }
     }
 
     /// Only call on `queue`.

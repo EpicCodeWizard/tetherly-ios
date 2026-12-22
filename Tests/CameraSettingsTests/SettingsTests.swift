@@ -105,7 +105,6 @@ let schemaHistory: [String] = [
         "app.silentKeepalive",
         "app.pressurePolicy",
         "app.hudStageTable",
-        "build.gameMode",
         "build.backgroundModes",
         "build.proMotion",
         "build.increasedMemoryLimit",

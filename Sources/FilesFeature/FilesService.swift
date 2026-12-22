@@ -227,7 +227,7 @@ final class FilesVirtualBridge: @unchecked Sendable {
             let listing = await model.mirrorListing(address)
             var nodes: [TFSVirtualNode] = []
             for e in listing.entries {
-                if e.denied != nil { continue }   // "Not available" placeholders / unresolved locations
+                if e.denied != nil { continue }   // "Not available" placeholders
                 let created = e.created.map { TFSTime.ticks(from: $0) } ?? 0
                 let modified = e.modified.map { TFSTime.ticks(from: $0) } ?? created
                 let hidden = e.isHidden || e.inaccessible
@@ -237,15 +237,7 @@ final class FilesVirtualBridge: @unchecked Sendable {
                                    accessed: modified, changed: modified, hidden: hidden, icon: icon, handle: leafHandle)
                 }
                 if e.isFolder, case .address(let a) = e.target {
-                    if address == .locations {
-                        // a location is a symlink to its real path, so Windows makes a reparse point, not a placeholder
-                        let target = model.book.filePath(a) ?? e.note ?? ""
-                        nodes.append(TFSVirtualNode(name: e.name, isDir: true, isSymlink: true, symlinkTarget: target,
-                                                    created: created, modified: modified, accessed: modified,
-                                                    changed: modified, hidden: hidden, icon: icon, handle: "F:" + model.book.text(a)))
-                    } else {
-                        nodes.append(node(0, "F:" + model.book.text(a), dir: true))
-                    }
+                    nodes.append(node(0, "F:" + model.book.text(a), dir: true))
                 } else if case .virtual(let key) = e.target {
                     let h = "V:" + key
                     let size: UInt64
@@ -254,7 +246,7 @@ final class FilesVirtualBridge: @unchecked Sendable {
                     else if let d = await model.mirrorVirtualData(key) {           // serialize once, cache it
                         self.cache.put(h, .init(content: .data(Array(d)), size: UInt64(d.count), at: Date()))
                         size = UInt64(d.count)
-                    } else { size = 0 }                                            // streamed (music track): size unknown
+                    } else { size = 0 }                                            // streamed: size unknown
                     nodes.append(node(size, h, dir: false))
                 } else if let p = e.filePath {
                     nodes.append(node(UInt64(max(0, e.size ?? 0)), "P:" + p, dir: false))
@@ -338,13 +330,13 @@ final class FilesAppVirtualSource: FilesVirtualSource, @unchecked Sendable {
     private let bridge: FilesVirtualBridge
     init(bridge: FilesVirtualBridge) { self.bridge = bridge }
 
-    func roots() -> [TFSVirtualNode] {
-        let now = TFSTime.ticks(from: Date())
-        return [
-            TFSVirtualNode(name: "Tether-Libraries", isDir: true, created: now, modified: now, accessed: now, changed: now, icon: .libraries, handle: "lib"),
-            TFSVirtualNode(name: "Tether-Locations", isDir: true, created: now, modified: now, accessed: now, changed: now, icon: .locations, handle: "loc"),
-        ]
-    }
+    private let lock = NSLock()
+    private var current: [TFSVirtualNode] = []
+
+    /// The model publishes the root on the main actor; the socket threads read it.
+    func setRoots(_ r: [TFSVirtualNode]) { lock.lock(); current = r; lock.unlock() }
+
+    func roots() -> [TFSVirtualNode] { lock.lock(); defer { lock.unlock() }; return current }
 
     func children(of handle: String) -> (TFSStatus, [TFSVirtualNode]) { bridge.children(of: handle) }
 
@@ -380,31 +372,16 @@ final class FilesAppVirtualSource: FilesVirtualSource, @unchecked Sendable {
 final class FilesService: @unchecked Sendable {
     private let backend: FilesAppBackend
     private let bridge: FilesVirtualBridge
+    private let source: FilesAppVirtualSource
     private let server: FilesServer
 
-    init(access: AccessStore, grantedRoots: Set<String>, model: AppModel) {
+    init(access: AccessStore, grantedRoots: Set<String>, roots: [TFSVirtualNode], model: AppModel) {
         backend = FilesAppBackend(access: access, grantedRoots: grantedRoots, deviceName: FilesAppBackend.resolvedDeviceName())
         bridge = FilesVirtualBridge(model: model)
+        source = FilesAppVirtualSource(bridge: bridge)
+        source.setRoots(roots)
         // no port is bound: channels come from the data link
-        server = FilesServer(backend: FilesRouter(real: backend, virtual: FilesAppVirtualSource(bridge: bridge)))
-    }
-
-    /// Measuring switches from UserDefaults: filesReadPath ("pread"; "sendfile" only off iOS),
-    /// filesReadAdvise, filesNoCache, filesSocketBufferKB (absent: 4, 2, 1 MB; 0: autotune).
-    static func applyTuning(_ d: UserDefaults = .standard) {
-        // a stored "sendfile" is ignored where the system forbids the call
-        if let p = d.string(forKey: "filesReadPath"), let mode = TFSServerTuning.ReadPath(rawValue: p),
-           mode != .sendfile || TFSServerTuning.sendfileAllowed {
-            TFSServerTuning.readPath = mode
-        }
-        if d.object(forKey: "filesReadAdvise") != nil { TFSServerTuning.readAdvise = d.bool(forKey: "filesReadAdvise") }
-        TFSServerTuning.noCache = d.bool(forKey: "filesNoCache")
-        if d.object(forKey: "filesSocketBufferKB") != nil {
-            let kb = d.integer(forKey: "filesSocketBufferKB")
-            TFSServerTuning.socketBuffers = kb <= 0 ? [] : [Int32(clamping: kb * 1024)]
-        } else {
-            TFSServerTuning.socketBuffers = TFSServerTuning.defaultSocketBuffers
-        }
+        server = FilesServer(backend: FilesRouter(real: backend, virtual: source))
     }
 
     private let statsLock = NSLock()
@@ -446,7 +423,6 @@ final class FilesService: @unchecked Sendable {
         FilesServer.onConnectionEnd = { why in
             log.info("files connection ended: \(why, privacy: .public)")
         }
-        FilesService.applyTuning()
         server.onClientCountChanged = { [weak self] count in
             self?.setStatsRunning(count > 0)
             Task { @MainActor in DriveLink.shared.update(channels: count) }
@@ -486,6 +462,7 @@ final class FilesService: @unchecked Sendable {
     }
 
     func updateGrantedRoots(_ roots: Set<String>) { backend.setGrantedRoots(roots); bridge.invalidate() }
+    func updateDriveRoots(_ roots: [TFSVirtualNode]) { source.setRoots(roots) }
 }
 
 /// The files server's blocking byte stream over a data link channel. Only for plain threads: it waits

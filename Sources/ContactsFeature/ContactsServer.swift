@@ -11,7 +11,6 @@ final class ContactsServer: @unchecked Sendable {
     static let shared = ContactsServer()
 
     /// Called on the main thread with the number of open channels.
-    var onSessionsChanged: ((Int) -> Void)?
 
     private let lock = NSLock()
     private var sessions: [ObjectIdentifier: Session] = [:]
@@ -22,11 +21,6 @@ final class ContactsServer: @unchecked Sendable {
     var enabled: Bool {
         lock.lock(); defer { lock.unlock() }
         return on
-    }
-
-    var sessionCount: Int {
-        lock.lock(); defer { lock.unlock() }
-        return sessions.count
     }
 
     /// Once, at launch.
@@ -61,17 +55,10 @@ final class ContactsServer: @unchecked Sendable {
     private func serve(_ ch: DataChannel) async {
         let s = Session(ch, server: self)
         let id = ObjectIdentifier(s)
-        lock.lock(); sessions[id] = s; let n = sessions.count; lock.unlock()
-        notify(n)
+        lock.lock(); sessions[id] = s; lock.unlock()
         await s.run()
-        lock.lock(); sessions[id] = nil; let m = sessions.count; lock.unlock()
-        notify(m)
-    }
-
-    private func notify(_ n: Int) {
-        DispatchQueue.main.async { self.onSessionsChanged?(n) }
-    }
-}
+        lock.lock(); sessions[id] = nil; lock.unlock()
+    }}
 
 /// One PC channel: the list or the thumbnails, by the PC's first frame.
 private final class Session: @unchecked Sendable {

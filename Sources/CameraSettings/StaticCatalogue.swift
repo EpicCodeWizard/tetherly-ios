@@ -7,7 +7,6 @@ public enum StaticCatalogue {
     static let hfrEvidence = "Very high frame rates have frozen the hardware encoder on its first frame. 120 fps capture and encode made this iPhone kernel panic and restart on 2026-11-10."
     static let rtEvidence = "Real-time Mach policy: a wrong computation value gets the thread demoted or starves other work."
     static let wireEvidence = "Changes the bytes sent to the computer; the receiver expects the standard layout."
-    static let privateEvidence = "Private API: undocumented, may change or crash across iOS releases. Set through KVC with an exception barrier."
 
     static let qosChoices: [ValueKind.Choice] = [
         .init("default", .string("default")), .init("background", .string("background")), .init("utility", .string("utility")),
@@ -20,7 +19,7 @@ public enum StaticCatalogue {
                           shipped: shipped.map { .set(.bool($0)) } ?? .notSet, gate: gate, perDevice: perDevice)
     }
 
-    public static let all: [SettingDescriptor] = encoder + session + output + connection + device + threads + socket + proto + app + build + privateAPI
+    public static let all: [SettingDescriptor] = encoder + session + output + connection + device + threads + socket + proto + app + build
         + lowLatency + experimental
 
     // MARK: Encoder (VideoToolbox; most changes rebuild the single encoder session)
@@ -244,8 +243,6 @@ public enum StaticCatalogue {
         sock("sock.dropToIDRBytes", "Drop-to-next-IDR backlog limit",
              "Skip frames while more than this many bytes are queued in the socket (SO_NWRITE), then resync on an IDR. Not set = queue and block (shipped).",
              .int(min: 16 << 10, max: 8 << 20, unit: "bytes")),
-        sock("sock.trafficClass", "SO_TRAFFIC_CLASS", "Not in the public SDK headers; shown for completeness.", .int(min: 0, max: 1000, unit: nil),
-             gate: Gate(.privateAPI, "Private socket option", evidence: privateEvidence)),
     ]
 
     // MARK: Protocol (wire format; receiver must agree)
@@ -265,8 +262,6 @@ public enum StaticCatalogue {
         SettingDescriptor("app.previewDivisor", group: "App", title: "Preview/PiP frame-rate divisor",
                           info: "Feed every Nth frame to the preview layer (2 = 30 fps PiP at 60 fps capture). Not set = every frame.",
                           kind: .int(min: 1, max: 8, unit: nil), scope: .live),
-        onOff("app.pipHideControls", "App", "Hide PiP playback controls", "AVPictureInPictureController controlsStyle via KVC.", .live,
-              gate: Gate(.privateAPI, "Private API", evidence: privateEvidence)),
         SettingDescriptor("app.audioSession", group: "App", title: "Audio session",
                           info: "Default playback / moviePlayback (with mixWithOthers): records nothing, headphones keep their route, other apps' audio keeps playing, and PiP starts automatically when leaving the app. Not set = never touch AVAudioSession; PiP then starts on leaving the app through a temporary playback + mixWithOthers session, released when PiP ends.",
                           kind: .choice([.init("playAndRecord / videoChat", .string("playAndRecord.videoChat")),
@@ -300,22 +295,12 @@ public enum StaticCatalogue {
     // MARK: Build-time (Info.plist) and unavailable (entitlements the app is not signed with)
 
     static let build: [SettingDescriptor] = [
-        onOff("build.gameMode", "Build", "Game Mode keys (GCSupportsGameMode, LSSupportsGameMode, games category)",
-              "Info.plist; switch with tools/build-switch.sh game-mode on|off, then rebuild. The settings screen shows what this build has.", .buildTime),
         onOff("build.backgroundModes", "Build", "Background modes voip + audio",
               "Required for background PiP camera. Switch with tools/build-switch.sh background-modes on|off.", .buildTime, shipped: true),
         onOff("build.proMotion", "Build", "CADisableMinimumFrameDurationOnPhone", "Only matters on ProMotion (120 Hz) displays.", .buildTime),
         onOff("build.increasedMemoryLimit", "Build", "com.apple.developer.kernel.increased-memory-limit", "Needs an entitlement Tetherly is not signed with.", .unavailable),
         onOff("build.extendedVirtualAddressing", "Build", "com.apple.developer.kernel.extended-virtual-addressing", "Needs an entitlement Tetherly is not signed with.", .unavailable),
         onOff("build.multitaskingEntitlement", "Build", "com.apple.developer.avfoundation.multitasking-camera-access", "Restricted entitlement; not needed on iOS 18+ (voip background mode instead).", .unavailable),
-    ]
-
-    // MARK: Private API (all gated, all off; dynamic entries come from the runtime and PrivateCatalogue.json)
-
-    static let privateAPI: [SettingDescriptor] = [
-        SettingDescriptor("priv.custom", group: "Private API", title: "Custom private property",
-                          info: "{\"target\":\"device|session|output|connection|encoder\",\"key\":\"name\",\"value\":<json>} applied through KVC (or VTSessionSetProperty) with an exception barrier.",
-                          kind: .json, scope: .live, gate: Gate(.privateAPI, "Private API", evidence: privateEvidence)),
     ]
 
     // MARK: Low latency profile (opt-in; off by default, so the default stream is unchanged)
@@ -397,8 +382,9 @@ public enum StaticCatalogue {
 public enum StaticSchema {
     /// Shipped once, now without effect: kept reserved so the IDs are never reused, but not offered
     /// in any UI. A stored value stays in the settings file (unknown keys are kept) and is ignored.
-    /// The ports went when video and sideband moved to data link channels (cf_transport_adopt).
-    public static let retired: Set<String> = ["sock.videoPort", "sock.sidebandPort"]
+    /// The ports went when video and sideband moved to data link channels (cf_transport_adopt);
+    /// the private API settings went with every private key and property.
+    public static let retired: Set<String> = ["sock.videoPort", "sock.sidebandPort", "sock.trafficClass", "app.pipHideControls", "priv.custom"]
 
     public static var ids: Set<String> { Set(StaticCatalogue.all.map(\.id)).union(retired) }
 }

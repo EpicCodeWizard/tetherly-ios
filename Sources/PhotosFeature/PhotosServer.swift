@@ -8,7 +8,6 @@ final class PhotosServer: @unchecked Sendable {
     static let shared = PhotosServer()
 
     /// Called on the main thread with the number of PC channels.
-    var onSessionsChanged: ((Int) -> Void)?
 
     private let lock = NSLock()
     private var sessions: [ObjectIdentifier: Session] = [:]
@@ -17,11 +16,6 @@ final class PhotosServer: @unchecked Sendable {
     var enabled: Bool {
         lock.lock(); defer { lock.unlock() }
         return on
-    }
-
-    var sessionCount: Int {
-        lock.lock(); defer { lock.unlock() }
-        return sessions.count
     }
 
     private init() {
@@ -45,15 +39,9 @@ final class PhotosServer: @unchecked Sendable {
     private func serve(_ ch: DataChannel) async {
         let s = Session(ch)
         let id = ObjectIdentifier(s)
-        lock.lock(); sessions[id] = s; let n = sessions.count; lock.unlock()
-        notify(n)
+        lock.lock(); sessions[id] = s; lock.unlock()
         await s.serve()
-        lock.lock(); sessions[id] = nil; let m = sessions.count; lock.unlock()
-        notify(m)
-    }
-
-    private func notify(_ n: Int) {
-        DispatchQueue.main.async { self.onSessionsChanged?(n) }
+        lock.lock(); sessions[id] = nil; lock.unlock()
     }
 
     private func broadcast(_ msg: [String: Any]) {

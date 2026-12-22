@@ -25,7 +25,6 @@ uint64_t *cm_audio_counters(cm_audio *a);
 // Records from the input callback (direct mode) and from the sender thread (handoff mode).
 cm_ring *cm_audio_io_ring(cm_audio *a);
 cm_ring *cm_audio_sender_ring(cm_audio *a);
-cm_byte_ring *cm_audio_recorder_ring(cm_audio *a);
 
 #define CM_SEND_DIRECT 0   // the input callback calls send() itself (non-blocking)
 #define CM_SEND_HANDOFF 1  // the input callback queues the packet; a real-time sender thread sends it
@@ -33,23 +32,17 @@ cm_byte_ring *cm_audio_recorder_ring(cm_audio *a);
 // Installs the unit the input callback renders from, or removes it with NULL. Call only while the
 // unit is stopped. Bumps the generation, so telemetry restarts its windows.
 void cm_audio_install(cm_audio *a, AudioUnit unit, cm_format fmt, int send_mode);
-uint64_t cm_audio_generation(cm_audio *a);
 
 // AURenderCallback for kAudioOutputUnitProperty_SetInputCallback. inRefCon must be the cm_audio.
 extern const AURenderCallback cm_input_callback;
 extern const AURenderCallback cm_silence_callback;
 
 void cm_audio_set_muted(cm_audio *a, bool muted);
-// While on, every payload byte is also copied into the recorder ring (dropped if it is full).
-void cm_audio_set_recording(cm_audio *a, bool on);
-void cm_audio_take_peaks(cm_audio *a, float out[2]);
 
 // Real-time policy for the handoff sender thread (period/computation/constraint in us) and
 // whether it joins the audio unit's workgroup. Applied on the next install.
 void cm_audio_set_sender_policy(cm_audio *a, uint32_t period_us, uint32_t computation_us, uint32_t constraint_us,
                                 bool join_workgroup);
-// Last results: thread_policy_set kern_return_t and os_workgroup_join status (-1 = not tried).
-void cm_audio_sender_status(cm_audio *a, int32_t *policy, int32_t *workgroup);
 
 // ---- Transport ----
 
@@ -91,9 +84,5 @@ void cm_transport_set_info(cm_audio *a, const cm_stream_info *info, const uint8_
 
 bool cm_audio_connected(cm_audio *a);
 bool cm_sideband_connected(cm_audio *a);
-
-// ---- Benchmarks (loopback, not the real ports) ----
-
-int cm_bench_send(uint32_t size, uint32_t count, uint32_t gap_us, uint64_t *out_ticks);
 
 #endif

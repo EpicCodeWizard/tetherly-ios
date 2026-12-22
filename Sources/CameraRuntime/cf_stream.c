@@ -602,28 +602,6 @@ static uint64_t ticks_to_us(const cf_video *v, uint64_t ticks) {
 
 static uint64_t now_us(const cf_video *v) { return ticks_to_us(v, mach_continuous_time()); }
 
-static int make_listener(uint16_t port, int *err) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) {
-        *err = errno;
-        return -1;
-    }
-    int one = 1;
-    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
-    struct sockaddr_in a = {0};
-    a.sin_len = sizeof a;
-    a.sin_family = AF_INET;
-    a.sin_port = htons(port);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (bind(fd, (struct sockaddr *)&a, sizeof a) != 0 || listen(fd, 1) != 0) {
-        *err = errno;
-        close(fd);
-        return -1;
-    }
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
-    return fd;
-}
-
 static void tune_socket(int fd, bool nonblocking) {
     int one = 1;
     int sndbuf = SOCKET_SNDBUF;
@@ -1068,71 +1046,4 @@ bool cf_transport_announced(cf_video *v) {
     bool done = v->format_seq == v->format_seq_sent;
     pthread_mutex_unlock(&v->info_lock);
     return done;
-}
-
-
-static void *drain_main(void *arg) {
-    int fd = (int)(intptr_t)arg;
-    static uint8_t sink[1 << 16];
-    while (recv(fd, sink, sizeof sink, 0) > 0) {}
-    close(fd);
-    return NULL;
-}
-
-int cf_bench_connect_drain(uint16_t port) {
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) return errno;
-    struct sockaddr_in a = {0};
-    a.sin_len = sizeof a;
-    a.sin_family = AF_INET;
-    a.sin_port = htons(port);
-    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (connect(fd, (struct sockaddr *)&a, sizeof a) != 0) {
-        int e = errno;
-        close(fd);
-        return e;
-    }
-    pthread_t t;
-    int err = pthread_create(&t, NULL, drain_main, (void *)(intptr_t)fd);
-    if (err) {
-        close(fd);
-        return err;
-    }
-    pthread_detach(t);
-    return 0;
-}
-
-int cf_bench_bsd_send(uint32_t size, uint32_t count, uint32_t gap_us, bool nonblocking, uint64_t *out_ticks) {
-    int err = 0;
-    int l = make_listener(0, &err);
-    if (l < 0) return err;
-    struct sockaddr_in a = {0};
-    socklen_t alen = sizeof a;
-    getsockname(l, (struct sockaddr *)&a, &alen);
-    if ((err = cf_bench_connect_drain(ntohs(a.sin_port))) != 0) {
-        close(l);
-        return err;
-    }
-    struct pollfd p = {.fd = l, .events = POLLIN};
-    poll(&p, 1, 1000);
-    int s = accept(l, NULL, NULL);
-    close(l);
-    if (s < 0) return errno;
-    tune_socket(s, nonblocking);
-    uint8_t *payload = malloc(size);
-    memset(payload, 0x5A, size);
-    for (uint32_t i = 0; i < count; i++) {
-        struct iovec iov[2] = {{(void *)cf_start_code, 4}, {payload, size}};
-        uint64_t t0 = mach_continuous_time();
-        int rc = write_all(s, iov, 2);
-        out_ticks[i] = mach_continuous_time() - t0;
-        if (rc != 0) {
-            err = EIO;
-            break;
-        }
-        if (gap_us) usleep(gap_us);
-    }
-    free(payload);
-    close(s);
-    return err;
 }

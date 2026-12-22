@@ -2,13 +2,6 @@ import Foundation
 
 /// Byte sizes the way Windows Explorer prints them.
 public enum ByteFormat {
-    /// Size column: whole KB rounded up ("12,345 KB").
-    public static func column(_ bytes: Int64) -> String {
-        if bytes <= 0 { return "0 KB" }
-        let kb = (bytes + 1023) / 1024
-        return grouped(kb) + " KB"
-    }
-
     /// StrFormatByteSize style: three significant digits, truncated, unit switches at 1000.
     public static func short(_ bytes: Int64) -> String {
         if bytes < 1000 { return bytes == 1 ? "1 byte" : "\(max(bytes, 0)) bytes" }
@@ -71,16 +64,5 @@ public enum UniqueName {
         let stem = ext.isEmpty ? name : String(name.dropLast(ext.count + 1))
         let originalExt = ext.isEmpty ? "" : String(name.suffix(ext.count))
         return make(stem + " - Copy", ext: originalExt, existing: existing)
-    }
-}
-
-public enum NameRules {
-    public static func problem(with name: String) -> String? {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return "Type a name." }
-        if trimmed == "." || trimmed == ".." { return "This name is reserved." }
-        if name.contains("/") || name.contains("\0") { return "A file name can't contain a slash." }
-        if name.utf8.count > 255 { return "The name is too long." }
-        return nil
     }
 }
