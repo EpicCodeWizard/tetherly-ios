@@ -2,7 +2,7 @@ import SwiftUI
 import ClipboardCore
 import L10n
 
-/// Setup Clipboard Sync: install the two shortcuts, then add them to Control Center.
+/// Setup Clipboard Sync: add the app's Get Clipboard and Set Clipboard actions to Control Center.
 public struct ClipboardSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -23,67 +23,52 @@ public struct ClipboardSetupSheet: View {
 }
 
 struct ClipboardSetupSections: View {
-    @StateObject private var store = ShortcutLinksStore()
-    @Environment(\.openURL) private var openURL
-    private let entries = [ShortcutGuide.send, ShortcutGuide.receive]
+    private let entries = [ShortcutGuide.receive, ShortcutGuide.send]
 
     var body: some View {
         Section {
             Text(ShortcutGuide.intro)
-        }
-
-        Section {
-            ForEach(entries, id: \.title) { entry in
-                let url = store.links.url(for: entry.key)
-                Button {
-                    // universal link: iOS opens Shortcuts' add screen (an in-app browser closes on the hand-off)
-                    if let url { openURL(url) }
-                } label: {
-                    HStack(spacing: 12) {
-                        ShortcutIcon(glyph: entry.glyph)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.addButton).font(.headline)
-                            Text(entry.summary).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if store.state == .loading && url == nil {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "arrow.down.circle").foregroundStyle(Color.accentColor)
-                        }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .foregroundStyle(.primary)
-                .disabled(url == nil)
-            }
-            if store.state == .failed {
-                Text(ShortcutGuide.linksFailed).font(.footnote).foregroundStyle(.secondary)
-                Button(ShortcutGuide.retry) { Task { await store.refresh() } }
-            }
-        } header: {
-            Text(ShortcutGuide.installTitle)
-        } footer: {
-            Text(ShortcutGuide.installFooter)
-        }
-
-        Section {
-            StepList(steps: ShortcutGuide.controlCenterOpenSteps)
             ForEach(entries, id: \.title) { entry in
                 HStack(spacing: 12) {
-                    ShortcutIcon(glyph: entry.glyph)
-                    Text(ShortcutGuide.controlCenterPick(for: entry)).font(.subheadline)
+                    ActionIcon(glyph: entry.glyph)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.title).font(.headline)
+                        Text(entry.summary).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
+                .padding(.vertical, 2)
             }
+        }
+
+        Section {
+            StepList(steps: ShortcutGuide.controlCenterSteps)
         } header: {
             Text(ShortcutGuide.controlCenterTitle)
+        } footer: {
+            Text(ShortcutGuide.controlCenterFooter)
         }
-        .task { await store.refresh() }
     }
 }
 
-/// The shortcut's icon, as Control Center shows it.
-private struct ShortcutIcon: View {
+struct StepList: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
+                    Text(step)
+                }
+                .font(.subheadline)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// The action's symbol, as Control Center shows it.
+private struct ActionIcon: View {
     let glyph: String
 
     var body: some View {
@@ -91,7 +76,7 @@ private struct ShortcutIcon: View {
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 36, height: 36)
-            .background(Color.yellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             .accessibilityHidden(true)
     }
 }

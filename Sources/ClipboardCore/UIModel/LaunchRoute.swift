@@ -2,12 +2,11 @@ import Foundation
 import L10n
 
 public enum LaunchRoute: Sendable, Equatable {
-    case start, send, receive, pair, other
+    case send, receive, pair, other
 
     public init(url: URL) {
         guard url.scheme?.lowercased() == "tetherly" else { self = .other; return }
         switch url.host?.lowercased() {
-        case "start": self = .start
         case "send": self = .send
         case "receive": self = .receive
         case "pair": self = .pair
@@ -15,12 +14,12 @@ public enum LaunchRoute: Sendable, Equatable {
         }
     }
 
-    /// True when a shortcut opened the app and the user should swipe back afterwards.
-    public var fromShortcut: Bool { self == .start || self == .send || self == .receive }
+    /// True when the share extension or the local server opened the app for a transfer, so the user
+    /// swipes back afterwards.
+    public var showsBanner: Bool { self == .send || self == .receive }
 
     public var headline: String {
         switch self {
-        case .start: return L("clipboard.launch.route.start")
         case .send: return L("clipboard.launch.route.send")
         case .receive: return L("clipboard.launch.route.receive")
         case .pair: return L("clipboard.launch.route.pair")

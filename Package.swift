@@ -7,6 +7,23 @@ import PackageDescription
 // TETHERLY_HOST_TESTS=1 builds only the Linux-testable cores and their test targets.
 let hostTests = ProcessInfo.processInfo.environment["TETHERLY_HOST_TESTS"] != nil
 
+// App Intents (Get Clipboard, Set Clipboard): off for local xtool builds, on in CI with
+// TETHERLY_APP_INTENTS=1. The code is under #if APP_INTENTS. TETHERLY_CONST_VALUES is the absolute path
+// the release build writes the app module's const values to, for appintentsmetadataprocessor
+// (scripts/appintents-metadata.sh); the protocol list is scripts/appintents-protocols.json.
+let appIntents = ProcessInfo.processInfo.environment["TETHERLY_APP_INTENTS"] == "1"
+let intentsDefine: [SwiftSetting] = appIntents ? [.define("APP_INTENTS")] : []
+let constValuesPath = ProcessInfo.processInfo.environment["TETHERLY_CONST_VALUES"] ?? ""
+let protocolsFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("scripts/appintents-protocols.json").path
+// release only: whole-module builds run one compile job, so one output file
+let constValues: [SwiftSetting] = appIntents && !constValuesPath.isEmpty ? [
+    .unsafeFlags([
+        "-const-gather-protocols-list", protocolsFile,
+        "-emit-const-values-path", constValuesPath,
+    ], .when(configuration: .release)),
+] : []
+
 let swift5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 // release-only flags for the camera and microphone frame and audio paths
 let fastPath: [SwiftSetting] = [
@@ -104,7 +121,8 @@ let appTargets: [Target] = [
     .target(name: "StatusFeature", dependencies: ["L10n", "Common", "DataLink"], swiftSettings: swift5),
 
     // Clipboard and its share extension
-    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"], swiftSettings: swift5),
+    .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"],
+            swiftSettings: swift5 + intentsDefine),
     .target(name: "Share", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
 
     // Camera
@@ -165,8 +183,8 @@ let appTargets: [Target] = [
         name: "Tetherly",
         dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardCore", "ClipboardFeature",
                        "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
-        swiftSettings: swift5,
-        linkerSettings: linkedOnSDK18
+        swiftSettings: swift5 + intentsDefine + constValues,
+        linkerSettings: linkedOnSDK18 + (appIntents ? [.linkedFramework("AppIntents")] : [])
     ),
 ]
 

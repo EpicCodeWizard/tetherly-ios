@@ -83,12 +83,12 @@ import Testing
     }
 
     @Test func launchRoute() {
-        #expect(LaunchRoute(url: URL(string: "tetherly://start")!) == .start)
+        #expect(LaunchRoute(url: URL(string: "tetherly://start")!) == .other)
         #expect(LaunchRoute(url: URL(string: "tetherly://send?full=1")!) == .send)
         #expect(LaunchRoute(url: URL(string: "TETHERLY://receive?apply=3")!) == .receive)
         #expect(LaunchRoute(url: URL(string: "tetherly://pair?v=2")!) == .pair)
         #expect(LaunchRoute(url: URL(string: "https://example.com")!) == .other)
-        #expect(LaunchRoute.start.fromShortcut && !LaunchRoute.pair.fromShortcut)
+        #expect(LaunchRoute.send.showsBanner && LaunchRoute.receive.showsBanner && !LaunchRoute.pair.showsBanner)
     }
 }
 
@@ -133,41 +133,13 @@ import Testing
     }
 }
 
-@Suite struct UIModelShortcutLinksTests {
-    @Test func decodes() throws {
-        let url = "https://www.icloud.com/shortcuts/fb2d05bfc3cb47d5be94aa833d75efa4"
-        let links = try #require(ShortcutLinks.decode(Data(#"{"set":"\#(url)","get":"\#(url)"}"#.utf8)))
-        #expect(links.url(for: .set)?.absoluteString == url)
-        #expect(links.url(for: .get)?.absoluteString == url)
-        #expect(ShortcutLinks.decode(links.encoded()) == links)
-    }
-
-    @Test func rejectsUnusable() {
-        #expect(ShortcutLinks.decode(Data("nope".utf8)) == nil)
-        #expect(ShortcutLinks.decode(Data(#"{"set":"","get":""}"#.utf8)) == nil)
-        #expect(ShortcutLinks.decode(Data(#"{"set":"http://x.com/a","get":"javascript:1"}"#.utf8)) == nil)
-        #expect(ShortcutLinks.decode(Data("{}".utf8)) == nil)
-    }
-
-    @Test func keys() {
-        // send (iPhone to PC) is "set" with the share icon, receive is "get" with the download icon
-        #expect(ShortcutGuide.send.key == .set)
-        #expect(ShortcutGuide.receive.key == .get)
-        #expect(ShortcutLinksConfig.remoteURL.absoluteString == "https://tetherly.tools/shortcuts.json")
-    }
-}
-
 @Suite struct UIModelCopyTests {
     var allCopy: [String] {
         var s: [String] = [AppHealth.howItWorks, ShortcutGuide.intro, ShortcutGuide.setupButton, ShortcutGuide.setupTitle,
-                           ShortcutGuide.installTitle, ShortcutGuide.installFooter, ShortcutGuide.controlCenterTitle,
-                           ShortcutGuide.linksLoading, ShortcutGuide.linksFailed, ShortcutGuide.retry,
+                           ShortcutGuide.controlCenterTitle, ShortcutGuide.controlCenterFooter,
                            LaunchRoute.swipeBack, SettingsText.fullFidelityTitle, SettingsText.keepWindowsFormatsTitle]
-        s += [ShortcutGuide.fasterTitle, ShortcutGuide.fasterSummary, ShortcutGuide.heartbeatCurrent, ShortcutGuide.heartbeatMissing]
-        s += ShortcutGuide.fasterSteps
-        for e in [ShortcutGuide.send, ShortcutGuide.receive] {
-            s += [e.title, e.summary, e.addButton] + ShortcutGuide.controlCenterSteps(for: e)
-        }
+        s += ShortcutGuide.controlCenterSteps
+        for e in [ShortcutGuide.send, ShortcutGuide.receive] { s += [e.title, e.summary] }
         for v in AppSettings.FullFidelity.allCases { let t = SettingsText.fullFidelity(v); s += [t.label, t.detail] }
         for v in AppSettings.KeepWindowsFormats.allCases { let t = SettingsText.keepWindowsFormats(v); s += [t.label, t.detail] }
         let errors: [PairingInputError] = [.empty, .notPairingLink, .wrongVersion, .missingHost, .badHost, .badPort,
@@ -187,10 +159,14 @@ import Testing
         }
     }
 
-    @Test func controlCenterGlyphs() {
+    @Test func controlCenterSteps() {
         #expect(ShortcutGuide.send.glyph == "square.and.arrow.up")
         #expect(ShortcutGuide.receive.glyph == "square.and.arrow.down")
-        #expect(ShortcutGuide.controlCenterSteps(for: ShortcutGuide.send).last == "Pick Send Clipboard.")
-        #expect(ShortcutGuide.controlCenterPick(for: ShortcutGuide.receive) == "Pick Get Clipboard.")
+        // the titles must match the App Intents titles in Sources/Tetherly/ClipboardIntents.swift
+        #expect(ShortcutGuide.send.title == "Set Clipboard")
+        #expect(ShortcutGuide.receive.title == "Get Clipboard")
+        let steps = ShortcutGuide.controlCenterSteps
+        #expect(steps.count == 5)
+        #expect(steps[3].contains("Get Clipboard") && steps[4].contains("Set Clipboard"))
     }
 }

@@ -10,8 +10,6 @@ struct RootView: View {
         TabView {
             HomeView()
                 .tabItem { Label(L("clipboard.tabs.home"), systemImage: "arrow.left.arrow.right") }
-            ShortcutsView()
-                .tabItem { Label(L("clipboard.tabs.shortcuts"), systemImage: "square.stack.3d.up") }
             SettingsView()
                 .tabItem { Label(L("clipboard.tabs.settings"), systemImage: "gearshape") }
             DiagnosticsView()

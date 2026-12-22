@@ -22,9 +22,10 @@ struct TetherlyApp: App {
     @MainActor private static var linkStarted = false
 
     /// Starts the data link and its services once per launch: from the first scene, or from the
-    /// app delegate when iOS relaunches the app in the background for Bluetooth.
-    @MainActor static func startLink() {
-        guard !linkStarted else { return }
+    /// app delegate when iOS relaunches the app in the background for Bluetooth. False when it
+    /// already ran.
+    @MainActor @discardableResult static func startLink() -> Bool {
+        guard !linkStarted else { return false }
         linkStarted = true
         ConnectivityMonitor.shared.start()
         // screen mirroring is Apple's own USB screen capture, not this app: the service carries
@@ -38,6 +39,7 @@ struct TetherlyApp: App {
         // a cold start from the setup code may have opened it before the link started
         if Setup.shared.active && !Setup.shared.wired { DataLink.shared.enableBluetooth() }
         LinkKeepAlive.shared.start()
+        return true
     }
 
     init() {

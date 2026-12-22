@@ -1364,7 +1364,6 @@
     },
     "tabs": {
       "home": "Home",
-      "shortcuts": "Shortcuts",
       "settings": "Settings",
       "diagnostics": "Diagnostics"
     },
@@ -1456,10 +1455,8 @@
       "clear": "Clear"
     },
     "launch": {
-      "doneHint": "Done closes Tetherly. Tap anywhere else to open it.",
       "swipeBack": "Tetherly is running. Swipe back to your shortcut.",
       "route": {
-        "start": "Ready",
         "send": "Sending",
         "receive": "Receiving",
         "pair": "Pairing"
@@ -1468,6 +1465,10 @@
     "profileChoice": {
       "title": "More than one network works",
       "countdown": "Pick the one to use. Keeping the checked one in {seconds} s."
+    },
+    "intents": {
+      "notSetUp": "Tetherly is not set up with a PC yet. Open Tetherly to set it up.",
+      "notConnected": "Tetherly isn't connected to your PC. Check the connection and try again."
     },
     "runtime": {
       "clipboardEmpty": "Clipboard is empty",
@@ -1569,46 +1570,27 @@
     }
   },
   "shortcuts": {
-    "navTitle": "Shortcuts",
     "addToControlCenter": "Add to Control Center",
-    "intro": "Two shortcuts sync the clipboard with your PC: Send Clipboard sends the iPhone clipboard to the PC, and Get Clipboard copies the PC clipboard to the iPhone. Install both, then add them to Control Center.",
+    "intro": "Tetherly has two actions that sync the clipboard with your PC. Get Clipboard puts the PC clipboard on your iPhone, and Set Clipboard sends your iPhone clipboard to the PC. They run in the background without opening the app.",
     "setup": {
       "button": "Setup Clipboard Sync",
-      "title": "Setup Clipboard Sync",
-      "installTitle": "Install the shortcuts",
-      "installFooter": "Each button opens the shortcut in Shortcuts. Tap Add Shortcut. If it asks for a folder, pick On My iPhone, then Tetherly.",
-      "linksLoading": "Loading the shortcut links",
-      "linksFailed": "Couldn't load the shortcut links. Check the internet connection and try again.",
-      "retry": "Try again"
+      "title": "Setup Clipboard Sync"
     },
     "send": {
-      "title": "Send Clipboard",
-      "summary": "Sends your iPhone clipboard to the PC.",
-      "addButton": "Add Send shortcut"
+      "title": "Set Clipboard",
+      "summary": "Sends your iPhone clipboard to the PC."
     },
     "receive": {
       "title": "Get Clipboard",
-      "summary": "Copies the PC clipboard to your iPhone.",
-      "addButton": "Add Receive shortcut"
+      "summary": "Puts the PC clipboard on your iPhone."
     },
     "controlCenter": {
-      "step1": "Swipe down from the top right corner to open Control Center.",
-      "step2": "Touch and hold an empty area, then tap Edit Control Center.",
-      "step3": "Tap Add a Control, then tap Shortcuts.",
-      "step4": "Pick {title}."
-    },
-    "faster": {
-      "title": "Start faster",
-      "summary": "If every run opens Tetherly first, the shortcut checks an old folder. Pick this app's folder once.",
-      "step1": "Open the Shortcuts app, touch and hold Send Clipboard, then tap Edit.",
-      "step2": "Find the Get File action that reads heartbeat.txt.",
-      "step3": "Tap its folder and pick On My iPhone, then Tetherly.",
-      "step4": "Keep the path heartbeat.txt and Error If Not Found off, then tap Done.",
-      "step5": "Do the same in Get Clipboard."
-    },
-    "heartbeat": {
-      "current": "Heartbeat file is current.",
-      "missing": "Heartbeat file is missing. Turn Clipboard on."
+      "step1": "Open Control Center: swipe down from the top right corner, or up from the bottom on an iPhone with a Home button.",
+      "step2": "Tap + at the top left, then tap Add a Control at the bottom.",
+      "step3": "Tap Shortcut, then tap Choose.",
+      "step4": "Tap Tetherly, then pick {title}.",
+      "step5": "Do the same again and pick {title}.",
+      "footer": "Control Center controls need iOS 18 or later. The Action button and Lock Screen controls work the same way: choose Shortcut, then Tetherly. Both actions are also in the Shortcuts app under Tetherly."
     }
   },
   "share": {
