@@ -22,7 +22,15 @@ public enum PairingError: Error, Sendable, Equatable, LocalizedError {
 /// `tetherly://pair?v=2&name=&host=&port=&token=`
 public enum PairingURL {
     public static let scheme = "tetherly"
+    /// The hosted Send Clipboard shortcut still opens `clipbridge://start` and `clipbridge://send?full=1`.
+    public static let legacyScheme = "clipbridge"
     public static let version = "2"
+
+    /// The clipboard's control URLs (start, send, receive, pair) under either scheme.
+    public static func accepts(_ url: URL) -> Bool {
+        guard let s = url.scheme?.lowercased() else { return false }
+        return s == scheme || s == legacyScheme
+    }
 
     public static func parse(_ url: URL) throws -> PairingRecord {
         guard url.scheme?.lowercased() == scheme,

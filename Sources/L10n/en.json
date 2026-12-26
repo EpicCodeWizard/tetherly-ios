@@ -9,9 +9,6 @@
     "no": "No"
   },
   "app": {
-    "keepAliveCard": {
-      "waiting": "Waiting for the PC"
-    },
     "bluetoothNote": {
       "title": "Allow Bluetooth",
       "detail": "Your computer connects over Bluetooth. Allow Bluetooth for Tetherly in Settings."
@@ -130,6 +127,7 @@
     "reconnecting": "Reconnecting",
     "reconnectingHint": "Keep your Windows PC nearby with Tetherly open.",
     "repairButton": "Re-pair to Windows",
+    "chooseFolders": "Choose folders for the PC",
     "keepOpen": {
       "title": "Keep this app open",
       "detail": "Manage everything on your Windows PC."
@@ -164,13 +162,6 @@
       "unavailable": "{name} (unavailable)",
       "received": "Tetherly Received"
     },
-    "status": {
-      "waitingForPC": "Waiting for the PC",
-      "connectedCable": "PC connected by cable",
-      "connectedWifi": "PC connected over Wi-Fi",
-      "connectedBluetooth": "PC connected over Bluetooth",
-      "connected": "PC connected"
-    },
     "nav": {
       "tetherLibraries": "Tether-Libraries",
       "tetherLocations": "Tether-Locations"
@@ -191,7 +182,25 @@
       "edited": "Edited",
       "hidden": "Hidden",
       "path": "Path",
-      "probe": "Probe"
+      "probe": "Probe",
+      "title": "Title",
+      "artist": "Artist",
+      "album": "Album",
+      "genre": "Genre",
+      "playCount": "Play count",
+      "persistentID": "Persistent ID",
+      "cloudItem": "Cloud item",
+      "protected": "Protected",
+      "released": "Released",
+      "identifier": "Identifier",
+      "phoneNumbers": "Phone numbers",
+      "email": "Email",
+      "organization": "Organization",
+      "account": "Account",
+      "canAddItems": "Can add items",
+      "starts": "Starts",
+      "ends": "Ends",
+      "item": "Item"
     },
     "libraries": {
       "photos": {
@@ -213,7 +222,7 @@
         "secondsValue": "{value} s",
         "metersValue": "{value} m",
         "all": "All photos and videos",
-        "images": "Photos",
+        "images": "Images",
         "videos": "Videos",
         "favorites": "Favorites",
         "albums": "Albums",
@@ -256,7 +265,66 @@
           "photoProxy": "Photo proxy",
           "other": "Resource"
         }
-      }
+      },
+      "music": {
+        "title": "Music",
+        "needsPermission": "Tetherly needs permission to show your music library.",
+        "accessOff": "Access to Media and Apple Music is off for Tetherly.",
+        "songs": "Songs",
+        "albums": "Albums",
+        "artists": "Artists",
+        "playlists": "Playlists",
+        "podcasts": "Podcasts",
+        "audiobooks": "Audiobooks",
+        "csvFileName": "Music library.csv",
+        "playlist": "Playlist",
+        "unknown": "Unknown",
+        "untitled": "Untitled",
+        "typeM4A": "M4A file",
+        "typeTrack": "Music track",
+        "metadataOnly": "Protected or not downloaded: metadata only",
+        "unknownTrack": "Unknown track.",
+        "trackGone": "This track is no longer in the library.",
+        "protectedNote": "\n\niOS does not give apps the audio of protected or cloud-only tracks.\n",
+        "cantExport": "This track can't be exported."
+      },
+      "contacts": {
+        "title": "Contacts",
+        "limited": "Limited access: only the contacts you shared are shown.",
+        "needsPermission": "Tetherly needs permission to show your contacts.",
+        "accessOff": "Access to Contacts is off for Tetherly.",
+        "allFileName": "All contacts.vcf",
+        "groupFileName": "All in this group.vcf",
+        "noName": "No name",
+        "groupExportName": "Group.vcf",
+        "contact": "Contact",
+        "unknownContact": "Unknown contact."
+      },
+      "calendars": {
+        "remindersTitle": "Reminders",
+        "calendarsTitle": "Calendars",
+        "addOnly": "Tetherly only has add-only access. Allow full access to see items.",
+        "allCalendarsFileName": "All calendars.ics",
+        "allRemindersFileName": "All reminders.ics",
+        "eventRange": "Events from one year ago to one year ahead are shown.",
+        "listGone": "This list no longer exists.",
+        "event": "Event",
+        "reminder": "Reminder",
+        "completed": "Completed",
+        "eventGone": "This event no longer exists.",
+        "reminderGone": "This reminder no longer exists.",
+        "needsPermission": "Tetherly needs permission to show your {what}.",
+        "accessOff": "Access to {what} is off for Tetherly."
+      },
+      "clipboard": {
+        "title": "Clipboard",
+        "empty": "The clipboard is empty.",
+        "itemGone": "This clipboard item is no longer available, or paste was not allowed.",
+        "pasteHint": "Opening an item asks iOS for permission to paste.",
+        "itemFileName": "Item {n} ({type}).{ext}",
+        "exportFileName": "Clipboard item {n}.{ext}"
+      },
+      "unknownItem": "Unknown item."
     },
     "fs": {
       "blockedEmpty": "iOS blocks listing this folder.{reason} There is nothing here an app can see.",
@@ -288,63 +356,51 @@
     }
   },
   "clipboard": {
-    "intents": {
-      "notSetUp": "Tetherly is not set up with a PC yet. Open Tetherly to set it up.",
-      "notConnected": "Tetherly isn't connected to your PC. Check the connection and try again.",
-      "notice": {
-        "sent": "Sent to your PC",
-        "received": "Copied from your PC",
-        "sendFailed": "Couldn't send to your PC",
-        "receiveFailed": "Couldn't copy from your PC",
-        "text": "Text",
-        "link": "A link",
-        "image": "An image",
-        "file": "A file",
-        "items": "{count} items"
-      },
-      "openOnce": "Open Tetherly once, then try again."
-    },
     "runtime": {
       "clipboardEmpty": "Clipboard is empty",
       "receiveExpired": "Receive expired. Run it again",
       "saveFailed": "Could not save the pairing"
-    },
-    "statusText": {
-      "run": {
-        "empty": "PC clipboard is empty"
-      }
     }
   },
   "shortcuts": {
-    "addToControlCenter": "Get Clipboard in Control Center",
-    "intro": "Get Clipboard puts the PC clipboard on your iPhone, and Set Clipboard sends your iPhone clipboard to the PC. Both run in the background and show a notification when they finish.",
+    "addToControlCenter": "Add to Control Center",
+    "intro": "Two shortcuts sync the clipboard with your PC: Send Clipboard sends your iPhone clipboard to the PC, and Get Clipboard copies the PC clipboard to your iPhone. Install both, then add them to Control Center.",
     "setup": {
       "button": "Setup Clipboard Sync",
-      "title": "Setup Clipboard Sync"
+      "title": "Setup Clipboard Sync",
+      "installTitle": "Install the shortcuts",
+      "installFooter": "Each button opens the shortcut in Shortcuts. Tap Add Shortcut. If it asks for a folder, pick On My iPhone, then Tetherly.",
+      "linksFailed": "Couldn't load the shortcut links. Check the internet connection and try again.",
+      "retry": "Try again"
     },
     "send": {
-      "title": "Set Clipboard",
-      "summary": "Sends your iPhone clipboard to the PC."
+      "title": "Send Clipboard",
+      "summary": "Sends your iPhone clipboard to the PC.",
+      "addButton": "Add Send Clipboard"
     },
     "receive": {
       "title": "Get Clipboard",
-      "summary": "Puts the PC clipboard on your iPhone."
+      "summary": "Copies the PC clipboard to your iPhone.",
+      "addButton": "Add Get Clipboard"
     },
     "controlCenter": {
-      "step1": "Open Control Center: swipe down from the top right corner, or up from the bottom on an iPhone with a Home button.",
+      "step1": "Swipe down from the top right corner to open Control Center.",
       "step2": "Tap + at the top left, then tap Add a Control at the bottom.",
-      "step3": "Search for Tetherly, then tap {title}.",
-      "footer": "Controls need iOS 18 or later. The Action button and the Lock Screen can use the same control."
+      "step3": "Scroll to Shortcuts, then tap Shortcut.",
+      "step4": "Choose {title}.",
+      "footer": "Do this once for each shortcut. Controls need iOS 18 or later. The Action button and the Lock Screen can run the same shortcuts."
     },
-    "sendShortcut": {
-      "title": "Set Clipboard as a shortcut",
-      "step1": "Open the Shortcuts app and tap + to make a new shortcut.",
-      "step2": "Search for Get Clipboard and add the one with the Shortcuts icon, not the Tetherly one.",
-      "step3": "Search for Tetherly and add {title} below it. If it doesn't show Clipboard, tap Content and pick Clipboard.",
-      "step4": "Tap the name at the top, call it {name}, then tap Done.",
-      "step5": "In Control Center, tap +, tap Add a Control, tap Shortcut, then choose {name}.",
-      "name": "Send to PC",
-      "footer": "Only the Shortcuts app can read the clipboard in the background, so Set Clipboard needs Shortcuts' own Get Clipboard step before it."
+    "folder": {
+      "title": "Start faster",
+      "summary": "Send Clipboard checks heartbeat.txt to see if Tetherly is running. If every run opens Tetherly first, it is checking an old folder. Pick this app's folder once.",
+      "step1": "Open Shortcuts, touch and hold Send Clipboard, then tap Edit.",
+      "step2": "Find the Get File action that reads heartbeat.txt.",
+      "step3": "Tap its folder, then pick On My iPhone, then Tetherly.",
+      "step4": "Keep the path heartbeat.txt and Error If Not Found off, then tap Done."
+    },
+    "heartbeat": {
+      "current": "Tetherly is running. heartbeat.txt is current.",
+      "missing": "Tetherly is not ready yet, so heartbeat.txt is missing. It starts once setup is done."
     }
   },
   "share": {

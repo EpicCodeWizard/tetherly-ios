@@ -27,6 +27,8 @@ final class AppRuntime {
     private var server: ControlServer!
     private var keepAlive: AudioKeepAlive!
     private var foregroundObserver: NSObjectProtocol?
+    /// The control server's listener is ready. The heartbeat file follows it.
+    private(set) var serverRunning = false
 
     private init() {
         let storedSettings = Defaults.loadSettings()
@@ -67,7 +69,8 @@ final class AppRuntime {
 
         profiles = storedProfiles
 
-        server = ControlServer(api: api) { _ in }
+        // fires on main only after init, once the listener changes state
+        server = ControlServer(api: api) { running in AppRuntime.shared.serverDidChange(running) }
         keepAlive = AudioKeepAlive { _ in }
         foregroundObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
@@ -89,14 +92,21 @@ final class AppRuntime {
         keepAlive.start()
         server.start()
         holdStep { await $0.start() }
+        if serverRunning { Heartbeat.update(running: true) }
     }
 
-    /// The Clipboard switch went off.
+    /// The Clipboard feature stopped. The heartbeat file goes, so the shortcuts see "not running".
     func stop() {
         featureEnabled = false
         server.stop()
         keepAlive.stop()
         holdStep { await $0.stop() }
+        Heartbeat.update(running: false)
+    }
+
+    private func serverDidChange(_ running: Bool) {
+        serverRunning = running
+        Heartbeat.update(running: running && featureEnabled)
     }
 
     /// Runs hold changes in order (a stop right after a start must not be overtaken).
@@ -110,23 +120,28 @@ final class AppRuntime {
     }
 
     func handle(url: URL) {
-        guard url.scheme?.lowercased() == PairingURL.scheme else { return }
+        guard PairingURL.accepts(url) else { return }
         let query = Dictionary(
             (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") },
             uniquingKeysWith: { first, _ in first })
         start()
         // a listener that failed while the app was suspended is replaced now, not after its back-off
         if featureEnabled { holdStep { await $0.kick() } }
+        // a shortcut waits on /wait?run=<tag> for this run, then goes to the Home Screen
+        let tag = query["run"].flatMap { $0.isEmpty ? nil : $0 }
         switch url.host?.lowercased() {
         case "send":
-            Task { await self.foregroundSend() }
+            Task { await self.foregroundSend(tag: tag) }
         case "receive":
             if let id = query["apply"], !id.isEmpty {
-                Task { await self.foregroundApply(id) }
+                Task { await self.foregroundApply(id, tag: tag) }
             } else {
-                // cold start: receive here and write the clipboard, no Wait and no HTTP call
-                Task { await self.foregroundReceive() }
+                // full fidelity: receive here and write every format
+                Task { await self.foregroundReceive(tag: tag) }
             }
+        case "start":
+            // the shortcuts open this when heartbeat.txt is missing or stale; start() above did the work
+            Log.info("started from url")
         case "pair":
             do { try pair(with: url) } catch { Log.error("pair url rejected") }
         default:
@@ -160,7 +175,7 @@ final class AppRuntime {
     // MARK: foreground paths
 
     @MainActor
-    private func foregroundSend() async {
+    private func foregroundSend(tag: String?) async {
         let started = Date()
         // on a cold start the PC's link comes up while the pasteboard is read
         let h = hold
@@ -172,26 +187,26 @@ final class AppRuntime {
         TraceStore.shared.writeItems(items, title: "pasteboard read for full fidelity send")
         let utis = Self.utis(items)
         guard !items.isEmpty else {
-            await runLog.record(kind: .send, status: "error", ms: Self.ms(since: started), message: L("clipboard.runtime.clipboardEmpty"))
+            await runLog.record(kind: .send, status: "error", ms: Self.ms(since: started), message: L("clipboard.runtime.clipboardEmpty"), tag: tag)
             return
         }
         do {
             let out = try await router.send(items)
             await runLog.record(kind: .send, status: "sent-full-fidelity", mode: out.mode, items: out.items,
-                                bytes: Int64(out.bytes), utis: utis, ms: Self.ms(since: started))
+                                bytes: Int64(out.bytes), utis: utis, ms: Self.ms(since: started), tag: tag)
             Log.info("full send: \(out.items) items, \(out.bytes) bytes, \(out.mode.rawValue)")
         } catch {
             let e = BridgeRouter.routerError(error)
-            await runLog.record(kind: .send, status: "error", utis: utis, ms: Self.ms(since: started), message: e.message)
+            await runLog.record(kind: .send, status: "error", utis: utis, ms: Self.ms(since: started), message: e.message, tag: tag)
             Log.error("full send failed: \(e.code.rawValue)")
         }
     }
 
     @MainActor
-    private func foregroundApply(_ id: String) async {
+    private func foregroundApply(_ id: String, tag: String?) async {
         let started = Date()
         guard let pending = await api.takePendingApply(id) else {
-            await runLog.record(kind: .receive, status: "error", message: L("clipboard.runtime.receiveExpired"))
+            await runLog.record(kind: .receive, status: "error", message: L("clipboard.runtime.receiveExpired"), tag: tag)
             return
         }
         PasteboardBridge.write(pending.items)
@@ -200,19 +215,19 @@ final class AppRuntime {
         TraceStore.shared.writeItems(pending.items, title: "pasteboard write for full fidelity receive")
         let bytes = pending.items.reduce(Int64(0)) { acc, item in acc + item.representations.reduce(0) { $0 + Int64($1.data.count) } }
         await runLog.record(kind: .receive, status: "done", mode: pending.mode, items: pending.items.count, bytes: bytes,
-                            utis: Self.utis(pending.items), ms: pending.ms + Self.ms(since: started))
+                            utis: Self.utis(pending.items), ms: pending.ms + Self.ms(since: started), tag: tag)
         Log.info("applied \(pending.items.count) items, \(bytes) bytes")
     }
 
     /// What Universal Receive opens when the app was not running.
     @MainActor
-    private func foregroundReceive() async {
+    private func foregroundReceive(tag: String?) async {
         let started = Date()
         await hold.waitForLink(timeout: Self.coldLinkWait)
         do {
             let bundle = try await router.receive(decide: { _ in true })
             guard !bundle.items.isEmpty else {
-                await runLog.record(kind: .receive, status: "empty", mode: bundle.mode, ms: Self.ms(since: started))
+                await runLog.record(kind: .receive, status: "empty", mode: bundle.mode, ms: Self.ms(since: started), tag: tag)
                 return
             }
             PasteboardBridge.write(bundle.items)
@@ -221,78 +236,17 @@ final class AppRuntime {
             TraceStore.shared.writeItems(bundle.items, title: "pasteboard write for receive on start")
             let bytes = bundle.items.reduce(Int64(0)) { acc, item in acc + item.representations.reduce(0) { $0 + Int64($1.data.count) } }
             await runLog.record(kind: .receive, status: "done", mode: bundle.mode, items: bundle.items.count, bytes: bytes,
-                                utis: Self.utis(bundle.items), ms: Self.ms(since: started))
+                                utis: Self.utis(bundle.items), ms: Self.ms(since: started), tag: tag)
             Log.info("received on start: \(bundle.items.count) items, \(bytes) bytes")
         } catch {
             let e = BridgeRouter.routerError(error)
-            await runLog.record(kind: .receive, status: "error", ms: Self.ms(since: started), message: e.message)
+            await runLog.record(kind: .receive, status: "error", ms: Self.ms(since: started), message: e.message, tag: tag)
             Log.error("receive on start failed: \(e.code.rawValue)")
         }
     }
 
     /// How long a cold-start transfer waits for the PC's channel on the data link.
     static let coldLinkWait: Duration = .milliseconds(1500)
-
-    #if APP_INTENTS
-    // MARK: App Intents (Get Clipboard, Set Clipboard)
-
-    /// An intent can start the whole app, data link included, so it waits longer than a URL open.
-    static let intentLinkWait: Duration = .seconds(3)
-
-    /// Set Clipboard. `path` says where the items came from, for the log.
-    func intentSend(_ items: [ClipItem], path: String) async throws {
-        let started = Date()
-        await holdOp?.value
-        await hold.waitForLink(timeout: Self.intentLinkWait)
-        await debugLog.record(items: items, source: "intent send", title: "Set Clipboard (\(path)): what the app sends to the PC")
-        let utis = Self.utis(items)
-        do {
-            let out = try await router.send(items)
-            await runLog.record(kind: .send, status: "sent-full-fidelity", mode: out.mode, items: out.items,
-                                bytes: Int64(out.bytes), utis: utis, ms: Self.ms(since: started))
-            Log.info("intent send (\(path)): \(out.items) items, \(out.bytes) bytes, \(out.mode.rawValue)")
-        } catch {
-            let e = BridgeRouter.routerError(error)
-            await runLog.record(kind: .send, status: "error", utis: utis, ms: Self.ms(since: started), message: e.message)
-            Log.error("intent send (\(path)) failed: \(e.code.rawValue)")
-            throw ClipboardIntentError(e.message)
-        }
-    }
-
-    /// Get Clipboard: the PC's clipboard, not yet written. Throws when it is empty.
-    func intentReceive() async throws -> (items: [ClipItem], mode: BridgeMode, started: Date) {
-        let started = Date()
-        await holdOp?.value
-        await hold.waitForLink(timeout: Self.intentLinkWait)
-        let bundle: ReceivedBundle
-        do {
-            bundle = try await router.receive(decide: { _ in true })
-        } catch {
-            let e = BridgeRouter.routerError(error)
-            await runLog.record(kind: .receive, status: "error", ms: Self.ms(since: started), message: e.message)
-            Log.error("intent receive failed: \(e.code.rawValue)")
-            throw ClipboardIntentError(e.message)
-        }
-        guard !bundle.items.isEmpty else {
-            await runLog.record(kind: .receive, status: "empty", mode: bundle.mode, ms: Self.ms(since: started))
-            throw ClipboardIntentError(L("clipboard.statusText.run.empty"))
-        }
-        return (bundle.items, bundle.mode, started)
-    }
-
-    /// Logs a Get Clipboard write. `path` says where it was written, for the log.
-    func intentDidWrite(_ items: [ClipItem], mode: BridgeMode, started: Date, path: String) async {
-        await debugLog.record(items: items, source: "pasteboard write", title: "Get Clipboard (\(path)): what the app wrote to the clipboard")
-        let bytes = items.reduce(Int64(0)) { acc, item in acc + item.representations.reduce(0) { $0 + Int64($1.data.count) } }
-        await runLog.record(kind: .receive, status: "done", mode: mode, items: items.count, bytes: bytes,
-                            utis: Self.utis(items), ms: Self.ms(since: started))
-        Log.info("intent receive (\(path)): \(items.count) items, \(bytes) bytes")
-    }
-
-    func intentFailed(kind: RunRecord.Kind, message: String) async {
-        await runLog.record(kind: kind, status: "error", message: message)
-    }
-    #endif
 
     // MARK: helpers
 

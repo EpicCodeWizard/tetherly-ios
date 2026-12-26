@@ -14,22 +14,6 @@ public enum EncoderGate {
     }
 }
 
-public enum PreviewSizing {
-    /// The preview is at most 1284 px wide on the largest iPhone, so 1280 looks the same.
-    public static let fullWidth = 1280
-    /// Width while the preview is parked in the portal's 2x2 pt slot (nobody sees it).
-    public static let parkedWidth = 320
-
-    /// Even dimensions, never larger than the source, same aspect ratio. nil for a bad source.
-    public static func target(sourceWidth: Int, sourceHeight: Int, full: Bool) -> (width: Int, height: Int)? {
-        guard sourceWidth > 0, sourceHeight > 0 else { return nil }
-        let want = full ? fullWidth : parkedWidth
-        if sourceWidth <= want { return (sourceWidth & ~1, sourceHeight & ~1) }
-        let h = Int((Double(sourceHeight) * Double(want) / Double(sourceWidth)).rounded())
-        return (want & ~1, max(2, h & ~1))
-    }
-}
-
 /// The delivered-rate check behind the STATS10 fields and the RATE warning.
 public enum RateCheck {
     public struct Window: Equatable, Sendable {

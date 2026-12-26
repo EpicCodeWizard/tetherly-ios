@@ -6,7 +6,7 @@ public actor RunLog {
 
     private var records: [RunRecord]
     private var nextID: Int
-    private var waiters: [UUID: (since: Int, continuation: CheckedContinuation<RunRecord?, Never>)] = [:]
+    private var waiters: [UUID: (matches: @Sendable (RunRecord) -> Bool, continuation: CheckedContinuation<RunRecord?, Never>)] = [:]
     private let onChange: @Sendable ([RunRecord]) -> Void
 
     /// `onChange` gets the full list after every new record (for persistence and UI).
@@ -24,14 +24,15 @@ public actor RunLog {
 
     @discardableResult
     public func record(kind: RunRecord.Kind, status: String, mode: BridgeMode? = nil, items: Int = 0, bytes: Int64 = 0,
-                       utis: [String] = [], ms: Int = 0, message: String? = nil, at: Date = Date()) -> RunRecord {
+                       utis: [String] = [], ms: Int = 0, message: String? = nil, at: Date = Date(),
+                       tag: String? = nil) -> RunRecord {
         let run = RunRecord(id: nextID, kind: kind, at: at, status: status, mode: mode, items: items, bytes: bytes,
-                            utis: utis, ms: ms, message: message)
+                            utis: utis, ms: ms, message: message, tag: tag)
         nextID += 1
         records.append(run)
         if records.count > RunLog.capacity { records.removeFirst(records.count - RunLog.capacity) }
         onChange(records)
-        for (key, waiter) in waiters where run.id > waiter.since {
+        for (key, waiter) in waiters where waiter.matches(run) {
             waiters[key] = nil
             waiter.continuation.resume(returning: run)
         }
@@ -41,6 +42,16 @@ public actor RunLog {
     /// Returns the newest run with id > `since`, waiting up to `timeout` for one. Nil when none arrived.
     public func wait(newerThan since: Int, timeout: Duration) async -> RunRecord? {
         if let last = records.last, last.id > since { return last }
+        return await wait(timeout: timeout) { $0.id > since }
+    }
+
+    /// Returns the run tagged `tag`, waiting up to `timeout` for it. Nil when none arrived.
+    public func wait(tag: String, timeout: Duration) async -> RunRecord? {
+        if let hit = records.last(where: { $0.tag == tag }) { return hit }
+        return await wait(timeout: timeout) { $0.tag == tag }
+    }
+
+    private func wait(timeout: Duration, matches: @escaping @Sendable (RunRecord) -> Bool) async -> RunRecord? {
         if timeout <= .zero { return nil }
         let key = UUID()
         let timer = Task { [weak self] in
@@ -48,7 +59,7 @@ public actor RunLog {
             await self?.expire(key)
         }
         let result = await withCheckedContinuation { (c: CheckedContinuation<RunRecord?, Never>) in
-            waiters[key] = (since, c)
+            waiters[key] = (matches, c)
         }
         timer.cancel()
         return result

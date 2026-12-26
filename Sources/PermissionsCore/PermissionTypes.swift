@@ -4,7 +4,7 @@ import Foundation
 public enum PermissionID: String, CaseIterable, Sendable, Codable {
     case camera, microphone
     case photos, photosAddOnly
-    case contacts
+    case contacts, calendars, reminders, music
     case localNetwork, bluetooth, notifications, pasteboard
     case files, backgroundModes, backgroundRefresh
     case liveActivities, location, motion, speech, faceID, tracking
@@ -41,7 +41,7 @@ public enum PermissionMechanism: String, Sendable, Codable {
 public enum PermissionStatus: String, Sendable, Codable {
     case notDetermined
     case granted
-    /// Limited photos or limited contacts.
+    /// Limited photos, limited contacts, write-only calendar.
     case limited
     case denied
     /// Blocked by parental controls or a profile; the user cannot change it.

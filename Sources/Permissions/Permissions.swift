@@ -2,6 +2,8 @@
 import AVFoundation
 import Contacts
 import CoreBluetooth
+import EventKit
+import MediaPlayer
 import Network
 import Photos
 import UIKit
@@ -33,6 +35,9 @@ public enum Permissions {
         case .photos: return map(PHPhotoLibrary.authorizationStatus(for: .readWrite))
         case .photosAddOnly: return map(PHPhotoLibrary.authorizationStatus(for: .addOnly))
         case .contacts: return map(CNContactStore.authorizationStatus(for: .contacts))
+        case .calendars: return map(EKEventStore.authorizationStatus(for: .event))
+        case .reminders: return map(EKEventStore.authorizationStatus(for: .reminder))
+        case .music: return map(MPMediaLibrary.authorizationStatus())
         case .bluetooth: return map(CBManager.authorization)
         case .notifications:
             let s = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -116,6 +121,14 @@ public enum Permissions {
             granted = (await PHPhotoLibrary.requestAuthorization(for: .addOnly)).isGranted
         case .contacts:
             granted = (try? await CNContactStore().requestAccess(for: .contacts)) ?? false
+        case .calendars:
+            granted = (try? await EKEventStore().requestFullAccessToEvents()) ?? false
+        case .reminders:
+            granted = (try? await EKEventStore().requestFullAccessToReminders()) ?? false
+        case .music:
+            granted = await withCheckedContinuation { c in
+                MPMediaLibrary.requestAuthorization { c.resume(returning: $0 == .authorized) }
+            }
         case .notifications:
             granted = (try? await UNUserNotificationCenter.current()
                 .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
@@ -172,6 +185,25 @@ public enum Permissions {
     private static func map(_ s: CNAuthorizationStatus) -> PermissionStatus {
         // .limited (selected contacts) is iOS 18.0; the baseline is 17.0
         if #available(iOS 18.0, *), s == .limited { return .limited }
+        switch s {
+        case .authorized: return .granted
+        case .denied: return .denied
+        case .restricted: return .restricted
+        default: return .notDetermined
+        }
+    }
+
+    private static func map(_ s: EKAuthorizationStatus) -> PermissionStatus {
+        switch s {
+        case .fullAccess: return .granted
+        case .writeOnly: return .limited
+        case .denied: return .denied
+        case .restricted: return .restricted
+        default: return .notDetermined
+        }
+    }
+
+    private static func map(_ s: MPMediaLibraryAuthorizationStatus) -> PermissionStatus {
         switch s {
         case .authorized: return .granted
         case .denied: return .denied

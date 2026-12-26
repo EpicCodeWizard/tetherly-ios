@@ -34,10 +34,12 @@ public struct RunRecord: Sendable, Equatable, Codable, Identifiable {
     public var utis: [String]
     public var ms: Int
     public var message: String?
+    /// The `run` a shortcut put in a tetherly:// link, so `/wait?run=` can find this run.
+    public var tag: String?
     public init(id: Int, kind: Kind, at: Date, status: String, mode: BridgeMode?, items: Int, bytes: Int64,
-                utis: [String], ms: Int, message: String? = nil) {
+                utis: [String], ms: Int, message: String? = nil, tag: String? = nil) {
         self.id = id; self.kind = kind; self.at = at; self.status = status; self.mode = mode
-        self.items = items; self.bytes = bytes; self.utis = utis; self.ms = ms; self.message = message
+        self.items = items; self.bytes = bytes; self.utis = utis; self.ms = ms; self.message = message; self.tag = tag
     }
 }
 

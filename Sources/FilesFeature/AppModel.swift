@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 import FilesCore
 import L10n
 
-/// The drive the PC mounts: saved locations, the Photos library and the Received folder,
+/// The drive the PC mounts: the libraries (Photos, Music, Contacts, Calendars, Reminders,
+/// Clipboard), saved locations and the Received folder,
 /// served on the data link's "files" service.
 @MainActor
 final class AppModel {
@@ -20,12 +21,17 @@ final class AppModel {
     var locationRealPaths: [String: String] = [:]
 
     let photos = PhotosProvider()
+    let music = MusicProvider()
+    let contacts = ContactsProvider()
+    let calendars = CalendarProvider(reminders: false)
+    let reminders = CalendarProvider(reminders: true)
+    let clipboardProvider = ClipboardProvider()
     private let picker = PickerDelegate()
 
     private let locationStore = JSONStore<LocationList>(url: FileSystem.support.appendingPathComponent("locations.json"))
 
     var providers: [LibraryProvider] {
-        [photos]
+        [photos, music, contacts, calendars, reminders, clipboardProvider]
     }
 
     init() {
@@ -79,7 +85,6 @@ final class AppModel {
         let service = FilesService(access: access, grantedRoots: grantedRootPaths, roots: driveRoots(), model: self)
         filesServer = service
         service.start()
-        KeepAlivePiP.shared.start() // keeps the server alive in the background
     }
 
     func mirrorListing(_ address: Address) async -> Listing {
@@ -288,7 +293,7 @@ final class AppModel {
         filesServer?.updateDriveRoots(driveRoots())
     }
 
-    /// The PC drive's root: Photos, each location (a real folder served in place, or listed as
+    /// The PC drive's root: the libraries, each location (a real folder served in place, or listed as
     /// unavailable when its bookmark no longer resolves), and the app's Received folder.
     func driveRoots() -> [TFSVirtualNode] {
         let now = TFSTime.ticks(from: Date())
@@ -296,7 +301,9 @@ final class AppModel {
             TFSVirtualNode(name: name, isDir: true, created: now, modified: now, accessed: now, changed: now,
                            icon: icon, handle: handle, realPath: real, unavailable: unavailable)
         }
-        var nodes: [TFSVirtualNode] = [folder(photos.title, icon: .photos, handle: "F:" + book.text(.library(photos.id, [])))]
+        var nodes: [TFSVirtualNode] = providers.map {
+            folder($0.title, icon: TFSIcon.from($0.icon), handle: "F:" + book.text(.library($0.id, [])))
+        }
         for loc in locations.items {
             if let real = realPath(loc) {
                 nodes.append(folder(loc.name, icon: .drive, real: real))
@@ -373,12 +380,11 @@ func topViewController() -> UIViewController? {
     return vc
 }
 
-// Lets the portal switch Files off: drops the "files" service, its channels and the keep-alive.
+// Lets the portal switch Files off: drops the "files" service and its channels.
 extension AppModel {
     func stopFilesServer() {
         filesServer?.stop()
         filesServer = nil
-        KeepAlivePiP.shared.stop()
         ScreenAwake.shared.set("files.drive", false)
     }
 }

@@ -18,7 +18,7 @@ public enum OSFeatures {
                                fallback: "Reads the encoder ID and the encoder list instead"))
         }
         if #unavailable(iOS 18.0) {
-            out.append(Missing(feature: "Camera in the background (Picture in Picture)", needs: "iOS 18",
+            out.append(Missing(feature: "Camera in the background", needs: "iOS 18",
                                fallback: "Pauses while you are in another app and resumes when you come back"))
             out.append(Missing(feature: "Camera auto frame rate and background replacement readout", needs: "iOS 18"))
             out.append(Missing(feature: "Camera enhanced cinematic stabilization", needs: "iOS 18"))

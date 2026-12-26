@@ -37,11 +37,13 @@ From Git Bash on Windows, `build.sh` builds inside WSL and then copies the IPA t
 On the iPhone the app has two screens:
 
 - "Connect to computer" shows while no PC is connected.
-- "Connected" shows once one is.
+- "Connected" shows once one is. Its "Choose folders for the PC" button picks which iPhone folders show on the PC's drive.
 
 On first launch it asks for every permission at once. After that every feature starts and keeps running, and the PC decides what to use. The phone has no per-feature screens or switches.
 
-The app serves Files, Photos, Contacts, Clipboard, Camera, Microphone and device status to the PC. Screen mirroring doesn't use the app, because the PC relies on the iPhone's built-in screen capture over the cable and AirPlay over Wi-Fi.
+The app serves Files, Photos, Contacts, Clipboard, Camera, Microphone and device status to the PC. Screen mirroring doesn't use the app, because the PC relies on the iPhone's built-in screen capture over the cable and AirPlay over Wi-Fi. The PC's Bluetooth Speaker card doesn't use the app either: it plays the iPhone's audio over Bluetooth, AirPlay or the cable.
+
+Clipboard sync on the phone uses two plain shortcuts, Send Clipboard and Get Clipboard. The app's clipboard setup installs them from the links in [tetherly.tools/shortcuts.json](https://tetherly.tools/shortcuts.json). To run them from Control Center, add them with iOS's own Shortcut control. The app has no App Intents or Control Center widgets of its own.
 
 Everything goes through one data link over the USB cable (usbmux), Wi-Fi or Bluetooth LE. The PC picks the link. The phone serves every link that is up and keeps a Bluetooth connection to the PC open in the background.
 

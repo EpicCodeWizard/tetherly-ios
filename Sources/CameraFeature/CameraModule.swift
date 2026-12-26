@@ -67,20 +67,15 @@ public final class CameraModule: FeatureModule {
 
     private func beginCapture() {
         capturing = true
-        KeepAlive.shared.yieldPiP(id, true)
         model.pcStarted()
     }
 
     private func endCapture() {
         guard capturing else { return }
         capturing = false
-        if let m = _model {
-            if m.background.pipActive { m.background.togglePiP() }
-            m.pcStopped()
-        }
+        _model?.pcStopped()
         AudioSessionPolicy.shared.release(Self.audioOwner)
         KeepAlive.shared.release(AppModel.backgroundKeepAliveOwner)
-        KeepAlive.shared.yieldPiP(id, false)
     }
 
     public func stop() {
@@ -89,16 +84,12 @@ public final class CameraModule: FeatureModule {
         capturing = false
         idleStop?.cancel()
         idleStop = nil
-        if let m = _model {
-            if m.background.pipActive { m.background.togglePiP() }
-            m.stop()
-        }
+        _model?.stop()
         AudioSessionPolicy.shared.release(Self.audioOwner)
         KeepAlive.shared.release(AppModel.backgroundKeepAliveOwner)
-        KeepAlive.shared.yieldPiP(id, false)
     }
 
-    /// Never stops the camera on leaving the app: it keeps streaming in PiP or the background.
+    /// Never stops the camera on leaving the app: it keeps streaming in the background.
     public func scenePhaseChanged(_ phase: ScenePhase) {
         let m = model
         switch phase {
@@ -106,22 +97,13 @@ public final class CameraModule: FeatureModule {
             // only a PC reading frames starts the camera
             if capturing { m.start() }
             m.enteredForeground()
-            m.returnedToForeground()
         case .inactive:
-            if capturing { m.leavingForeground() }
+            break
         case .background:
-            // PiP and the background keep-alive matter only while the camera runs
-            if capturing {
-                m.leavingForeground()
-                m.enteredBackground()
-            }
+            // the background keep-alive matters only while the camera runs
+            if capturing { m.enteredBackground() }
         @unknown default:
             break
         }
-    }
-
-    public var pipSourceView: UIView? {
-        guard isRunning, capturing, let m = _model, m.phase == .running else { return nil }
-        return m.background.previewView
     }
 }

@@ -5,6 +5,10 @@ public actor ControlAPI {
     /// How long a downloaded bundle is kept for `/receive/item/{n}` or the foreground apply.
     public static let keepSeconds: TimeInterval = 60
     public static let maxWaitSeconds = 10.0
+    /// `/wait`: long enough for a large full fidelity transfer over Bluetooth.
+    public static let maxRunWaitSeconds = 120.0
+    /// Under the 60 s Shortcuts gives Get Contents of URL, so the shortcut gets the timeout reply.
+    public static let defaultRunWaitSeconds = 55.0
 
     public struct PendingApply: Sendable, Equatable {
         public var items: [ClipItem]
@@ -52,11 +56,13 @@ public actor ControlAPI {
             return await status(request.query)
         case ("GET", "/bridge-status"):
             return await bridgeStatus()
+        case ("GET", "/wait"):
+            return await waitForRun(request.query)
         default:
             if request.method == "GET", path.hasPrefix("/receive/item/") {
                 return item(String(path.dropFirst("/receive/item/".count)))
             }
-            let known = ["/healthz", "/send", "/receive", "/status", "/bridge-status"]
+            let known = ["/healthz", "/send", "/receive", "/status", "/bridge-status", "/wait"]
             if known.contains(path) || path.hasPrefix("/receive/item/") {
                 return ControlAPI.error(.badRequest, "Method not allowed", http: 405)
             }
@@ -240,6 +246,17 @@ public actor ControlAPI {
         if run == nil { run = await runLog.latest() }
         guard let run else {
             return .json(.object([("status", .string("none")), ("runId", .int(0))]))
+        }
+        return .json(ControlAPI.json(run))
+    }
+
+    /// Answers only once the foreground run a shortcut opened with `tetherly://...&run=<run>` is done,
+    /// so the shortcut can go to the Home Screen right after.
+    private func waitForRun(_ query: [String: String]) async -> HTTPResponse {
+        guard let tag = query["run"], !tag.isEmpty else { return ControlAPI.error(.badRequest, "Missing run") }
+        let seconds = min(ControlAPI.maxRunWaitSeconds, max(0, Double(query["timeout"] ?? "") ?? ControlAPI.defaultRunWaitSeconds))
+        guard let run = await runLog.wait(tag: tag, timeout: .milliseconds(Int64(seconds * 1000))) else {
+            return ControlAPI.error(.timeout, "Tetherly did not finish in time")
         }
         return .json(ControlAPI.json(run))
     }

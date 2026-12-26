@@ -36,6 +36,10 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        // here, not in SetupView: Settings on the PC asks for folders after setup too
+        .fullScreenCover(isPresented: Binding(get: { Setup.shared.fileAccess }, set: { _ in })) {
+            FileAccessView(setup: Setup.shared)
+        }
         // remote control's pointer needs AssistiveTouch; a swipe down is "Not now"
         .sheet(isPresented: Binding(
             get: { AssistiveTouch.shared.showing && !Setup.shared.active && Setup.shared.grantOff == nil && Setup.shared.repair == nil },
@@ -53,8 +57,6 @@ struct RootView: View {
         .onChange(of: Setup.shared.done) { _, _ in Setup.shared.linkChanged() }
         .onChange(of: Setup.shared.active) { _, _ in Setup.shared.linkChanged() }
         .onChange(of: phase) { _, p in if p == .active { Setup.shared.linkChanged() } }
-        // PiP sources must be in the visible hierarchy; this small is enough
-        .overlay(alignment: .bottomTrailing) { PiPSources(portal: portal) }
         // Bluetooth not allowed for Tetherly
         .overlay(alignment: .bottom) {
             if let note = Setup.shared.bluetoothNote {
@@ -269,6 +271,12 @@ private struct ConnectedView: View {
             }
             .buttonStyle(.borderedProminent)
             .padding(.top, 8)
+            Button {
+                Setup.shared.openFileAccess()
+            } label: {
+                Label(L("connected.chooseFolders"), systemImage: "folder")
+            }
+            .buttonStyle(.bordered)
             Spacer()
             VStack(spacing: 6) {
                 Text(L("connected.keepOpen.title"))
@@ -312,22 +320,3 @@ private struct ConnectedView: View {
     }
 }
 
-/// Keeps the keep-alive card and each running feature's PiP source on screen. Camera's source
-/// appears once its model is running; Observation re-renders this when that changes.
-private struct PiPSources: View {
-    let portal: Portal
-
-    var body: some View {
-        let _ = portal.started
-        HStack(spacing: 0) {
-            HostedView(KeepAlive.shared.cardView).frame(width: 2, height: 2)
-            ForEach(portal.features, id: \.id) { feature in
-                if let view = feature.pipSourceView {
-                    HostedView(view).frame(width: 2, height: 2)
-                }
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}

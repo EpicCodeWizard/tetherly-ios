@@ -60,7 +60,9 @@ final class AssistiveTouch {
         DispatchQueue.main.asyncAfter(deadline: .now() + (t - now) + 0.05, execute: w)
     }
 
-    private func refresh() {
+    /// Also polled by the sheet: the status notification can be missed (a change from the
+    /// Accessibility Shortcut or Control Center while the sheet is up).
+    func refresh() {
         let now = UIAccessibility.isAssistiveTouchRunning
         guard now != running else { return }
         running = now
@@ -214,5 +216,12 @@ struct AssistiveTouchSheet: View {
         )
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
+        // closes as soon as AssistiveTouch is on, notification or not
+        .task {
+            while !Task.isCancelled {
+                AssistiveTouch.shared.refresh()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
     }
 }

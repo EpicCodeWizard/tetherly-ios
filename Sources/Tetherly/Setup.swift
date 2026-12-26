@@ -63,7 +63,7 @@ enum SetupLog {
 /// The PC's sticky setup state is the truth. On every connect (the pairing service's message
 /// characteristic over Bluetooth, before any data link, and `_pair` on the data link) this side
 /// says hello and the PC answers `{"type":"setup","complete":bool}`. Until it says complete on
-/// this launch, no feature starts (`onComplete`), no PiP keep-alive runs, and while it says
+/// this launch, no feature starts (`onComplete`), and while it says
 /// incomplete the setup screen shows and resumes where the PC is.
 @MainActor @Observable
 final class Setup {
@@ -93,19 +93,10 @@ final class Setup {
     }
 
     /// The PC said setup is complete on this launch: features may run.
-    private(set) var confirmed = false {
-        didSet { if confirmed != oldValue { holdKeepAlive() } }
-    }
+    private(set) var confirmed = false
 
     /// The checklist shows (a code was scanned, or the PC says setup is not finished).
-    private(set) var active = false {
-        didSet { if active != oldValue { holdKeepAlive() } }
-    }
-
-    /// No PiP card until the PC says setup is complete, nor while the setup screen shows.
-    private func holdKeepAlive() {
-        KeepAlive.shared.setSetupShowing(active || !confirmed)
-    }
+    private(set) var active = false
 
     /// A grant iOS never answers looks off after it was asked ("notifications" sharing, or
     /// "contacts" sync, off by default): a sheet explains the steps, with Continue
@@ -263,7 +254,7 @@ final class Setup {
     @ObservationIgnored var onIncomplete: (() -> Void)?
 
     /// The app's permissions setup asks for, in its order (the PC's `StepId::permission`).
-    private static let setupPermissions: [PermissionID] = [.photos, .contacts, .camera, .microphone, .localNetwork, .notifications]
+    private static let setupPermissions: [PermissionID] = [.localNetwork, .photos, .contacts, .camera, .microphone, .notifications, .music, .calendars, .reminders]
 
     /// token and PC name of a setup code; nil for any other link (the clipboard's own v=2 one).
     nonisolated static func parse(_ url: URL) -> (token: String, pcName: String)? {
@@ -278,12 +269,14 @@ final class Setup {
 
     /// Once, before the data link starts, so the PC's channel is accepted from the first session.
     func register() {
-        holdKeepAlive()
         pair.onLine = { [weak self] line in self?.received(line) }
         pair.onListening = { [weak self] in self?.hello() }
         pair.onStaleBond = { [weak self] in self?.staleBondSeen() }
         pair.onBonded = { [weak self] in self?.bondWorks() }
         pair.onWrongCode = { [weak self] in self?.codeRefused() }
+        // iOS's answer to sharing notifications with the PC: the PC subscribes at once instead
+        // of on its next retry
+        pair.onANCS = { [weak self] on in self?.sendPC(["type": "ancs", "authorized": on]) }
         // the setup log reaches the PC's pairing.log as it is written while a link is up, so a
         // stall shows its reason there
         SetupLog.onRelay = { line in
@@ -313,8 +306,10 @@ final class Setup {
             MainActor.assumeIsolated {
                 let s = Setup.shared
                 s.clearAssumedStale()
-                guard s.active || !s.confirmed else { return }
+                // after setup too: the PC tries a grant still off (Sync Contacts, notification
+                // sharing) at once
                 s.sendPC(["type": "foreground"])
+                guard s.active || !s.confirmed else { return }
                 s.reportStatus()
                 s.showHeldGrant(after: Setup.grantGrace)
                 if !s.pair.running { s.resume() }
@@ -412,6 +407,15 @@ final class Setup {
         }
     }
 
+    /// The folder button on the connected screen: the same screen setup shows.
+    func openFileAccess() {
+        guard !fileAccess else { return }
+        fileLocations = FilesModule.shared.grantedLocations
+        fileFailed = []
+        fileAccess = true
+        SetupLog.add("file access: opened on the iPhone (\(fileLocations.count) locations saved)")
+    }
+
     /// Done or Skip on the file access screen: the PC's step settles with the count or off.
     func endFileAccess(skipped: Bool) {
         fileAccess = false
@@ -468,7 +472,21 @@ final class Setup {
         pair.onPaired = nil
         pair.onFailed = nil
         pair.onStatus = { [weak self] _, settings in self?.needsSettings = settings }
-        pair.start(token: t, pcName: pcName, askOnly: false)
+        // Local Network first, before Bluetooth: the Wi-Fi probe needs it from the start. The
+        // answer reaches the PC with the first hello and settles its first step
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let raw = PermissionID.localNetwork.rawValue
+            if !self.asking.contains(raw) {
+                self.asking.insert(raw)
+                let r = await Permissions.request(.localNetwork)
+                self.asking.remove(raw)
+                SetupLog.add("permission \(raw) before Bluetooth: \(r.outcome.rawValue) (\(r.status.rawValue))")
+            }
+            // a newer scan started its own pairing meanwhile
+            guard self.token == t else { return }
+            self.pair.start(token: t, pcName: self.pcName, askOnly: false)
+        }
     }
 
     /// The pairing with the PC is gone for good: show setup with what to do.
@@ -1228,6 +1246,9 @@ final class PairCentral: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     var onBonded: (() -> Void)?
     /// the PC this code is for refused it (it shows a newer code); main queue
     var onWrongCode: (() -> Void)?
+    /// iOS's ANCS authorization for the PC changed (the share notifications prompt or the
+    /// Settings toggle); main queue
+    var onANCS: ((Bool) -> Void)?
 
     private static let options: [String: Any] = {
         var o: [String: Any] = [CBConnectPeripheralOptionEnableTransportBridgingKey: true]
@@ -1407,6 +1428,13 @@ final class PairCentral: NSObject, CBCentralManagerDelegate, CBPeripheralDelegat
     }
 
     func centralManagerDidUpdateState(_ central: CBCentralManager) { begin(central) }
+
+    #if !os(macOS)
+    func centralManager(_ central: CBCentralManager, didUpdateANCSAuthorizationFor p: CBPeripheral) {
+        log("ancs authorization \(tag(p)): \(p.ancsAuthorized)")
+        onANCS?(p.ancsAuthorized)
+    }
+    #endif
 
     func centralManager(_ central: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         guard running, !refused.contains(p.identifier), peripheral == nil || peripheral?.state == .disconnected,
@@ -1801,9 +1829,6 @@ struct SetupView: View {
         .sheet(isPresented: Binding(get: { setup.grantOff != nil }, set: { if !$0 { setup.grantOff = nil } })) {
             GrantOffSheet(kind: setup.grantOff ?? "contacts", pcName: setup.pcName ?? L("setup.yourPC"),
                           skip: { setup.skipGrant() })
-        }
-        .fullScreenCover(isPresented: Binding(get: { setup.fileAccess }, set: { _ in })) {
-            FileAccessView(setup: setup)
         }
     }
 }

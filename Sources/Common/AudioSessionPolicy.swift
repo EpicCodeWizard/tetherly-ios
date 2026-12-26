@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 
 /// Who may configure the app's single AVAudioSession. Thread-safe. The microphone owns it
-/// exclusively, camera sets the category for PiP, the keep-alive only when nobody holds it, and
+/// exclusively, camera sets the category, the keep-alive only when nobody holds it, and
 /// nobody deactivates while another holder needs it.
 public final class AudioSessionPolicy: @unchecked Sendable {
     public static let shared = AudioSessionPolicy()
@@ -10,7 +10,7 @@ public final class AudioSessionPolicy: @unchecked Sendable {
     public enum Kind: Sendable {
         /// Owns category and activation; the keep-alive engine must not run (microphone).
         case exclusive
-        /// Sets the category; the keep-alive engine may keep running (camera PiP).
+        /// Sets the category; the keep-alive engine may keep running (camera).
         case category
     }
 

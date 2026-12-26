@@ -113,7 +113,7 @@ public enum StaticCatalogue {
         onOff("sess.usesApplicationAudioSession", "Session", "usesApplicationAudioSession", "", .sessionReconfigure),
         onOff("sess.autoConfigAppAudioSession", "Session", "automaticallyConfiguresApplicationAudioSession", "", .sessionReconfigure),
         onOff("sess.multitasking", "Session", "isMultitaskingCameraAccessEnabled",
-              "Keeps the camera streaming in Picture in Picture (iOS 18+ with the voip background mode). Closing PiP pauses the camera. Below iOS 18 the camera pauses while you are in another app and resumes when you come back.",
+              "Keeps the camera streaming while you are in another app (iOS 18+ with the voip background mode). Below iOS 18 the camera pauses while you are in another app and resumes when you come back.",
               .sessionReconfigure, shipped: true),
     ]
 
@@ -258,12 +258,8 @@ public enum StaticCatalogue {
 
     static let app: [SettingDescriptor] = [
         onOff("app.idleTimerDisabled", "App", "Keep screen awake while streaming", "UIApplication.isIdleTimerDisabled.", .live, shipped: true),
-        onOff("app.pipAutoStart", "App", "Start PiP automatically when leaving the app", "canStartPictureInPictureAutomaticallyFromInline.", .live, shipped: true),
-        SettingDescriptor("app.previewDivisor", group: "App", title: "Preview/PiP frame-rate divisor",
-                          info: "Feed every Nth frame to the preview layer (2 = 30 fps PiP at 60 fps capture). Not set = every frame.",
-                          kind: .int(min: 1, max: 8, unit: nil), scope: .live),
         SettingDescriptor("app.audioSession", group: "App", title: "Audio session",
-                          info: "Default playback / moviePlayback (with mixWithOthers): records nothing, headphones keep their route, other apps' audio keeps playing, and PiP starts automatically when leaving the app. Not set = never touch AVAudioSession; PiP then starts on leaving the app through a temporary playback + mixWithOthers session, released when PiP ends.",
+                          info: "Default playback / moviePlayback (with mixWithOthers): records nothing, headphones keep their route, other apps' audio keeps playing. Not set = never touch AVAudioSession.",
                           kind: .choice([.init("playAndRecord / videoChat", .string("playAndRecord.videoChat")),
                                          .init("playAndRecord / default", .string("playAndRecord.default")),
                                          .init("playback / moviePlayback", .string("playback.moviePlayback")),
@@ -275,10 +271,6 @@ public enum StaticCatalogue {
               "Only with playAndRecord. Forces the built-in speaker instead of the receiver/headphones route.", .live),
         onOff("app.audioAllowBluetoothA2DP", "App", "Audio option: allowBluetoothA2DP", "Only with playAndRecord.", .live),
         onOff("app.audioAllowBluetoothHFP", "App", "Audio option: allowBluetooth (HFP)", "Only with playAndRecord; HFP is the low-quality headset profile.", .live),
-        SettingDescriptor("app.popOutAudio", group: "App", title: "Pop-out audio session",
-                          info: "Audio session taken only while PiP is up when no audio session is set. playback + mixWithOthers records nothing and leaves headphones and music alone; if PiP refuses to start with it, the app falls back to playAndRecord/videoChat.",
-                          kind: .choice([.init("playback (mix)", .string("playback")), .init("playAndRecord / videoChat (mix, A2DP)", .string("playAndRecord"))]),
-                          scope: .live, shipped: .set(.string("playback"))),
         onOff("app.silentKeepalive", "App", "Silent audio keepalive",
               "Keeps the process alive, not the camera. It starts an audio engine, which activates an audio session (stops other apps' audio unless an audio session with mixWithOthers is set).", .live),
         SettingDescriptor("app.pressurePolicy", group: "App", title: "System-pressure policy",
@@ -286,8 +278,6 @@ public enum StaticCatalogue {
                           kind: .choice([.init("none", .string("none")), .init("warn", .string("warn")), .init("reduce fps at critical", .string("fps")), .init("reduce bitrate at critical", .string("bitrate"))]),
                           scope: .live, shipped: .set(.string("none"))),
         onOff("app.hudStageTable", "App", "HUD stage table", "", .live, shipped: true),
-        onOff("app.previewDirect", "App", "Feed the preview the camera's own frames",
-              "Off: the preview and PiP get a scaled copy, so they never hold the camera's buffers (a held buffer can halve the frame rate). On: the old direct feed.", .live),
         onOff("app.parallelStart", "App", "Start the camera while the encoder is prepared",
               "Shortens the time from the switch to the first frame. Off by default: untested on this phone.", .live),
     ]
@@ -296,7 +286,7 @@ public enum StaticCatalogue {
 
     static let build: [SettingDescriptor] = [
         onOff("build.backgroundModes", "Build", "Background modes voip + audio",
-              "Required for background PiP camera. Switch with tools/build-switch.sh background-modes on|off.", .buildTime, shipped: true),
+              "Required for the background camera. Switch with tools/build-switch.sh background-modes on|off.", .buildTime, shipped: true),
         onOff("build.proMotion", "Build", "CADisableMinimumFrameDurationOnPhone", "Only matters on ProMotion (120 Hz) displays.", .buildTime),
         onOff("build.increasedMemoryLimit", "Build", "com.apple.developer.kernel.increased-memory-limit", "Needs an entitlement Tetherly is not signed with.", .unavailable),
         onOff("build.extendedVirtualAddressing", "Build", "com.apple.developer.kernel.extended-virtual-addressing", "Needs an entitlement Tetherly is not signed with.", .unavailable),
@@ -384,7 +374,9 @@ public enum StaticSchema {
     /// in any UI. A stored value stays in the settings file (unknown keys are kept) and is ignored.
     /// The ports went when video and sideband moved to data link channels (cf_transport_adopt);
     /// the private API settings went with every private key and property.
-    public static let retired: Set<String> = ["sock.videoPort", "sock.sidebandPort", "sock.trafficClass", "app.pipHideControls", "priv.custom"]
+    /// The PiP and preview settings went when picture in picture was removed.
+    public static let retired: Set<String> = ["sock.videoPort", "sock.sidebandPort", "sock.trafficClass", "app.pipHideControls", "priv.custom",
+                                                   "app.pipAutoStart", "app.popOutAudio", "app.previewDivisor", "app.previewDirect"]
 
     public static var ids: Set<String> { Set(StaticCatalogue.all.map(\.id)).union(retired) }
 }

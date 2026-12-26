@@ -7,25 +7,6 @@ import PackageDescription
 // TETHERLY_HOST_TESTS=1 builds only the Linux-testable cores and their test targets.
 let hostTests = ProcessInfo.processInfo.environment["TETHERLY_HOST_TESTS"] != nil
 
-// app intents (#if APP_INTENTS): off for local xtool builds, CI sets TETHERLY_APP_INTENTS=1
-// TETHERLY_CONST_VALUES: absolute path for the const values scripts/appintents-metadata.sh reads
-let appIntents = ProcessInfo.processInfo.environment["TETHERLY_APP_INTENTS"] == "1"
-let intentsDefine: [SwiftSetting] = appIntents ? [.define("APP_INTENTS")] : []
-let constValuesPath = ProcessInfo.processInfo.environment["TETHERLY_CONST_VALUES"] ?? ""
-// the same for the Controls extension (its own module, so its own file)
-let controlsConstValuesPath = ProcessInfo.processInfo.environment["TETHERLY_CONST_VALUES_CONTROLS"] ?? ""
-let protocolsFile = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .appendingPathComponent("scripts/appintents-protocols.json").path
-// release only: whole-module builds run one compile job, so one output file
-func constValues(_ path: String) -> [SwiftSetting] {
-    appIntents && !path.isEmpty ? [
-        .unsafeFlags([
-            "-Xfrontend", "-const-gather-protocols-file", "-Xfrontend", protocolsFile,
-            "-emit-const-values-path", path,
-        ], .when(configuration: .release)),
-    ] : []
-}
-
 let swift5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 // release-only flags for the camera and microphone frame and audio paths
 let fastPath: [SwiftSetting] = [
@@ -120,7 +101,7 @@ let appTargets: [Target] = [
 
     // Clipboard and its share extension
     .target(name: "ClipboardFeature", dependencies: ["L10n", "ClipboardCore", "Common", "DataLink"],
-            swiftSettings: swift5 + intentsDefine),
+            swiftSettings: swift5),
     .target(name: "Share", dependencies: ["L10n"], swiftSettings: swift5, linkerSettings: linkedOnSDK18),
 
     // Camera
@@ -180,16 +161,10 @@ let appTargets: [Target] = [
         name: "Tetherly",
         dependencies: ["Common", "FilesFeature", "StatusFeature", "ClipboardCore", "ClipboardFeature",
                        "CameraFeature", "MicrophoneFeature", "PhotosFeature", "ContactsFeature", "LinkProbe", "Permissions", "DataLink", "L10n"],
-        swiftSettings: swift5 + intentsDefine + constValues(constValuesPath),
-        linkerSettings: linkedOnSDK18 + (appIntents ? [.linkedFramework("AppIntents")] : [])
+        swiftSettings: swift5,
+        linkerSettings: linkedOnSDK18
     ),
 ]
-
-// Control Center controls (WidgetKit), CI only: its intent needs the App Intents metadata step
-let controlsTargets: [Target] = appIntents ? [
-    .target(name: "Controls", dependencies: ["L10n"], swiftSettings: swift5 + constValues(controlsConstValuesPath),
-            linkerSettings: linkedOnSDK18 + [.linkedFramework("AppIntents"), .linkedFramework("WidgetKit")]),
-] : []
 
 let package = Package(
     name: "Tetherly",
@@ -199,10 +174,10 @@ let package = Package(
         .iOS(.v17),
         .macOS(.v14),
     ],
-    // extension products are listed under `extensions:` in xtool.yml (Controls: CI adds it)
+    // extension products are listed under `extensions:` in xtool.yml
     products: hostTests ? [] : [
         .library(name: "Tetherly", targets: ["Tetherly"]),
         .library(name: "Share", targets: ["Share"]),
-    ] + (appIntents ? [.library(name: "Controls", targets: ["Controls"])] : []),
-    targets: hostTests ? cores + hostTestTargets : cores + appTargets + controlsTargets
+    ],
+    targets: hostTests ? cores + hostTestTargets : cores + appTargets
 )

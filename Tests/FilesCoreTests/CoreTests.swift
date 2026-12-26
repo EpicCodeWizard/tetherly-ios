@@ -380,3 +380,64 @@ let book = AddressBook(
         #expect((try? JSONDecoder().decode(AccessCache.self, from: Data(old.utf8))) == nil)
     }
 }
+
+@Suite struct ICSTests {
+    @Test func escapesAndFolds() {
+        #expect(ICS.escape("a,b;c\\d\ne") == "a\\,b\\;c\\\\d\\ne")
+        let long = "SUMMARY:" + String(repeating: "é", count: 60)
+        let folded = ICS.fold(long)
+        for line in folded.components(separatedBy: "\r\n") {
+            #expect(line.utf8.count <= 75)
+        }
+        #expect(folded.replacingOccurrences(of: "\r\n ", with: "") == long)
+    }
+
+    @Test func calendarBody() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let text = ICS.calendar(name: "Work", events: [
+            ICSEvent(uid: "1", title: "Lunch, team", start: start, end: start.addingTimeInterval(3600)),
+            ICSEvent(uid: "2", title: "Holiday", start: start, end: start, allDay: true),
+        ], todos: [ICSTodo(uid: "t", title: "Buy milk", isCompleted: true, priority: 5)],
+           now: start, timeZone: TimeZone(identifier: "UTC")!)
+        #expect(text.hasPrefix("BEGIN:VCALENDAR\r\n"))
+        #expect(text.hasSuffix("END:VCALENDAR\r\n"))
+        #expect(text.contains("DTSTART:20231114T221320Z"))
+        #expect(text.contains("SUMMARY:Lunch\\, team"))
+        #expect(text.contains("DTSTART;VALUE=DATE:20231114\r\nDTEND;VALUE=DATE:20231115"))
+        #expect(text.contains("STATUS:COMPLETED"))
+        #expect(text.contains("X-WR-CALNAME:Work"))
+    }
+}
+
+@Suite struct CSVTests {
+    @Test func quotesOnlyWhenNeeded() {
+        #expect(CSV.field("plain") == "plain")
+        #expect(CSV.field("a,b") == "\"a,b\"")
+        #expect(CSV.field("say \"hi\"") == "\"say \"\"hi\"\"\"")
+        #expect(CSV.field("two\nlines") == "\"two\nlines\"")
+    }
+}
+
+@Suite struct StableNamesTests {
+    @Test func orderIndependentAndCollisionFree() {
+        let items = [(id: "A", base: "John Smith"), (id: "B", base: "John Smith"), (id: "C", base: "Jane Doe")]
+        let m1 = StableNames.assign(items, ext: "vcf")
+        let m2 = StableNames.assign(items.reversed(), ext: "vcf")
+        #expect(m1 == m2)
+        #expect(m1["C"] == "Jane Doe.vcf")
+        #expect(m1["A"] != m1["B"])
+        #expect(Set(m1.values).count == 3)
+        #expect(m1["A"]?.hasPrefix("John Smith (") == true && m1["A"]?.hasSuffix(").vcf") == true)
+    }
+}
+
+@Suite struct LibraryIconTests {
+    @Test func librariesMapToTheirDriveIcons() {
+        #expect(TFSIcon.from(.libraryPhotos) == .photos)
+        #expect(TFSIcon.from(.libraryMusic) == .music)
+        #expect(TFSIcon.from(.libraryContacts) == .contacts)
+        #expect(TFSIcon.from(.libraryCalendars) == .calendars)
+        #expect(TFSIcon.from(.libraryReminders) == .reminder)
+        #expect(TFSIcon.from(.libraryClipboard) == .clipboard)
+    }
+}

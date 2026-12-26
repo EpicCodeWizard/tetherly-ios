@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compiles Resources/AppIcon.png into xtool/Tetherly.app/Assets.car and points CFBundleIcons at it
-# (CFBundleIconName). Without it, Control Center's control picker and Shortcuts show a blank icon.
+# (CFBundleIconName). Without it, screens that read the icon from the catalog show a blank one.
 # macOS with Xcode only; run after the xtool build.
 set -euo pipefail
 cd "$(dirname "$0")/.."

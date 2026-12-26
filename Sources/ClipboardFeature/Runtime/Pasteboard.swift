@@ -78,22 +78,6 @@ enum PasteboardBridge {
         UIPasteboard.general.setItemProviders(providers, localOnly: true, expirationDate: nil)
     }
 
-    /// Writes the bytes up front instead of promising them. iOS drops a promised write from an app
-    /// in the background (an App Intent), since it can't call back into the app later.
-    @MainActor
-    static func writeNow(_ items: [ClipItem]) {
-        var out: [[String: Any]] = []
-        for item in items {
-            var entry: [String: Any] = [:]
-            for rep in item.representations where entry[rep.uti] == nil {
-                entry[rep.uti] = rep.isWindowsEntry ? OpaqueBlob.wrap(rep) : rep.data
-                if let name = rep.name, entry[nameType] == nil { entry[nameType] = Data(name.utf8) }
-            }
-            if !entry.isEmpty { out.append(entry) }
-        }
-        UIPasteboard.general.setItems(out, options: [.localOnly: true])
-    }
-
     private static let nameType = "com.tetherly.file-name"
 
     private static func loadAll(_ provider: NSItemProvider, _ types: [String]) async -> [Data?] {

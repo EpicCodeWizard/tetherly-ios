@@ -118,8 +118,6 @@ public enum SimpleSettings {
             ]),
             SimpleRow("screenAwake", section: "App", title: "Keep screen awake", ids: ["app.idleTimerDisabled"],
                       options: onOff("app.idleTimerDisabled", shippedOn: true), isToggle: true),
-            SimpleRow("pip", section: "App", title: "Picture in Picture", ids: ["app.pipAutoStart"],
-                      options: onOff("app.pipAutoStart", shippedOn: true), isToggle: true),
             SimpleRow("mixAudio", section: "App", title: "Let other audio keep playing", ids: ["app.audioMixWithOthers"],
                       options: onOff("app.audioMixWithOthers", shippedOn: true), isToggle: true),
         ]

@@ -23,7 +23,7 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
 
-    <!-- audio: shared keep-alive (Files PiP card, Status and Clipboard silent engine), Camera PiP,
+    <!-- audio: shared keep-alive (silent engine held for the PC link, Status, Clipboard and Camera),
          Microphone background capture.
          voip: Camera; with the iOS 18 SDK it makes isMultitaskingCameraAccessSupported true.
          bluetooth-central: the Bluetooth link to the PC's link service stays up and reconnects in the
@@ -35,7 +35,7 @@
         <string>bluetooth-central</string>
     </array>
 
-    <!-- Documents shows in the Files app (On My iPhone > Tetherly): Received, Clipboard's Request logs -->
+    <!-- Documents shows in the Files app (On My iPhone > Tetherly): Received, Clipboard's heartbeat.txt and Request logs -->
     <key>UIFileSharingEnabled</key>
     <true/>
     <key>LSSupportsOpeningDocumentsInPlace</key>
@@ -69,6 +69,8 @@
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>tetherly</string>
+                <!-- the hosted Send Clipboard shortcut opens clipbridge://start and clipbridge://send?full=1 -->
+                <string>clipbridge</string>
             </array>
         </dict>
     </array>
@@ -104,7 +106,17 @@
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Tetherly can save files back to your photo library.</string>
     <key>NSContactsUsageDescription</key>
-    <string>Tetherly keeps a copy of your contacts on your PC to search and to name callers.</string>
+    <string>Tetherly shows your contacts as vCard files on your PC and keeps a copy there to search and to name callers.</string>
+    <key>NSAppleMusicUsageDescription</key>
+    <string>Tetherly lists your music library as files on your PC and exports tracks that are not protected.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Tetherly shows your calendars as iCalendar files on your PC.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Tetherly shows your calendars as iCalendar files on your PC.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Tetherly shows your reminder lists as iCalendar files on your PC.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>Tetherly shows your reminder lists as iCalendar files on your PC.</string>
 
     <!-- only exempt encryption (TLS and CryptoKit from Apple's frameworks) -->
     <key>ITSAppUsesNonExemptEncryption</key>

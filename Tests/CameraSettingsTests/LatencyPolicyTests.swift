@@ -16,24 +16,10 @@ import Testing
         let byID = Dictionary(uniqueKeysWithValues: StaticCatalogue.all.map { ($0.id, $0) })
         // Nothing here may change the default stream or the default start-up order.
         #expect(byID["enc.maxInFlight"]?.shipped == .notSet)
-        #expect(byID["app.previewDirect"]?.shipped == .notSet)
         #expect(byID["app.parallelStart"]?.shipped == .notSet)
         // The profile's switch is on while the profile is on, like its other switches.
         #expect(byID["ll.encoderBacklog"]?.shipped == .set(.bool(true)))
         #expect(byID["ll.encoderBacklog"]?.scope == .encoderRebuild)
-    }
-
-    @Test func previewSizes() {
-        let full = PreviewSizing.target(sourceWidth: 1920, sourceHeight: 1080, full: true)
-        #expect(full?.width == 1280 && full?.height == 720)
-        let parked = PreviewSizing.target(sourceWidth: 1920, sourceHeight: 1080, full: false)
-        #expect(parked?.width == 320 && parked?.height == 180)
-        // Never upscaled; odd sizes rounded down to even (NV12 needs even dimensions).
-        let small = PreviewSizing.target(sourceWidth: 641, sourceHeight: 481, full: true)
-        #expect(small?.width == 640 && small?.height == 480)
-        let fourByThree = PreviewSizing.target(sourceWidth: 4032, sourceHeight: 3024, full: true)
-        #expect(fourByThree?.width == 1280 && fourByThree?.height == 960)
-        #expect(PreviewSizing.target(sourceWidth: 0, sourceHeight: 1080, full: true) == nil)
     }
 
     @Test func rateCheckPassesAtRate() {

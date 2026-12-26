@@ -147,7 +147,6 @@ final class AppModel {
         engine.onEncoderChanged = { [weak self] setup, _ in
             Task { @MainActor in self?.encoderSetup = setup }
         }
-        engine.setPreview(background.renderer)
         engine.installSessionObservers()
         background.onChange = { [weak self] in self?.refreshBackgroundStatus() }
         background.start()
@@ -336,7 +335,7 @@ final class AppModel {
         if backgroundTask == .invalid {
             backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "com.tetherly.dev.camera.background-grace") { [weak self] in
                 MainActor.assumeIsolated {
-                    bootCheckpoint("scene: background grace expired (PiP \(self?.background.pipActive == true ? "active" : "inactive"))")
+                    bootCheckpoint("scene: background grace expired")
                     self?.endBackgroundTask()
                 }
             }
@@ -350,7 +349,6 @@ final class AppModel {
         refreshBackgroundStatus()
     }
 
-    /// Kept apart from the module id "camera", whose PiP yield must survive a release.
     static let backgroundKeepAliveOwner = "camera.background"
 
     func enteredForeground() {
@@ -369,24 +367,6 @@ final class AppModel {
         }
         ScreenAwake.shared.set("camera", true)
         refreshBackgroundStatus()
-    }
-
-    /// Without app.audioSession iOS can't start PiP by itself (verified): take the pop-out path once.
-    @ObservationIgnored private var autoPopOutStarted = false
-
-    func leavingForeground() {
-        guard phase == .running, !autoPopOutStarted, !background.pipActive,
-              SettingsEngine.shared.string("app.audioSession") == nil,
-              SettingsEngine.shared.bool("app.pipAutoStart") == true else { return }
-        autoPopOutStarted = true
-        bootCheckpoint("scene: leaving the foreground with no audio session; starting PiP through pop-out")
-        background.popOut()
-    }
-
-    func returnedToForeground() {
-        guard autoPopOutStarted else { return }
-        autoPopOutStarted = false
-        if background.pipActive { background.togglePiP() }
     }
 
     private func endBackgroundTask() {

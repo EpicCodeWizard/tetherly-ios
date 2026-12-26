@@ -66,3 +66,13 @@ public enum UniqueName {
         return make(stem + " - Copy", ext: originalExt, existing: existing)
     }
 }
+
+public enum CSV {
+    /// RFC 4180 field: quoted when it holds a comma, quote or line break.
+    public static func field(_ s: String) -> String {
+        if s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r") {
+            return "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }
+        return s
+    }
+}

@@ -653,8 +653,6 @@ final class CaptureEngine: @unchecked Sendable {
 
     // MARK: Background operation
 
-    func setPreview(_ renderer: PreviewRenderer?) { sink.preview = renderer }
-
     var multitaskingStatus: String {
         "multitasking camera \(session.isMultitaskingCameraAccessSupported ? (session.isMultitaskingCameraAccessEnabled ? "on" : "supported, off") : "NOT supported")"
     }
@@ -929,7 +927,6 @@ final class CaptureEngine: @unchecked Sendable {
 final class VideoSink: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let video: OpaquePointer
     private let counters: UnsafeMutablePointer<UInt64>
-    nonisolated(unsafe) var preview: PreviewRenderer?
 
     init(video: OpaquePointer) {
         self.video = video
@@ -938,8 +935,6 @@ final class VideoSink: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         cf_video_on_frame(video, sampleBuffer)
-        // the display layer never keeps a camera buffer
-        preview?.offer(sampleBuffer)
     }
 
     func captureOutput(_ output: AVCaptureOutput, didDrop sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {

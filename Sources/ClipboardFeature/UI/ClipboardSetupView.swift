@@ -2,7 +2,7 @@ import SwiftUI
 import ClipboardCore
 import L10n
 
-/// Setup Clipboard Sync: Get Clipboard as a Control Center control, Set Clipboard as a shortcut.
+/// Setup Clipboard Sync: install the two shortcuts, add them to Control Center, pick the heartbeat folder.
 public struct ClipboardSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -23,25 +23,58 @@ public struct ClipboardSetupSheet: View {
 }
 
 struct ClipboardSetupSections: View {
-    private let entries = [ShortcutGuide.receive, ShortcutGuide.send]
+    @StateObject private var store = ShortcutLinksStore()
+    @Environment(\.openURL) private var openURL
+    private let entries = [ShortcutGuide.send, ShortcutGuide.receive]
 
     var body: some View {
         Section {
             Text(ShortcutGuide.intro)
-            ForEach(entries, id: \.title) { entry in
-                HStack(spacing: 12) {
-                    ActionIcon(glyph: entry.glyph)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.title).font(.headline)
-                        Text(entry.summary).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
         }
 
         Section {
-            StepList(steps: ShortcutGuide.controlCenterSteps)
+            ForEach(entries, id: \.title) { entry in
+                let url = store.links.url(for: entry.key)
+                Button {
+                    // universal link: iOS hands it to Shortcuts' add screen
+                    if let url { openURL(url) }
+                } label: {
+                    HStack(spacing: 12) {
+                        ShortcutIcon(glyph: entry.glyph)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.addButton).font(.headline)
+                            Text(entry.summary).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if store.state == .loading && url == nil {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.down.circle").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .foregroundStyle(.primary)
+                .disabled(url == nil)
+            }
+            if store.state == .failed {
+                Text(ShortcutGuide.linksFailed).font(.footnote).foregroundStyle(.secondary)
+                Button(ShortcutGuide.retry) { Task { await store.refresh() } }
+            }
+        } header: {
+            Text(ShortcutGuide.installTitle)
+        } footer: {
+            Text(ShortcutGuide.installFooter)
+        }
+
+        Section {
+            StepList(steps: ShortcutGuide.controlCenterOpenSteps)
+            ForEach(entries, id: \.title) { entry in
+                HStack(spacing: 12) {
+                    ShortcutIcon(glyph: entry.glyph)
+                    Text(ShortcutGuide.controlCenterPick(for: entry)).font(.subheadline)
+                }
+            }
         } header: {
             Text(ShortcutGuide.controlCenterTitle)
         } footer: {
@@ -49,12 +82,20 @@ struct ClipboardSetupSections: View {
         }
 
         Section {
-            StepList(steps: ShortcutGuide.sendShortcutSteps)
+            Text(ShortcutGuide.folderSummary).font(.subheadline)
+            StepList(steps: ShortcutGuide.folderSteps)
+            // the same check the shortcut makes: the file exists and is under 2 s old
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                let fresh = Heartbeat.isFresh()
+                Label(fresh ? ShortcutGuide.heartbeatCurrent : ShortcutGuide.heartbeatMissing,
+                      systemImage: fresh ? "checkmark.circle.fill" : "exclamationmark.circle")
+                    .font(.footnote)
+                    .foregroundStyle(fresh ? Color.green : Color.secondary)
+            }
         } header: {
-            Text(ShortcutGuide.sendShortcutTitle)
-        } footer: {
-            Text(ShortcutGuide.sendShortcutFooter)
+            Text(ShortcutGuide.folderTitle)
         }
+        .task { await store.refresh() }
     }
 }
 
@@ -75,8 +116,8 @@ struct StepList: View {
     }
 }
 
-/// The action's symbol, as its control shows it.
-private struct ActionIcon: View {
+/// The shortcut's symbol, as its Control Center button shows it.
+private struct ShortcutIcon: View {
     let glyph: String
 
     var body: some View {

@@ -535,8 +535,21 @@ final class BLELink: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         dataOpen = false
         dataStarted = false
         dataGeneration += 1
+        dropQueuedData()
         if wasOpen { dataSink?.bleDataClosed(); reportState() }
         if reopen, chars[Self.dataIn]?.isNotifying == true { openData() }
+    }
+
+    /// The ended carrier's queued data writes (its chunks and any older open) never go out: sent
+    /// after the next open they reached the PC as the new carrier's first bytes, the PC ended it,
+    /// and the two sides churned carriers many times a second. The write in flight stays.
+    private func dropQueuedData() {
+        let from = writing ? 1 : 0
+        guard writes.count > from else { return }
+        let stale = writes[from...].filter { $0.c.uuid == Self.dataOut }
+        guard !stale.isEmpty else { return }
+        writes = Array(writes[..<from]) + writes[from...].filter { $0.c.uuid != Self.dataOut }
+        stale.forEach { $0.done?(false) }
     }
 
     fileprivate func sendData(_ bytes: [UInt8], generation: Int, done: @escaping (Bool) -> Void) {

@@ -2,7 +2,7 @@ import ClipboardCore
 import SwiftUI
 import Common
 
-/// The clipboard feature: runtime start and stop, and tetherly:// URLs.
+/// The clipboard feature: runtime start and stop, and tetherly:// (and legacy clipbridge://) URLs.
 @MainActor
 public final class ClipboardModule: FeatureModule {
     public static let shared = ClipboardModule()
@@ -36,7 +36,7 @@ public final class ClipboardModule: FeatureModule {
     /// Re-pair to Windows: the clipboard's own saved pairing with the PC goes too.
     public func forgetPC() { AppRuntime.shared.forgetPairing() }
 
-    public func accepts(_ url: URL) -> Bool { url.scheme?.lowercased() == PairingURL.scheme }
+    public func accepts(_ url: URL) -> Bool { PairingURL.accepts(url) }
 
     public func handle(_ url: URL) -> Bool {
         AppRuntime.shared.handle(url: url)

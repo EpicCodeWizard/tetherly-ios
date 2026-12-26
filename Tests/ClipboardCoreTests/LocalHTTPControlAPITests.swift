@@ -144,18 +144,6 @@ import Testing
         #expect(reps.map { ItemMapping.kind(of: $0) } == [.file, .file, .file, .image, .image, .image])
     }
 
-    @Test func shortcutContentMapsLikeAnUpload() {
-        let text = ItemMapping.item(uti: "public.plain-text", filename: "Text.txt", data: Data("two words".utf8))
-        #expect(text == ClipItem([ClipRepresentation(uti: UTI.plainText, data: Data("two words".utf8))]))
-        let link = ItemMapping.item(uti: "public.utf8-plain-text", filename: nil, data: Data("https://a.com/x".utf8))
-        #expect(link?.representations.first?.uti == UTI.url)
-        #expect(ItemMapping.item(uti: "public.plain-text", filename: nil, data: Data()) == nil)
-        let png = ItemMapping.item(uti: UTI.png, filename: "Image.png", data: Data([1]))
-        #expect(png?.representations.first?.name == nil)
-        let pdf = ItemMapping.item(uti: "com.adobe.pdf", filename: "a.pdf", data: Data([2]))
-        #expect(pdf?.representations.first?.name == "a.pdf")
-    }
-
     @Test func sendNothing() async {
         let r = await api().handle(ControlRequest(method: "POST", path: "/send", parts: [textPart("")]))
         #expect(json(r)["status"] as? String == "error")
@@ -423,6 +411,43 @@ import Testing
         let j = json(await api().handle(ControlRequest(method: "GET", path: "/status", query: ["wait": "10", "since": "1"])))
         #expect(ContinuousClock.now - t0 < .seconds(1))
         #expect(j["runId"] as? Int == 2)
+    }
+
+    // MARK: wait
+
+    @Test func waitAnswersWhenTheTaggedRunFinishes() async {
+        let a = api()
+        let l = log
+        Task {
+            try? await Task.sleep(for: .milliseconds(100))
+            await l.record(kind: .send, status: "sent", tag: "other")
+            try? await Task.sleep(for: .milliseconds(100))
+            await l.record(kind: .send, status: "sent-full-fidelity", mode: .wireless, items: 2, tag: "r1")
+        }
+        let t0 = ContinuousClock.now
+        let j = json(await a.handle(ControlRequest(method: "GET", path: "/wait", query: ["run": "r1"])))
+        #expect(ContinuousClock.now - t0 >= .milliseconds(180))
+        #expect(ContinuousClock.now - t0 < .seconds(3))
+        #expect(j["status"] as? String == "sent")
+        #expect(j["items"] as? Int == 2)
+    }
+
+    @Test func waitReturnsAFinishedRunAtOnce() async {
+        await log.record(kind: .receive, status: "done", tag: "r2")
+        await log.record(kind: .send, status: "sent")
+        let t0 = ContinuousClock.now
+        let j = json(await api().handle(ControlRequest(method: "GET", path: "/wait", query: ["run": "r2"])))
+        #expect(ContinuousClock.now - t0 < .seconds(1))
+        #expect(j["status"] as? String == "done")
+    }
+
+    @Test func waitTimesOutAndNeedsARun() async {
+        let a = api()
+        let j = json(await a.handle(ControlRequest(method: "GET", path: "/wait", query: ["run": "r3", "timeout": "0.2"])))
+        #expect(j["status"] as? String == "error")
+        #expect(j["error"] as? String == "timeout")
+        let missing = json(await a.handle(ControlRequest(method: "GET", path: "/wait")))
+        #expect(missing["error"] as? String == "bad_request")
     }
 
     // MARK: bridge-status

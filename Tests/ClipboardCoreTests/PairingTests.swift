@@ -59,3 +59,15 @@ import Testing
         }
     }
 }
+
+@Suite struct ControlURLSchemeTests {
+    @Test func acceptsBothSchemes() throws {
+        for s in ["tetherly://start", "TETHERLY://send?full=1", "clipbridge://start", "clipbridge://send?full=1",
+                  "clipbridge://receive?apply=ab12cd34"] {
+            #expect(PairingURL.accepts(try #require(URL(string: s))), "\(s)")
+        }
+        for s in ["https://tetherly.tools/start", "file:///tmp/x", "shortcuts://run-shortcut?name=x"] {
+            #expect(!PairingURL.accepts(try #require(URL(string: s))), "\(s)")
+        }
+    }
+}
